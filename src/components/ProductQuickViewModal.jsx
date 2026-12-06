@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Play, Pause, Volume2, VolumeX, ArrowRight, Eye, Heart, ShoppingBag, Check } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
+import { isWebpMedia } from '../lib/webpMedia';
 
 /**
  * ============================================================================
@@ -128,36 +129,44 @@ export default function ProductQuickViewModal({
         {/* ── THE PURE VIDEO SHOWCASE (VIDEO ONLY) ── */}
         <div 
           className="pure-video-viewport"
-          onClick={togglePlay}
-          role="button"
-          tabIndex={0}
-          aria-label={isPlaying ? 'Pause video' : 'Play video'}
+          onClick={isWebpMedia(product.video) ? undefined : togglePlay}
+          role={isWebpMedia(product.video) ? undefined : 'button'}
+          tabIndex={isWebpMedia(product.video) ? undefined : 0}
+          aria-label={isWebpMedia(product.video) ? `${product.name} preview` : (isPlaying ? 'Pause video' : 'Play video')}
           onKeyDown={(e) => {
-            if (e.key === ' ' || e.key === 'Enter') {
+            if (!isWebpMedia(product.video) && (e.key === ' ' || e.key === 'Enter')) {
               e.preventDefault();
               togglePlay();
             }
           }}
         >
-          <video
-            ref={videoRef}
-            className="pure-video-player-element"
-            autoPlay
-            muted={isMuted}
-            loop
-            playsInline
-            webkit-playsinline="true"
-            x5-playsinline="true"
-            preload="auto"
-            poster={posterSource}
-            key={`${product.id || 'pure'}-video`}
-          >
-            {webmSource && <source src={webmSource} type="video/webm" />}
-            <source src={mp4Source} type="video/mp4" />
-          </video>
+          {isWebpMedia(product.video) ? (
+            <img
+              src={product.video}
+              alt={`${product.name} preview`}
+              className="pure-video-player-element"
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              className="pure-video-player-element"
+              autoPlay
+              muted={isMuted}
+              loop
+              playsInline
+              webkit-playsinline="true"
+              x5-playsinline="true"
+              preload="auto"
+              poster={posterSource}
+              key={`${product.id || 'pure'}-video`}
+            >
+              {webmSource && <source src={webmSource} type="video/webm" />}
+              <source src={mp4Source} type="video/mp4" />
+            </video>
+          )}
 
           {/* Center Play Indicator when paused */}
-          {!isPlaying && (
+          {!isWebpMedia(product.video) && !isPlaying && (
             <div className="pure-video-center-indicator">
               <div className="center-play-circle">
                 <Play size={28} fill="currentColor" />

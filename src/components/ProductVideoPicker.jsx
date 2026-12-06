@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Video, X, LoaderCircle } from 'lucide-react';
 import { uploadProductVideo, isSupabaseConfigured } from '../lib/supabase';
+import { isWebpMedia } from '../lib/webpMedia';
 
 export default function ProductVideoPicker({ video = '', onChange }) {
   const fileInputRef = useRef(null);
@@ -13,18 +14,18 @@ export default function ProductVideoPicker({ video = '', onChange }) {
       return;
     }
 
-    if (!isSupabaseConfigured && file.size > 4 * 1024 * 1024) {
-      setMessage('Local storage supports videos up to 4MB (or paste a video URL, or connect Supabase Storage).');
+    if (!isSupabaseConfigured && file.size > 15 * 1024 * 1024) {
+      setMessage('Please choose a video under 15MB.');
       return;
     }
 
     setIsUploading(true);
-    setMessage('');
+    setMessage('Converting video to WebP...');
     try {
       const result = await uploadProductVideo(file);
       if (result.data) {
         if (onChange) onChange(result.data);
-        setMessage('Quick View video attached.');
+        setMessage('Quick View WebP video attached.');
       } else {
         setMessage(result.error?.message || 'Could not upload video.');
       }
@@ -81,13 +82,21 @@ export default function ProductVideoPicker({ video = '', onChange }) {
 
       {video && (
         <div style={{ marginTop: '8px', borderRadius: '10px', overflow: 'hidden', border: '1px solid var(--color-border)', maxWidth: '220px' }}>
-          <video
-            src={video}
-            controls
-            muted
-            playsInline
-            style={{ width: '100%', display: 'block', maxHeight: '160px', background: '#16110F' }}
-          />
+          {isWebpMedia(video) ? (
+            <img
+              src={video}
+              alt="Quick View WebP preview"
+              style={{ width: '100%', display: 'block', maxHeight: '160px', objectFit: 'cover', background: '#16110F' }}
+            />
+          ) : (
+            <video
+              src={video}
+              controls
+              muted
+              playsInline
+              style={{ width: '100%', display: 'block', maxHeight: '160px', background: '#16110F' }}
+            />
+          )}
         </div>
       )}
     </div>

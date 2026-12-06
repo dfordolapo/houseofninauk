@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { fileToWebpFile, videoFileToAnimatedWebp } from './webpMedia';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -400,12 +401,16 @@ export async function uploadProductImages(files) {
 
   const uploaded = [];
   try {
-    for (const file of files) {
+    for (const rawFile of files) {
+      let file = rawFile;
+      try {
+        file = await fileToWebpFile(rawFile);
+      } catch {}
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
       const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
       const { error } = await supabase.storage
         .from('product-images')
-        .upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false });
+        .upload(path, file, { contentType: file.type || 'image/webp', upsert: false });
       if (error) throw error;
       const { data: publicData } = supabase.storage.from('product-images').getPublicUrl(path);
       if (publicData?.publicUrl) uploaded.push(publicData.publicUrl);
@@ -416,8 +421,13 @@ export async function uploadProductImages(files) {
   }
 }
 
-export async function uploadProductVideo(file) {
-  if (!file) return { data: null, error: new Error('No video file provided'), source: 'local' };
+export async function uploadProductVideo(rawFile) {
+  if (!rawFile) return { data: null, error: new Error('No video file provided'), source: 'local' };
+
+  let file = rawFile;
+  try {
+    file = await videoFileToAnimatedWebp(rawFile);
+  } catch {}
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -425,7 +435,7 @@ export async function uploadProductVideo(file) {
       const path = `videos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
       const { error } = await supabase.storage
         .from('product-images')
-        .upload(path, file, { contentType: file.type || 'video/mp4', upsert: false });
+        .upload(path, file, { contentType: file.type || 'image/webp', upsert: false });
       if (error) throw error;
       const { data: publicData } = supabase.storage.from('product-images').getPublicUrl(path);
       if (publicData?.publicUrl) {

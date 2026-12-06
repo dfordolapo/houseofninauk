@@ -4,16 +4,16 @@ import { BRAND_INFO, NAV_LINKS } from '../data/wigData';
 import { useScrollLock } from '../lib/scrollLock';
 import VisitorLocation from './VisitorLocation';
 
-export default function MobileMenu({ 
-  isOpen, 
-  onClose, 
-  onOpenCart, 
-  cartCount, 
-  onOpenSearch, 
+export default function MobileMenu({
+  isOpen,
+  onClose,
+  onOpenCart,
+  cartCount,
+  onOpenSearch,
   onOpenTrackOrder,
-  onSelectNavLink, 
+  onSelectNavLink,
   onOpenLegal,
-  navLinks = NAV_LINKS 
+  navLinks = NAV_LINKS
 }) {
   const [activeLinkId, setActiveLinkId] = React.useState('shop');
   useScrollLock(isOpen);
@@ -31,15 +31,15 @@ export default function MobileMenu({
 
   return (
     <>
-      <div 
-        className={`mobile-drawer-overlay ${isOpen ? 'open' : ''}`} 
+      <div
+        className={`mobile-drawer-overlay ${isOpen ? 'open' : ''}`}
         onClick={onClose}
         aria-hidden="true"
       />
-      <div 
+      <div
         className={`mobile-drawer ${isOpen ? 'open' : ''}`}
-        role="dialog" 
-        aria-modal="true" 
+        role="dialog"
+        aria-modal="true"
         aria-label="Navigation Menu"
       >
         <div>
@@ -47,9 +47,9 @@ export default function MobileMenu({
             <a href="#" className="brand-wordmark" onClick={onClose}>
               House of Nina
             </a>
-            <button 
-              type="button" 
-              className="icon-btn" 
+            <button
+              type="button"
+              className="icon-btn"
               onClick={onClose}
               aria-label="Close navigation menu"
             >
@@ -63,8 +63,8 @@ export default function MobileMenu({
                 const isActive = activeLinkId === link.id;
                 return (
                   <li key={link.id} className="mobile-nav-item">
-                    <a 
-                      href={link.href} 
+                    <a
+                      href={link.href}
                       className={`mobile-nav-link ${isActive ? 'active' : ''}`}
                       onClick={(e) => {
                         e.preventDefault();
@@ -85,9 +85,9 @@ export default function MobileMenu({
           <div className="mobile-drawer-location">
             <VisitorLocation />
           </div>
-          <button 
-            type="button" 
-            className="btn-primary-editorial" 
+          <button
+            type="button"
+            className="btn-primary-editorial"
             style={{ width: '100%', justifyContent: 'center', padding: '12px 20px', fontSize: '13px' }}
             onClick={() => { onClose(); onOpenSearch(); }}
           >
