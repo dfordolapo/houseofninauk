@@ -43,10 +43,12 @@ export default function TrackOrderModal({ isOpen, onClose }) {
       console.warn('Supabase lookup notice:', err);
     }
 
-    // 2. Check local client storage
+    // 2. Check Admin & Client local storage (Admin queue holds latest fulfillment & tracking updates)
     try {
-      const local = JSON.parse(localStorage.getItem('house_of_nina_client_orders') || '[]');
-      const match = local.find(o => 
+      const adminOrders = JSON.parse(localStorage.getItem('house_of_nina_admin_orders_v3') || '[]');
+      const clientOrders = JSON.parse(localStorage.getItem('house_of_nina_client_orders') || '[]');
+      const combined = [...(Array.isArray(adminOrders) ? adminOrders : []), ...(Array.isArray(clientOrders) ? clientOrders : [])];
+      const match = combined.find(o => 
         (o.orderNumber && o.orderNumber.toUpperCase() === raw.toUpperCase()) ||
         (o.id && o.id.toUpperCase() === raw.toUpperCase())
       );

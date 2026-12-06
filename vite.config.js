@@ -7,7 +7,12 @@ function localApiPlugin() {
     name: 'local-api-endpoints',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        if (req.url && req.url.startsWith('/api/create-payment-intent')) {
+        const apiRoutes = {
+          '/api/create-payment-intent': './api/create-payment-intent.js',
+          '/api/generate-stand-image': './api/generate-stand-image.js',
+        };
+        const matchedRoute = Object.keys(apiRoutes).find(route => req.url && req.url.startsWith(route));
+        if (matchedRoute) {
           let rawBody = '';
           req.on('data', chunk => { rawBody += chunk; });
           req.on('end', async () => {
@@ -19,7 +24,7 @@ function localApiPlugin() {
                 res.end(JSON.stringify(data));
                 return res;
               };
-              const { default: handler } = await import('./api/create-payment-intent.js');
+              const { default: handler } = await import(apiRoutes[matchedRoute]);
               await handler(req, res);
             } catch (err) {
               res.statusCode = 500;

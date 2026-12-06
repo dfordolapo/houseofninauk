@@ -314,7 +314,10 @@ function toDbProduct(product) {
     description: product.description || null,
     details: product.details || [],
     tag: product.tag || null,
-    options: product.options || {},
+    options: {
+      ...(product.options || {}),
+      ...(product.video ? { video: product.video } : {})
+    },
     rating: Number(product.rating) || 5,
     reviews_count: Number(product.reviewsCount) || 0,
     is_active: product.isActive !== false && product.inStock !== false
@@ -332,6 +335,7 @@ function fromDbProduct(row) {
     inStock: Boolean(row.in_stock),
     image: row.image,
     images: row.images || (row.image ? [row.image] : []),
+    video: row.video || row.options?.video || '',
     description: row.description || '',
     details: row.details || [],
     tag: row.tag || '',
@@ -410,6 +414,34 @@ export async function uploadProductImages(files) {
   } catch (err) {
     return { data: uploaded, error: err, source: 'fallback' };
   }
+}
+
+export async function uploadProductVideo(file) {
+  if (!file) return { data: null, error: new Error('No video file provided'), source: 'local' };
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+      const path = `videos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+      const { error } = await supabase.storage
+        .from('product-images')
+        .upload(path, file, { contentType: file.type || 'video/mp4', upsert: false });
+      if (error) throw error;
+      const { data: publicData } = supabase.storage.from('product-images').getPublicUrl(path);
+      if (publicData?.publicUrl) {
+        return { data: publicData.publicUrl, error: null, source: 'supabase' };
+      }
+    } catch (err) {
+      return { data: null, error: err, source: 'fallback' };
+    }
+  }
+
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve({ data: null, error: new Error('Unable to read video file'), source: 'local' });
+    reader.onload = () => resolve({ data: reader.result, error: null, source: 'local' });
+    reader.readAsDataURL(file);
+  });
 }
 
 export function fileToOptimizedDataUrl(file) {

@@ -454,6 +454,11 @@ export default function App() {
 
   const handleSelectNavLink = (hash) => {
     let targetId = (hash || '').replace('#', '');
+    if (targetId === 'track-order') {
+      setIsMobileMenuOpen(false);
+      setIsTrackOrderOpen(true);
+      return;
+    }
     if (targetId === 'contact' && window.innerWidth <= 768) {
       targetId = 'contact-mobile';
     }
@@ -765,6 +770,7 @@ export default function App() {
         onOpenCart={() => { setIsMobileMenuOpen(false); setIsCartOpen(true); }}
         cartCount={cartItems.length}
         onOpenSearch={() => { setIsMobileMenuOpen(false); setIsSearchOpen(true); }}
+        onOpenTrackOrder={() => { setIsMobileMenuOpen(false); setIsTrackOrderOpen(true); }}
         onSelectNavLink={handleSelectNavLink}
         onOpenLegal={(tab) => setLegalModalTab(tab)}
         navLinks={NAV_LINKS}

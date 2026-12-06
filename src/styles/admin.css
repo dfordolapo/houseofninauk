@@ -2663,7 +2663,34 @@ label.adminSettingsHeading,
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0));
 }
 
+.product-picker-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.product-stand-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.product-stand-toggle input {
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
 .product-image-tile-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   border: none;
   background: rgba(255, 255, 255, 0.9);
   color: var(--color-text);
@@ -2671,6 +2698,11 @@ label.adminSettingsHeading,
   padding: 3px 6px;
   font-size: 0.58rem;
   cursor: pointer;
+}
+
+.product-image-tile-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .product-image-url-row {

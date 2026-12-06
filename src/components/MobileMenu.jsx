@@ -10,6 +10,7 @@ export default function MobileMenu({
   onOpenCart, 
   cartCount, 
   onOpenSearch, 
+  onOpenTrackOrder,
   onSelectNavLink, 
   onOpenLegal,
   navLinks = NAV_LINKS 

@@ -25,6 +25,7 @@ import {
 import { saveAdminInventory, markProductDeleted, restoreProduct } from '../lib/catalog';
 import { getItemCustomizationSummary } from '../lib/orderOptions';
 import ProductImagePicker from './ProductImagePicker';
+import ProductVideoPicker from './ProductVideoPicker';
 import '../styles/admin.css';
 
 const INVENTORY_STORAGE_KEY = 'house_of_nina_admin_inventory_v3';
@@ -41,7 +42,7 @@ const parseList = (value, separator = '\n') => String(value || '')
   .map(item => item.trim())
   .filter(Boolean);
 
-const DEFAULT_PRODUCT_IMAGE = 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=800&q=80&fm=webp';
+const DEFAULT_PRODUCT_IMAGE = '/images/products/product-victoria-bob.webp';
 
 const emptyProductForm = (category = 'Wigs') => ({
   name: '',
@@ -50,6 +51,7 @@ const emptyProductForm = (category = 'Wigs') => ({
   stockCount: 10,
   images: [],
   image: '',
+  video: '',
   description: '',
   details: '',
   tag: '',
@@ -664,6 +666,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       deleteReviewInDb(id).then(({ error }) => {
         if (error) console.warn('[House of Nina] Could not delete review in cloud', error);
       });
+      try {
+        window.dispatchEvent(new CustomEvent('house_of_nina_review_approved', { detail: { id, status: 'deleted' } }));
+      } catch {}
       triggerToast('Review deleted');
     }
   };
@@ -846,6 +851,19 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   useEffect(() => {
     try { localStorage.setItem(SUBSCRIBERS_STORAGE_KEY, JSON.stringify(subscribers)); } catch {}
   }, [subscribers]);
+
+  useEffect(() => {
+    const handleNewSubscriber = (e) => {
+      const incoming = e?.detail;
+      if (!incoming?.email) return;
+      setSubscribers(prev => {
+        if (prev.some(s => String(s.email || '').toLowerCase() === String(incoming.email).toLowerCase())) return prev;
+        return [incoming, ...prev];
+      });
+    };
+    window.addEventListener('house_of_nina_subscribers_updated', handleNewSubscriber);
+    return () => window.removeEventListener('house_of_nina_subscribers_updated', handleNewSubscriber);
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem(SHIPPING_RATES_STORAGE_KEY, JSON.stringify(shippingRates)); } catch {}
@@ -1154,6 +1172,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       isActive: true,
       images,
       image: images[0] || DEFAULT_PRODUCT_IMAGE,
+      video: (productForm.video || '').trim(),
       description: productForm.description.trim(),
       details: parseList(productForm.details),
       tag: productForm.tag.trim(),
@@ -1166,13 +1185,15 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       reviewsCount: 0
     };
     restoreProduct(created.id);
+    const nextProducts = [created, ...products];
+    saveAdminInventory(nextProducts);
+    setProducts(nextProducts);
     upsertProductInDb(created).then(({ error }) => {
       if (error) console.warn('[House of Nina] Could not save product in cloud', error);
     });
-    setProducts([created, ...products]);
     setIsAddProductOpen(false);
     setProductForm(emptyProductForm(categoryName));
-    triggerToast(`✓ "${created.name}" created`);
+    triggerToast(`✓ "${created.name}" created and live on site`);
   };
 
   const handleUpdateProduct = (e) => {
@@ -1186,14 +1207,17 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       category: editingProduct.category || editingProduct.categoryName,
       images,
       image: images[0] || DEFAULT_PRODUCT_IMAGE,
+      video: (editingProduct.video || '').trim(),
       details: Array.isArray(editingProduct.details)
         ? editingProduct.details
         : parseList(editingProduct.details)
     };
+    const nextProducts = products.map(p => p.id === updated.id ? updated : p);
+    saveAdminInventory(nextProducts);
+    setProducts(nextProducts);
     upsertProductInDb(updated).then(({ error }) => {
       if (error) console.warn('[House of Nina] Could not update product in cloud', error);
     });
-    setProducts(products.map(p => p.id === updated.id ? updated : p));
     setEditingProduct(null);
     triggerToast(`✓ "${updated.name}" updated`);
   };
@@ -1201,10 +1225,12 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const handleDeleteProduct = (productId) => {
     if (confirm('Delete this product?')) {
       markProductDeleted(productId);
+      const nextProducts = products.filter(p => p.id !== productId);
+      saveAdminInventory(nextProducts);
+      setProducts(nextProducts);
       deleteProductInDb(productId).then(({ error }) => {
         if (error) console.warn('[House of Nina] Could not delete product in cloud', error);
       });
-      setProducts(products.filter(p => p.id !== productId));
       triggerToast('Product deleted');
     }
     setOpenKebabId(null);
@@ -1216,6 +1242,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const next = Math.max(0, (p.stockCount || 0) + delta);
       return { ...p, stockCount: next, inStock: next > 0 };
     });
+    saveAdminInventory(updated);
     setProducts(updated);
     const changed = updated.find(p => p.id === productId);
     if (changed) upsertProductInDb(changed).catch(() => {});
@@ -1227,6 +1254,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const next = !p.inStock;
       return { ...p, inStock: next, stockCount: next && p.stockCount === 0 ? 5 : p.stockCount };
     });
+    saveAdminInventory(updated);
     setProducts(updated);
     const changed = updated.find(p => p.id === productId);
     if (changed) upsertProductInDb(changed).catch(() => {});
@@ -4157,7 +4185,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <ProductImagePicker
                     images={productForm.images}
+                    category={productForm.categoryName}
+                    productName={productForm.name}
                     onChange={(images) => setProductForm(prev => ({ ...prev, images, image: images[0] || '' }))}
+                  />
+
+                  <ProductVideoPicker
+                    video={productForm.video || ''}
+                    onChange={(video) => setProductForm(prev => ({ ...prev, video }))}
                   />
                 </div>
               </div>
@@ -4296,7 +4331,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <ProductImagePicker
                     images={editingProduct.images?.length ? editingProduct.images : (editingProduct.image ? [editingProduct.image] : [])}
+                    category={editingProduct.categoryName || editingProduct.category || 'Wigs'}
+                    productName={editingProduct.name}
                     onChange={(images) => setEditingProduct(prev => ({ ...prev, images, image: images[0] || '' }))}
+                  />
+
+                  <ProductVideoPicker
+                    video={editingProduct.video || ''}
+                    onChange={(video) => setEditingProduct(prev => ({ ...prev, video }))}
                   />
                 </div>
               </div>

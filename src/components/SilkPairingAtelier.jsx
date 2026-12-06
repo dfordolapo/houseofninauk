@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, Plus, Check, Heart } from 'lucide-react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
-import { useCatalog } from '../lib/catalog';
+import { useCatalog, hasQuickViewVideo } from '../lib/catalog';
 import GoldStroke from './GoldStroke';
 
 export default function SilkPairingAtelier({ 
@@ -93,14 +93,16 @@ export default function SilkPairingAtelier({
                   strokeWidth={isWigWishlisted ? 2.2 : 1.8}
                 />
               </button>
-              <button 
-                type="button" 
-                className="pairing-quick-look-btn"
-                onClick={() => onQuickView && onQuickView(activeWig)}
-                aria-label="Quick view wig"
-              >
-                <Eye size={14} /> Quick View
-              </button>
+              {hasQuickViewVideo(activeWig) && (
+                <button 
+                  type="button" 
+                  className="pairing-quick-look-btn"
+                  onClick={() => onQuickView && onQuickView(activeWig)}
+                  aria-label="Quick view wig"
+                >
+                  <Eye size={14} /> Quick View
+                </button>
+              )}
             </div>
 
             <h3 className="pairing-title">{activeWig.name}</h3>
@@ -165,14 +167,16 @@ export default function SilkPairingAtelier({
                   strokeWidth={isScarfWishlisted ? 2.2 : 1.8}
                 />
               </button>
-              <button 
-                type="button" 
-                className="pairing-quick-look-btn"
-                onClick={() => onQuickView && onQuickView(activeScarf)}
-                aria-label="Quick view scarf"
-              >
-                <Eye size={14} /> Quick View
-              </button>
+              {hasQuickViewVideo(activeScarf) && (
+                <button 
+                  type="button" 
+                  className="pairing-quick-look-btn"
+                  onClick={() => onQuickView && onQuickView(activeScarf)}
+                  aria-label="Quick view scarf"
+                >
+                  <Eye size={14} /> Quick View
+                </button>
+              )}
             </div>
 
             <h3 className="pairing-title">{activeScarf.name}</h3>

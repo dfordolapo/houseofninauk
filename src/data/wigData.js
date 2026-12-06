@@ -16,6 +16,7 @@ export const NAV_LINKS = [
   { id: "wigs-scarves", label: "Collections", href: "#featured-products" },
   { id: "our-story", label: "Our Story", href: "#our-story" },
   { id: "wig-care", label: "Care Guide", href: "#wig-care-guide" },
+  { id: "track-order", label: "Track Order", href: "#track-order" },
   { id: "contact", label: "Contact", href: "#contact" }
 ];
 

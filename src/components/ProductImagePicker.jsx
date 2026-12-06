@@ -1,11 +1,25 @@
 import React, { useRef, useState } from 'react';
-import { ImagePlus, X, Star, LoaderCircle } from 'lucide-react';
+import { ImagePlus, X, Star, LoaderCircle, Wand2 } from 'lucide-react';
 import { uploadProductImages, fileToOptimizedDataUrl, isSupabaseConfigured } from '../lib/supabase';
 
-export default function ProductImagePicker({ images = [], onChange }) {
+async function dataUrlToFile(dataUrl, filename = 'stand-cover.webp') {
+  const response = await fetch(dataUrl);
+  const blob = await response.blob();
+  const ext = blob.type?.includes('png') ? 'png' : blob.type?.includes('jpeg') ? 'jpg' : 'webp';
+  return new File([blob], filename.replace(/\.\w+$/, `.${ext}`), { type: blob.type || 'image/webp' });
+}
+
+export default function ProductImagePicker({
+  images = [],
+  onChange,
+  category = 'Wigs',
+  productName = ''
+}) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isGeneratingStand, setIsGeneratingStand] = useState(false);
+  const [autoStandCover, setAutoStandCover] = useState(true);
   const [message, setMessage] = useState('');
   const [urlInput, setUrlInput] = useState('');
 
@@ -13,6 +27,40 @@ export default function ProductImagePicker({ images = [], onChange }) {
 
   const updateImages = (next) => {
     if (onChange) onChange(next);
+  };
+
+  const persistGeneratedDataUrl = async (dataUrl) => {
+    const file = await dataUrlToFile(dataUrl, `stand-cover-${Date.now()}.webp`);
+    if (isSupabaseConfigured) {
+      const result = await uploadProductImages([file]);
+      if (result.data?.length) return result.data[0];
+    }
+    return fileToOptimizedDataUrl(file);
+  };
+
+  const generateStandCoverFromSource = async ({ imageDataUrl, imageUrl }) => {
+    setIsGeneratingStand(true);
+    try {
+      const response = await fetch('/api/generate-stand-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageDataUrl,
+          imageUrl,
+          category,
+          productName
+        })
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload?.imageDataUrl) {
+        throw new Error(payload?.message || 'Could not generate black-stand studio image.');
+      }
+
+      return await persistGeneratedDataUrl(payload.imageDataUrl);
+    } finally {
+      setIsGeneratingStand(false);
+    }
   };
 
   const handleFiles = async (fileList) => {
@@ -26,8 +74,14 @@ export default function ProductImagePicker({ images = [], onChange }) {
     setMessage('');
     try {
       const uploaded = [];
-      for (const file of files) {
+      let firstOptimizedDataUrl = null;
+
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
         try {
+          if (i === 0 && autoStandCover) {
+            firstOptimizedDataUrl = await fileToOptimizedDataUrl(file);
+          }
           if (isSupabaseConfigured) {
             const result = await uploadProductImages([file]);
             if (result.data?.length) {
@@ -35,18 +89,45 @@ export default function ProductImagePicker({ images = [], onChange }) {
               continue;
             }
           }
-          uploaded.push(await fileToOptimizedDataUrl(file));
+          uploaded.push(i === 0 && firstOptimizedDataUrl ? firstOptimizedDataUrl : await fileToOptimizedDataUrl(file));
         } catch {
           setMessage('Some images could not be added.');
         }
       }
 
-      if (uploaded.length > 0) {
-        updateImages([...currentImages, ...uploaded]);
+      if (uploaded.length === 0) return;
+
+      let nextImages = [...currentImages, ...uploaded];
+
+      if (autoStandCover && firstOptimizedDataUrl) {
+        try {
+          const standCoverUrl = await generateStandCoverFromSource({ imageDataUrl: firstOptimizedDataUrl });
+          nextImages = [standCoverUrl, ...nextImages];
+          setMessage('Black-stand studio Cover generated and placed first; uploaded image(s) follow.');
+        } catch (err) {
+          setMessage(err?.message || 'Uploaded images added (black-stand conversion skipped).');
+        }
       }
+
+      updateImages(nextImages);
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleConvertTileToStand = async (src) => {
+    if (isUploading || isGeneratingStand) return;
+    setMessage('');
+    try {
+      const isDataUrl = src.startsWith('data:');
+      const standCoverUrl = await generateStandCoverFromSource(
+        isDataUrl ? { imageDataUrl: src } : { imageUrl: src }
+      );
+      updateImages([standCoverUrl, ...currentImages]);
+      setMessage('Black-stand studio Cover generated and placed first.');
+    } catch (err) {
+      setMessage(err?.message || 'Could not convert this image to a black-stand cover.');
     }
   };
 
@@ -63,18 +144,32 @@ export default function ProductImagePicker({ images = [], onChange }) {
     setUrlInput('');
   };
 
+  const busy = isUploading || isGeneratingStand;
+
   return (
     <div className="product-image-picker">
-      <label className="product-picker-label">Product Images <span>(select multiple)</span></label>
+      <div className="product-picker-header-row">
+        <label className="product-picker-label">Product Images <span>(select multiple)</span></label>
+        <label className="product-stand-toggle">
+          <input
+            type="checkbox"
+            checked={autoStandCover}
+            onChange={(e) => setAutoStandCover(e.target.checked)}
+            disabled={busy}
+          />
+          <span>Auto-create black-stand Cover</span>
+        </label>
+      </div>
+
       <div
         className={`product-image-dropzone ${isDragging ? 'is-dragging' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
+        onClick={() => !busy && fileInputRef.current?.click()}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'Enter') fileInputRef.current?.click(); }}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !busy) fileInputRef.current?.click(); }}
       >
         <input
           ref={fileInputRef}
@@ -84,9 +179,19 @@ export default function ProductImagePicker({ images = [], onChange }) {
           hidden
           onChange={(e) => handleFiles(e.target.files)}
         />
-        {isUploading ? <LoaderCircle size={22} className="spin-icon" /> : <ImagePlus size={22} />}
-        <strong>{isUploading ? 'Adding images...' : 'Drop images here or click to browse'}</strong>
-        <small>JPG, PNG or WebP · choose several at once · first image is the cover</small>
+        {busy ? <LoaderCircle size={22} className="spin-icon" /> : <ImagePlus size={22} />}
+        <strong>
+          {isGeneratingStand
+            ? 'Generating black-stand studio Cover...'
+            : isUploading
+              ? 'Uploading images...'
+              : 'Drop images here or click to browse'}
+        </strong>
+        <small>
+          {autoStandCover
+            ? 'Black-stand studio shot becomes Cover (#1) · uploaded image(s) follow'
+            : 'JPG, PNG or WebP · choose several at once · first image is the cover'}
+        </small>
       </div>
 
       {message && <p className="product-picker-message">{message}</p>}
@@ -105,6 +210,14 @@ export default function ProductImagePicker({ images = [], onChange }) {
                     updateImages([picked, ...next]);
                   }}>Set cover</button>
                 )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  title="Generate black-stand studio Cover from this image"
+                  onClick={() => handleConvertTileToStand(src)}
+                >
+                  <Wand2 size={10} /> Stand
+                </button>
                 <button type="button" aria-label="Remove image" onClick={() => updateImages(currentImages.filter((_, i) => i !== index))}>
                   <X size={12} />
                 </button>
@@ -116,13 +229,12 @@ export default function ProductImagePicker({ images = [], onChange }) {
 
       <div className="product-image-url-row">
         <input
-          type="url"
+          type="text"
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
           placeholder="Or paste an image URL"
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddUrl(); } }}
         />
-        <button type="button" onClick={handleAddUrl}>Add</button>
+        <button type="button" onClick={handleAddUrl}>Add URL</button>
       </div>
     </div>
   );

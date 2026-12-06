@@ -17,6 +17,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
+import { hasQuickViewVideo } from '../lib/catalog';
 
 /**
  * Filter configuration with applicable choices for House of Nina catalogue
@@ -717,20 +718,22 @@ export default function CollectionsCatalogView({
                       </button>
                     </div>
 
-                    {/* Quick View (Video preview) */}
-                    <div className="product-quick-action">
-                      <button 
-                        type="button" 
-                        className="btn-quick-view creative-quick-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (onQuickView) onQuickView(product);
-                        }}
-                        aria-label={`Watch video preview of ${product.name}`}
-                      >
-                        <Eye size={13} /> <span>Quick View</span>
-                      </button>
-                    </div>
+                    {/* Quick View (Video preview — only shown when video is available) */}
+                    {hasQuickViewVideo(product) && (
+                      <div className="product-quick-action">
+                        <button 
+                          type="button" 
+                          className="btn-quick-view creative-quick-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (onQuickView) onQuickView(product);
+                          }}
+                          aria-label={`Watch video preview of ${product.name}`}
+                        >
+                          <Eye size={13} /> <span>Quick View</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Card Details Body */}
@@ -749,14 +752,6 @@ export default function CollectionsCatalogView({
                     >
                       {product.name}
                     </h3>
-
-                    {/* Option Chips (Lengths, Lace Types) */}
-                    <div className="product-options-row creative-options-row">
-                      {product.options?.lengths?.slice(0, 3).map((len) => (
-                        <span key={len} className="option-chip">{len}</span>
-                      ))}
-                      <span className="option-chip">{product.options?.laceTypes?.[0]?.split(' ')[0] || 'HD'} Lace</span>
-                    </div>
 
                     {/* Price and Details CTA */}
                     <div className="product-bottom-row creative-bottom-row">

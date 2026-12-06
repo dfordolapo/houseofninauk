@@ -19,6 +19,12 @@ function normalizeCategory(category) {
   return CATEGORY_MAP[category] || category || 'Wigs';
 }
 
+export function hasQuickViewVideo(product) {
+  if (!product) return false;
+  if (typeof product.video === 'string' && product.video.trim()) return true;
+  return FEATURED_PRODUCTS.some(base => base.id === product.id);
+}
+
 function isLegacyPlaceholderImage(url) {
   return typeof url === 'string' && url.includes('images.unsplash.com');
 }
@@ -40,6 +46,7 @@ function toPublicProduct(product, base) {
     price: Number(product.price) || 0,
     image: images[0] || base?.image || DEFAULT_IMAGE,
     images,
+    video: product.video || product.options?.video || base?.video || '',
     description: product.description || base?.description || '',
     details: product.details || base?.details || [],
     tag: product.tag || base?.tag || '',
@@ -94,14 +101,18 @@ export function buildPublicProducts(adminProducts) {
   return [...added, ...merged].filter(p => p.isActive && p.inStock);
 }
 
+let memoryInventory = null;
+
 export function getAdminInventory() {
   try {
     const raw = localStorage.getItem(INVENTORY_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+    if (Array.isArray(parsed)) {
+      memoryInventory = parsed;
+      return parsed;
+    }
+  } catch {}
+  return memoryInventory;
 }
 
 export function getPublicProducts() {
@@ -118,6 +129,7 @@ export function subscribeToCatalog(listener) {
 }
 
 export function saveAdminInventory(products) {
+  memoryInventory = Array.isArray(products) ? products : null;
   try {
     localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(products));
   } catch (err) {

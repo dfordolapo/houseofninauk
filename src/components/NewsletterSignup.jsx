@@ -19,6 +19,26 @@ export default function NewsletterSignup() {
 
     setStatus('loading');
 
+    // Persist subscriber to Admin Subscribers storage & notify AdminDashboard
+    try {
+      const trimmedEmail = email.trim();
+      const SUBSCRIBERS_KEY = 'house_of_nina_admin_subscribers_v3';
+      const existing = JSON.parse(localStorage.getItem(SUBSCRIBERS_KEY) || '[]');
+      const list = Array.isArray(existing) ? existing : [];
+      if (!list.some(s => String(s.email || '').toLowerCase() === trimmedEmail.toLowerCase())) {
+        const entry = {
+          id: `sub-${Date.now()}`,
+          email: trimmedEmail,
+          source: 'Letters from the Wigverse',
+          type: 'VIP Newsletter',
+          subscribedAt: new Date().toISOString().split('T')[0],
+          status: 'subscribed'
+        };
+        localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify([entry, ...list]));
+        window.dispatchEvent(new CustomEvent('house_of_nina_subscribers_updated', { detail: entry }));
+      }
+    } catch {}
+
     // Simulate newsletter dispatch registration
     setTimeout(() => {
       setStatus('success');
