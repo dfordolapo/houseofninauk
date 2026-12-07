@@ -65,8 +65,6 @@ export default async function handler(req, res) {
 </head>
 <body style="margin:0;padding:32px 20px;background-color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1614;-webkit-font-smoothing:antialiased;">
   <div style="max-width:520px;margin:0 auto;">
-    <p style="margin:0 0 18px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#1C1614;">House of Nina</p>
-
     <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
 
     <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#2E2520;">

@@ -50,9 +50,7 @@ export default async function handler(req, res) {
   <title>${subject}</title>
 </head>
 <body style="margin:0;padding:32px 20px;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1614;-webkit-font-smoothing:antialiased;">
-  <div style="max-width:520px;margin:0 auto;">
-    <p style="margin:0 0 18px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#1C1614;">House of Nina</p>
-    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
+  <div style="max-width:520px;margin:0 auto;">    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
     <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#2E2520;">
       You're officially on the restock list for <strong>${productName}</strong>. Good taste takes a second — we'll drop you a note the moment it's back.
     </p>
@@ -71,9 +69,7 @@ export default async function handler(req, res) {
   <title>${subject}</title>
 </head>
 <body style="margin:0;padding:32px 20px;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1614;-webkit-font-smoothing:antialiased;">
-  <div style="max-width:520px;margin:0 auto;">
-    <p style="margin:0 0 18px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#1C1614;">House of Nina</p>
-    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
+  <div style="max-width:520px;margin:0 auto;">    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
     <p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:#2E2520;">
       Good news — <strong>${productName}</strong> just landed back in stock. Grab yours before it disappears again.
     </p>

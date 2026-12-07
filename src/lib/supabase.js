@@ -477,3 +477,79 @@ export function fileToOptimizedDataUrl(file) {
     reader.readAsDataURL(file);
   });
 }
+
+// ============================================================================
+// SUBSCRIBERS / RESTOCK / NEWSLETTER (live admin sync)
+// ============================================================================
+
+function toDbSubscriber(sub) {
+  return {
+    id: sub.id,
+    email: (sub.email || '').trim().toLowerCase(),
+    name: sub.name || null,
+    product_name: sub.productName || sub.product_name || null,
+    product_id: sub.productId || sub.product_id || null,
+    type: sub.type || 'VIP Restock Drop',
+    source: sub.source || null,
+    status: sub.status || 'pending',
+    date: sub.date || new Date().toISOString().split('T')[0],
+  };
+}
+
+function fromDbSubscriber(row) {
+  return {
+    id: row.id || ('sub-' + Math.random().toString(36).slice(2)),
+    email: row.email,
+    name: row.name || (row.email ? row.email.split('@')[0] : 'Subscriber'),
+    productName: row.product_name || '',
+    productId: row.product_id || '',
+    type: row.type || 'VIP Restock Drop',
+    source: row.source || '',
+    status: row.status || 'pending',
+    date: row.date || (row.created_at ? String(row.created_at).split('T')[0] : ''),
+  };
+}
+
+export async function fetchSubscribersFromDb() {
+  if (!isSupabaseConfigured || !supabase) {
+    return { data: null, error: null, source: 'local' };
+  }
+  try {
+    const { data, error } = await supabase
+      .from('subscribers')
+      .select('*')
+      .order('created_at', { ascending: false });
+    return { data: error ? null : (data || []).map(fromDbSubscriber), error, source: 'supabase' };
+  } catch (err) {
+    return { data: null, error: err, source: 'fallback' };
+  }
+}
+
+export async function upsertSubscriberInDb(sub) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { data: sub, error: null, source: 'local' };
+  }
+  try {
+    const payload = toDbSubscriber(sub);
+    const { data, error } = await supabase
+      .from('subscribers')
+      .upsert(payload, { onConflict: 'id' })
+      .select()
+      .single();
+    return { data: error ? null : fromDbSubscriber(data), error, source: 'supabase' };
+  } catch (err) {
+    return { data: null, error: err, source: 'fallback' };
+  }
+}
+
+export async function deleteSubscriberInDb(id) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { data: null, error: null, source: 'local' };
+  }
+  try {
+    const { error } = await supabase.from('subscribers').delete().eq('id', id);
+    return { data: null, error, source: 'supabase' };
+  } catch (err) {
+    return { data: null, error: err, source: 'fallback' };
+  }
+}

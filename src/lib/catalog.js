@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
-import { fetchProductsFromDb } from './supabase';
+import { fetchProductsFromDb, upsertSubscriberInDb } from './supabase';
 
 export const INVENTORY_STORAGE_KEY = 'house_of_nina_admin_inventory_v3';
 const DELETED_PRODUCTS_STORAGE_KEY = 'house_of_nina_admin_deleted_products_v3';
@@ -64,6 +64,9 @@ export function saveRestockAlert({ email, name = '', product }) {
 
     localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify([entry, ...list]));
     window.dispatchEvent(new CustomEvent('house_of_nina_subscribers_updated', { detail: entry }));
+    // Persist to cloud so admin sees it on live site
+    upsertSubscriberInDb(entry).catch(() => {});
+    // Send confirmation to customer + notify admin (server also emails admin for type=signup)
     fetch('/api/send-restock-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -38,7 +38,47 @@ const CART_STORAGE_KEY = 'house_of_nina_cart_v1';
 const WISHLIST_STORAGE_KEY = 'house_of_nina_wishlist_v1';
 const SEEN_HERO_STORAGE_KEY = 'house_of_nina_seen_welcome_v1';
 
+
+function usePullToRefresh(enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+    let startY = 0;
+    let pulling = false;
+    const threshold = 72;
+    const getScrollTop = () => Math.max(window.scrollY || 0, document.documentElement?.scrollTop || 0, document.body?.scrollTop || 0);
+    const onStart = (e) => {
+      if (getScrollTop() > 0) { pulling = false; return; }
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      startY = t.clientY;
+      pulling = true;
+    };
+    const onMove = (e) => {
+      if (!pulling) return;
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      const dy = t.clientY - startY;
+      if (dy > 10 && getScrollTop() <= 0 && e.cancelable) {
+        // allow native scroll feel but mark pull; don't prevent default to keep scroll natural
+      }
+      if (dy >= threshold && getScrollTop() <= 0) {
+        pulling = false;
+        window.location.reload();
+      }
+    };
+    const onEnd = () => { pulling = false; };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [enabled]);
+}
 export default function App() {
+  usePullToRefresh(true);
   const publicProducts = useCatalog();
 
   // Mobile drawer state
@@ -686,7 +726,7 @@ export default function App() {
           <React.Suspense fallback={
             <div style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#F8F5F0', color: '#1C1614', gap: '16px' }}>
               <div style={{ width: '38px', height: '38px', border: '2px solid rgba(197,160,89,0.2)', borderTopColor: '#C5A059', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-              <span style={{ fontSize: '0.75rem', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#8A827A' }}>Loading House Collections...</span>
+              <span style={{ fontSize: '0.75rem', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#8A827A' }}>Loading collections...</span>
               <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
             </div>
           }>

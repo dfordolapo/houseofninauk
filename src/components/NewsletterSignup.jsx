@@ -25,25 +25,31 @@ export default function NewsletterSignup() {
       const SUBSCRIBERS_KEY = 'house_of_nina_admin_subscribers_v3';
       const existing = JSON.parse(localStorage.getItem(SUBSCRIBERS_KEY) || '[]');
       const list = Array.isArray(existing) ? existing : [];
-      if (!list.some(s => String(s.email || '').toLowerCase() === trimmedEmail.toLowerCase())) {
-        const entry = {
-          id: `sub-${Date.now()}`,
+      let entry = list.find(s => String(s.email || '').toLowerCase() === trimmedEmail.toLowerCase() && String(s.type||'').toLowerCase().includes('newsletter'));
+      if (!entry) {
+        entry = {
+          id: sub-${Date.now()},
+          name: trimmedEmail.split('@')[0],
           email: trimmedEmail,
+          productName: '',
           source: 'Letters from the Wigverse',
-          type: 'VIP Newsletter',
-          subscribedAt: new Date().toISOString().split('T')[0],
+          type: 'General VIP Newsletter',
+          date: new Date().toISOString().split('T')[0],
           status: 'subscribed'
         };
         localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify([entry, ...list]));
         window.dispatchEvent(new CustomEvent('house_of_nina_subscribers_updated', { detail: entry }));
       }
+      import('../lib/supabase').then(({ upsertSubscriberInDb }) => upsertSubscriberInDb(entry)).catch(() => {});
+      fetch('/api/send-restock-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmedEmail, clientName: entry.name, productName: 'Newsletter Subscription', type: 'signup' })
+      }).catch(() => {});
     } catch {}
 
-    // Simulate newsletter dispatch registration
-    setTimeout(() => {
-      setStatus('success');
-      setEmail('');
-    }, 750);
+    setStatus('success');
+    setEmail('');
   };
 
   return (

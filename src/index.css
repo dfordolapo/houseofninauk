@@ -1405,10 +1405,13 @@ h1, h2, h3,
   display: flex;
   align-items: stretch;
   gap: 20px;
-  overflow-x: scroll;
-  scroll-snap-type: x mandatory;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
+  touch-action: pan-y pan-x;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
   scrollbar-width: none;
   padding: 8px 4px 18px 4px;
   margin: 0;

@@ -19,6 +19,9 @@ import {
   fetchProductsFromDb,
   upsertProductInDb,
   deleteProductInDb,
+  fetchSubscribersFromDb,
+  upsertSubscriberInDb,
+  deleteSubscriberInDb,
   uploadProductImages,
   fileToOptimizedDataUrl
 } from '../lib/supabase';
@@ -847,6 +850,23 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     saveAdminInventory(products);
   }, [products]);
 
+  // Load subscribers (restock/newsletter) from Supabase cloud on mount
+  useEffect(() => {
+    fetchSubscribersFromDb().then(({ data }) => {
+      if (!data || !Array.isArray(data)) return;
+      setSubscribers(prev => {
+        const byKey = new Map();
+        [...data, ...(Array.isArray(prev) ? prev : [])].forEach(sub => {
+          if (!sub) return;
+          const key = sub.id ? ('id:' + sub.id) : (String(sub.email||'').toLowerCase() + '|' + String(sub.productName||'').toLowerCase() + '|' + String(sub.type||'').toLowerCase());
+          if (!byKey.has(key)) byKey.set(key, sub);
+        });
+        return Array.from(byKey.values());
+      });
+    });
+  }, []);
+
+
   useEffect(() => {
     if (!isOpen) return;
     fetchProductsFromDb().then(({ data, error }) => {
@@ -1019,19 +1039,63 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const leastPurchasedUnits = productSalesMap[leastPurchasedProduct.name] || 2;
 
   // ══════════════════════════════════════════════════════════
+  // ---------------------------------------------------------------------------
   // ONE-TAP RESTOCK NOTIFICATION TRIGGER
-  // ══════════════════════════════════════════════════════════
-  const handleTriggerRestockDrop = (product) => {
+  // ---------------------------------------------------------------------------
+  const handleTriggerRestockDrop = async (product) => {
     const prodName = product?.name || 'Selected Unit';
-    const interested = subscribers.filter(s => 
-      s.type.toLowerCase().includes(prodName.toLowerCase().substring(0, 10)) || 
-      s.type.includes('VIP Restock Drop')
-    );
-    const count = Math.max(interested.length, 14);
-    triggerToast(`✓ VIP Restock Drop alert dispatched to ${count} waitlist subscribers for "${prodName}"!`);
+    const targets = subscribers.filter(s => {
+      const type = String(s.type || '').toLowerCase();
+      const name = String(s.productName || '').toLowerCase();
+      const prod = prodName.toLowerCase();
+      return (name && (name === prod || prod.includes(name) || name.includes(prod)))
+        || type.includes('vip restock drop')
+        || type.includes('general')
+        || (prod && type.includes(prod.substring(0, Math.min(10, prod.length))));
+    });
+
+    if (targets.length === 0) {
+      triggerToast(`No restock subscribers found for "${prodName}".`);
+      return;
+    }
+
+    let sent = 0;
+    let failed = 0;
+    for (const sub of targets) {
+      try {
+        const res = await fetch('/api/send-restock-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: sub.email,
+            clientName: sub.name || 'Valued Client',
+            productName: prodName,
+            type: 'restock'
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.error) throw new Error(data?.error || 'Failed');
+        if (data?.mode === 'simulated') failed++; else sent++;
+      } catch {
+        failed++;
+      }
+    }
+
+    setSubscribers(prev => prev.map(s => (
+      targets.some(t => (t.id && s.id === t.id) || (String(t.email||'').toLowerCase() === String(s.email||'').toLowerCase() && String(t.productName||'') === String(s.productName||'')))
+        ? { ...s, status: 'notified', notifiedAt: todayDate }
+        : s
+    )));
+
+    if (sent > 0 && failed === 0) {
+      triggerToast(`Restock alert sent to ${sent} subscriber${sent === 1 ? '' : 's'} for "${prodName}".`);
+    } else if (sent > 0) {
+      triggerToast(`Sent ${sent}, ${failed} failed (check RESEND_API_KEY / RESEND_FROM_EMAIL).`);
+    } else {
+      triggerToast('Restock emails not delivered. Check RESEND_API_KEY / RESEND_FROM_EMAIL on server.');
+    }
   };
 
-  // ══════════════════════════════════════════════════════════
   // ABANDONED BAG RECOVERY QUICK-ACTION
   // ══════════════════════════════════════════════════════════
   const [recoveryOrderTarget, setRecoveryOrderTarget] = useState(null);
@@ -1484,6 +1548,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       status: 'pending'
     };
     setSubscribers([created, ...subscribers]);
+    upsertSubscriberInDb(created).catch(() => {});
     setIsAddSubscriberOpen(false);
     setSubscriberForm({
       name: '',
@@ -1499,25 +1564,29 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     if (!sub?.email) return;
     const itemName = sub.productName || 'House of Nina Collection';
     try {
-      await fetch('/api/send-restock-email', {
+      const res = await fetch('/api/send-restock-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: sub.email,
           clientName: sub.name || 'Valued Client',
-          productName: itemName
+          productName: itemName,
+          type: 'restock'
         })
       });
-    } catch {}
-
-    setSubscribers(prev =>
-      prev.map(s =>
-        s.id === sub.id
-          ? { ...s, status: 'notified', notifiedAt: todayDate }
-          : s
-      )
-    );
-    triggerToast(`✓ Restock alert sent to ${sub.name || sub.email} for "${itemName}"`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.error) throw new Error(data?.error || 'Failed to send');
+      if (data?.mode === 'simulated') {
+        triggerToast('Email not delivered (RESEND_API_KEY missing on server).');
+        return;
+      }
+      const updated = { ...sub, status: 'notified', notifiedAt: todayDate };
+      setSubscribers(prev => prev.map(s => (s.id === sub.id ? updated : s)));
+      upsertSubscriberInDb(updated).catch(() => {});
+      triggerToast(`Restock alert sent to ${sub.name || sub.email} for "${itemName}".`);
+    } catch (err) {
+      triggerToast(`Restock email failed: ${err?.message || 'check email config'}`);
+    }
   };
 
   const handleUpdateSubscriber = (e) => {
@@ -1531,6 +1600,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const handleDeleteSubscriber = (id) => {
     if (confirm('Remove this subscriber from waitlist?')) {
       setSubscribers(subscribers.filter(s => s.id !== id));
+      deleteSubscriberInDb(id).catch(() => {});
       triggerToast('Subscriber removed from waitlist');
     }
   };

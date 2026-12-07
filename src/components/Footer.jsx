@@ -85,21 +85,59 @@ export default function Footer({
     }
   };
 
-  const handleNewsletterSubmit = (e) => {
+  const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || !emailRegex.test(email.trim())) {
+    const trimmed = email.trim();
+    if (!trimmed || !emailRegex.test(trimmed)) {
       setFormStatus('error');
       setErrorMessage('Please enter a valid email address.');
       return;
     }
 
     setFormStatus('loading');
-    setTimeout(() => {
+    try {
+      const SUBSCRIBERS_KEY = 'house_of_nina_admin_subscribers_v3';
+      const existing = JSON.parse(localStorage.getItem(SUBSCRIBERS_KEY) || '[]');
+      const list = Array.isArray(existing) ? existing : [];
+      let entry = list.find(s => String(s.email || '').toLowerCase() === trimmed.toLowerCase() && String(s.type||'').toLowerCase().includes('newsletter'));
+      if (!entry) {
+        entry = {
+          id: `sub-${Date.now()}`,
+          name: trimmed.split('@')[0],
+          email: trimmed,
+          productName: '',
+          type: 'General VIP Newsletter',
+          source: 'Footer Newsletter',
+          date: new Date().toISOString().split('T')[0],
+          status: 'subscribed'
+        };
+        localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify([entry, ...list]));
+        window.dispatchEvent(new CustomEvent('house_of_nina_subscribers_updated', { detail: entry }));
+      }
+      try {
+        const { upsertSubscriberInDb } = await import('../lib/supabase');
+        await upsertSubscriberInDb(entry);
+      } catch {}
+      try {
+        await fetch('/api/send-restock-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: trimmed,
+            clientName: entry.name || 'Subscriber',
+            productName: 'Newsletter Subscription',
+            type: 'signup'
+          })
+        });
+      } catch {}
       setFormStatus('success');
       setEmail('');
       setErrorMessage('');
-    }, 600);
+    } catch {
+      setFormStatus('error');
+      setErrorMessage('Could not subscribe right now. Please try again.');
+    }
   };
 
   return (
