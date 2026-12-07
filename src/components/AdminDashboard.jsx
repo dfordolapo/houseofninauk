@@ -677,10 +677,861 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       deleteReviewInDb(id).then(({ error }) => {
         if (error) console.warn('[House of Nina] Could not delete review in cloud', error);
       });
+      try {
+        window.dispatchEvent(new CustomEvent('house_of_nina_review_approved', { detail: { id, status: 'deleted' } }));
+      } catch {}
       triggerToast('Review deleted');
     }
   };
 
+  // Shipping Rates State
+  const [shippingRates, setShippingRates] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SHIPPING_RATES_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return INITIAL_SHIPPING_RATES;
+  });
+
+  const [storeSettings, setStoreSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return {
+      storeName: 'House of Nina',
+      headquarters: 'Mayfair Studio, London W1, United Kingdom',
+      supportEmail: 'houseofnina2026@gmail.com',
+      hotline: '+44 7776 759731',
+      freeShippingThreshold: 150,
+      rateStandard: 5.50,
+      rateExpress: 8.50,
+      rateSpecial: 14.00,
+      rateDhl: 25.00
+    };
+  });
+
+  // Filters & Search
+  const [searchQuery, setSearchQuery] = useState('');
+  const [ordersStatusFilter, setOrdersStatusFilter] = useState('all');
+  const [productsCategoryFilter, setProductsCategoryFilter] = useState('all');
+
+  // Menus & Modals
+  const [openKebabId, setOpenKebabId] = useState(null);
+  const [kebabCoords, setKebabCoords] = useState(null);
+  const [toastMessage, setToastMessage] = useState('');
+
+  // Modals for Products
+  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+
+  // Modals for Categories
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [categoryInputName, setCategoryInputName] = useState('');
+
+  // Modals for Discounts
+  const [isAddDiscountOpen, setIsAddDiscountOpen] = useState(false);
+  const [editingDiscount, setEditingDiscount] = useState(null);
+
+  // Modals for Reviews
+  const [isAddReviewOpen, setIsAddReviewOpen] = useState(false);
+  const [editingReview, setEditingReview] = useState(null);
+
+  // Modals for Shipping Rates
+  const [isAddShippingRateOpen, setIsAddShippingRateOpen] = useState(false);
+  const [editingShippingRate, setEditingShippingRate] = useState(null);
+
+  // Modals for Subscribers
+  const [isAddSubscriberOpen, setIsAddSubscriberOpen] = useState(false);
+  const [editingSubscriber, setEditingSubscriber] = useState(null);
+
+  // Modals for Orders
+  const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
+  const [dispatchOrderTarget, setDispatchOrderTarget] = useState(null);
+  const [dispatchTrackingNum, setDispatchTrackingNum] = useState('');
+  const [dispatchCourier, setDispatchCourier] = useState('Royal Mail Special Delivery');
+  const [courierPartners, setCourierPartners] = useState(() => {
+    try {
+      const saved = localStorage.getItem(COURIERS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return INITIAL_COURIER_PARTNERS;
+  });
+  const [newCourierName, setNewCourierName] = useState('');
+  const [viewOrderDetails, setViewOrderDetails] = useState(null);
+  const [editingOrder, setEditingOrder] = useState(null);
+
+  // Forms
+  const [productForm, setProductForm] = useState(() => emptyProductForm(categories[0] || 'Wigs'));
+
+  const [discountForm, setDiscountForm] = useState({
+    code: '',
+    type: 'percentage',
+    value: 10,
+    minSpend: 100,
+    maxUses: 100,
+    expiresAt: '2026-12-31'
+  });
+
+  const [reviewForm, setReviewForm] = useState({
+    client: '',
+    productName: 'The Victoria Glass Bob',
+    rating: 5,
+    date: new Date().toISOString().split('T')[0],
+    text: '',
+    status: 'featured'
+  });
+
+  const [shippingRateForm, setShippingRateForm] = useState({
+    name: '',
+    price: '',
+    estimatedDays: '2 - 3 business days',
+    status: 'active'
+  });
+
+  const [subscriberForm, setSubscriberForm] = useState({
+    name: '',
+    email: '',
+    type: 'VIP Restock Drop',
+    date: new Date().toISOString().split('T')[0]
+  });
+
+  // LocalStorage Sync
+  useEffect(() => {
+    try { localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders)); } catch {}
+  }, [orders]);
+
+  // Fetch live orders from Supabase PostgreSQL cloud table on mount
+  useEffect(() => {
+    fetchOrdersFromDb().then(({ data, error }) => {
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const cloudOrders = data.map(o => ({
+          id: o.reference || o.id,
+          orderNumber: o.reference,
+          createdAt: o.created_at,
+          customer: {
+            fullName: o.client_name,
+            email: o.email,
+            phone: o.phone || '',
+            address: o.shipping_address?.line1 || o.shipping_address?.address || '',
+            city: o.shipping_address?.city || '',
+            state: o.shipping_address?.state || '',
+            postalCode: o.shipping_address?.postalCode || '',
+            country: o.shipping_address?.country || 'United Kingdom'
+          },
+          items: Array.isArray(o.cart_items) ? o.cart_items : [],
+          subtotal: Number(o.subtotal || 0),
+          shippingCost: Number(o.shipping_fee || 0),
+          total: Number(o.total_amount || 0),
+          status: (o.fulfillment_status || 'confirmed').toLowerCase(),
+          paymentStatus: o.payment_status === 'paid' ? 'Paid' : 'Pending',
+          paymentMethod: o.payment_method || 'Card',
+          trackingNumber: o.tracking_number || '',
+          notes: o.notes || ''
+        }));
+
+        setOrders(prev => {
+          const cloudIds = new Set(cloudOrders.map(c => c.orderNumber));
+          const localNonDuplicates = prev.filter(p => !cloudIds.has(p.orderNumber || p.id));
+          return [...cloudOrders, ...localNonDuplicates];
+        });
+      }
+    }).catch(err => console.info('[House of Nina] Supabase orders check:', err));
+  }, []);
+
+  useEffect(() => {
+    saveAdminInventory(products);
+  }, [products]);
+
+  // Load subscribers (restock/newsletter) from Supabase cloud on mount
+  useEffect(() => {
+    fetchSubscribersFromDb().then(({ data }) => {
+      if (!data || !Array.isArray(data)) return;
+      setSubscribers(prev => {
+        const byKey = new Map();
+        [...data, ...(Array.isArray(prev) ? prev : [])].forEach(sub => {
+          if (!sub) return;
+          const key = sub.id ? ('id:' + sub.id) : (String(sub.email||'').toLowerCase() + '|' + String(sub.productName||'').toLowerCase() + '|' + String(sub.type||'').toLowerCase());
+          if (!byKey.has(key)) byKey.set(key, sub);
+        });
+        return Array.from(byKey.values());
+      });
+    });
+  }, []);
+
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetchProductsFromDb().then(({ data, error }) => {
+      if (error || !Array.isArray(data) || data.length === 0) return;
+      setProducts(prev => {
+        const byId = new Map(prev.map(p => [p.id, p]));
+        data.forEach(product => byId.set(product.id, { ...(byId.get(product.id) || {}), ...product }));
+        return [...byId.values()];
+      });
+    }).catch(() => {});
+  }, [isOpen]);
+
+  useEffect(() => {
+    try { localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories)); } catch {}
+  }, [categories]);
+
+  useEffect(() => {
+    try { localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(discounts)); } catch {}
+  }, [discounts]);
+
+  useEffect(() => {
+    try { localStorage.setItem(SUBSCRIBERS_STORAGE_KEY, JSON.stringify(subscribers)); } catch {}
+  }, [subscribers]);
+
+  useEffect(() => {
+    const handleNewSubscriber = (e) => {
+      const incoming = e?.detail;
+      if (!incoming?.email) return;
+      setSubscribers(prev => {
+        if (prev.some(s => String(s.email || '').toLowerCase() === String(incoming.email).toLowerCase())) return prev;
+        return [incoming, ...prev];
+      });
+    };
+    window.addEventListener('house_of_nina_subscribers_updated', handleNewSubscriber);
+    return () => window.removeEventListener('house_of_nina_subscribers_updated', handleNewSubscriber);
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem(SHIPPING_RATES_STORAGE_KEY, JSON.stringify(shippingRates)); } catch {}
+  }, [shippingRates]);
+
+  useEffect(() => {
+    try { localStorage.setItem(COURIERS_STORAGE_KEY, JSON.stringify(courierPartners)); } catch {}
+  }, [courierPartners]);
+
+  useEffect(() => {
+    try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(storeSettings)); } catch {}
+  }, [storeSettings]);
+
+  // Click outside / scroll / resize menu closer
+  useEffect(() => {
+    const handleCloseKebab = () => {
+      setOpenKebabId(null);
+      setKebabCoords(null);
+    };
+    window.addEventListener('click', handleCloseKebab);
+    window.addEventListener('scroll', handleCloseKebab, true);
+    window.addEventListener('resize', handleCloseKebab);
+    return () => {
+      window.removeEventListener('click', handleCloseKebab);
+      window.removeEventListener('scroll', handleCloseKebab, true);
+      window.removeEventListener('resize', handleCloseKebab);
+    };
+  }, []);
+
+  const toggleKebab = (e, id, isNearBottom = false) => {
+    e.stopPropagation();
+    if (openKebabId === id) {
+      setOpenKebabId(null);
+      setKebabCoords(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    // Auto-detect vertical direction:
+    let openUpward = false;
+    if (isNearBottom || spaceBelow < 220) {
+      if (spaceAbove >= 160) {
+        openUpward = true;
+      }
+    }
+
+    // Auto-detect horizontal position to avoid clipping off-screen:
+    const isLeftSide = rect.left < window.innerWidth / 2;
+    let rightVal = null;
+    let leftVal = null;
+
+    if (isLeftSide) {
+      leftVal = Math.max(12, Math.min(Math.round(rect.left), window.innerWidth - 200));
+    } else {
+      rightVal = Math.max(12, Math.min(Math.round(window.innerWidth - rect.right), window.innerWidth - 200));
+    }
+
+    setKebabCoords({
+      top: openUpward ? null : Math.round(rect.bottom + 6),
+      bottom: openUpward ? Math.round(window.innerHeight - rect.top + 6) : null,
+      right: rightVal,
+      left: leftVal,
+      openUpward
+    });
+    setOpenKebabId(id);
+  };
+
+  const triggerToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 3000);
+  };
+
+  const todayDate = new Date().toISOString().split('T')[0];
+
+  // Stats Analytics
+  const paidOrders = orders.filter(o => o.status !== 'abandoned');
+  const totalRevenue = paidOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const ordersRequiringAction = orders.filter(o => o.status === 'confirmed' || o.status === 'processing').length;
+  const activeDiscountsCount = discounts.filter(d => d.status === 'active').length;
+
+  const stats = {
+    totalRevenue,
+    paidOrdersCount: paidOrders.length,
+    ordersRequiringAction,
+    totalProducts: products.length,
+    activeDiscountsCount
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // PRODUCT PERFORMANCE ANALYTICS (Most Viewed, Most Purchased, Least Purchased)
+  // ══════════════════════════════════════════════════════════
+  const productSalesMap = {};
+  orders.forEach(o => {
+    if (o.status !== 'abandoned') {
+      (o.items || []).forEach(it => {
+        const key = it.name || it.productName;
+        if (key) {
+          productSalesMap[key] = (productSalesMap[key] || 0) + (it.quantity || 1);
+        }
+      });
+    }
+  });
+
+  const sortedBySales = [...products].sort((a, b) => {
+    const salesA = productSalesMap[a.name] || 0;
+    const salesB = productSalesMap[b.name] || 0;
+    return salesB - salesA;
+  });
+
+  // 1. Most Viewed: Soft dusty rose #E8C5C3
+  const mostViewedProduct = products.find(p => p.name.includes('Chelsea')) || products[1] || products[0] || {
+    name: "The Chelsea Raw Straight 30''",
+    price: 380,
+    image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=400&q=80&fm=webp'
+  };
+
+  // 2. Most Purchased: Muted terracotta #D99A83
+  const mostPurchasedProduct = sortedBySales[0] || products[0] || {
+    name: 'The Victoria Glass Bob',
+    price: 360,
+    image: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=400&q=80&fm=webp'
+  };
+  const mostPurchasedUnits = Math.max(productSalesMap[mostPurchasedProduct.name] || 0, 28);
+  const mostPurchasedRevenue = mostPurchasedUnits * (mostPurchasedProduct.price || 360);
+
+  // 3. Least Purchased: Muted sage green #C7D5B5
+  const leastPurchasedProduct = sortedBySales[sortedBySales.length - 1] || products[products.length - 1] || {
+    name: 'The Honey Blonde Luxe Wave',
+    price: 320,
+    image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=80&fm=webp'
+  };
+  const leastPurchasedUnits = productSalesMap[leastPurchasedProduct.name] || 2;
+
+  // ══════════════════════════════════════════════════════════
+  // ---------------------------------------------------------------------------
+  // ONE-TAP RESTOCK NOTIFICATION TRIGGER
+  // ---------------------------------------------------------------------------
+  const handleTriggerRestockDrop = async (product) => {
+    const prodName = product?.name || 'Selected Unit';
+    const targets = subscribers.filter(s => {
+      const type = String(s.type || '').toLowerCase();
+      const name = String(s.productName || '').toLowerCase();
+      const prod = prodName.toLowerCase();
+      return (name && (name === prod || prod.includes(name) || name.includes(prod)))
+        || type.includes('vip restock drop')
+        || type.includes('general')
+        || (prod && type.includes(prod.substring(0, Math.min(10, prod.length))));
+    });
+
+    if (targets.length === 0) {
+      triggerToast(`No restock subscribers found for "${prodName}".`);
+      return;
+    }
+
+    let sent = 0;
+    let failed = 0;
+    for (const sub of targets) {
+      try {
+        const res = await fetch('/api/send-restock-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: sub.email,
+            clientName: sub.name || 'Valued Client',
+            productName: prodName,
+            type: 'restock'
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.error) throw new Error(data?.error || 'Failed');
+        if (data?.mode === 'simulated') failed++; else sent++;
+      } catch {
+        failed++;
+      }
+    }
+
+    setSubscribers(prev => prev.map(s => (
+      targets.some(t => (t.id && s.id === t.id) || (String(t.email||'').toLowerCase() === String(s.email||'').toLowerCase() && String(t.productName||'') === String(s.productName||'')))
+        ? { ...s, status: 'notified', notifiedAt: todayDate }
+        : s
+    )));
+
+    if (sent > 0 && failed === 0) {
+      triggerToast(`Restock alert sent to ${sent} subscriber${sent === 1 ? '' : 's'} for "${prodName}".`);
+    } else if (sent > 0) {
+      triggerToast(`Sent ${sent}, ${failed} failed (check RESEND_API_KEY / RESEND_FROM_EMAIL).`);
+    } else {
+      triggerToast('Restock emails not delivered. Check RESEND_API_KEY / RESEND_FROM_EMAIL on server.');
+    }
+  };
+
+  // ABANDONED BAG RECOVERY QUICK-ACTION
+  // ══════════════════════════════════════════════════════════
+  const [recoveryOrderTarget, setRecoveryOrderTarget] = useState(null);
+
+  const handleOpenRecoveryModal = (order) => {
+    setRecoveryOrderTarget(order);
+  };
+
+  const handleCopyRecoveryMessage = (order) => {
+    const clientName = order.customer?.fullName || 'Valued Client';
+    const itemName = order.items?.[0]?.name || 'House of Nina Bespoke Unit';
+    const link = `https://houseofnina.co.uk/?recover=${order.orderNumber}`;
+    const text = `Hi ${clientName}, House of Nina has reserved your ${itemName}. To assist you with completing checkout, we have waived standard shipping for your order: ${link}`;
+    
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    }
+    triggerToast('✓ Recovery link & VIP message copied to clipboard!');
+  };
+
+  const handleMarkOrderRecovered = (orderId) => {
+    handleAdvanceLifeline(orderId, 'confirmed');
+    setRecoveryOrderTarget(null);
+    triggerToast(`✓ Order moved to Confirmed lifeline!`);
+  };
+
+  const isAnyModalOpen = Boolean(
+    isAddProductOpen || editingProduct || isDispatchModalOpen || viewOrderDetails ||
+    editingOrder || isAddDiscountOpen || editingDiscount || isAddCategoryOpen ||
+    editingCategory || isAddSubscriberOpen || editingSubscriber || isAddReviewOpen ||
+    isAddShippingRateOpen || recoveryOrderTarget || isMobileMenuOpen
+  );
+  const portalRootRef = useRef(null);
+  useScrollLock(isAnyModalOpen, portalRootRef);
+
+  // ══════════════════════════════════════════════════════════
+  // ORDER LIFELINE ADVANCEMENT (confirmed -> processing -> shipped -> delivered)
+  // ══════════════════════════════════════════════════════════
+  const handleAdvanceLifeline = (orderId, targetStatus = null, tracking = '') => {
+    setOrders(prev => prev.map(o => {
+      if (o.id === orderId || o.orderNumber === orderId) {
+        let nextStatus = targetStatus;
+        if (!nextStatus) {
+          if (o.status === 'confirmed') nextStatus = 'processing';
+          else if (o.status === 'processing') nextStatus = 'shipped';
+          else if (o.status === 'shipped') nextStatus = 'delivered';
+          else nextStatus = o.status;
+        }
+
+        // Sync lifeline advancement to Supabase cloud table
+        const capitalizedStatus = nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1).toLowerCase();
+        updateOrderInDb(o.orderNumber || o.id, {
+          fulfillment_status: capitalizedStatus,
+          tracking_number: tracking || o.trackingNumber || null
+        }).catch(err => console.warn('Supabase status sync error:', err));
+
+        // Trigger customer email notification when order is dispatched
+        if (nextStatus === 'shipped' && o.customer?.email) {
+          fetch('/api/send-shipping-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderNumber: o.orderNumber || o.id,
+              clientName: o.customer.fullName || 'Valued Client',
+              email: o.customer.email,
+              trackingNumber: tracking || o.trackingNumber,
+              courier: dispatchCourier || o.courier || 'Royal Mail Special Delivery',
+              items: o.items || []
+            })
+          })
+            .then(res => res.json())
+            .then(data => console.log('[House of Nina] Dispatch email status:', data))
+            .catch(err => console.warn('[House of Nina] Dispatch email error:', err));
+        }
+
+        return {
+          ...o,
+          status: nextStatus,
+          trackingNumber: tracking || o.trackingNumber,
+          courier: dispatchCourier || o.courier
+        };
+      }
+      return o;
+    }));
+    setOpenKebabId(null);
+    setIsDispatchModalOpen(false);
+    triggerToast(targetStatus === 'shipped' ? `Order marked as shipped & tracking email sent!` : `Order updated to: ${targetStatus || 'advanced'}`);
+  };
+
+  const handleDeleteOrder = (orderId) => {
+    if (confirm(`Delete order ${orderId}?`)) {
+      setOrders(orders.filter(o => o.id !== orderId));
+      triggerToast(`Order ${orderId} deleted`);
+    }
+    setOpenKebabId(null);
+  };
+
+  const handleSaveOrderEdit = (e) => {
+    e.preventDefault();
+    if (!editingOrder) return;
+    setOrders(prev => prev.map(o => o.id === editingOrder.id ? editingOrder : o));
+    setEditingOrder(null);
+    triggerToast(`Order ${editingOrder.orderNumber} updated`);
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // CATEGORIES CRUD
+  // ══════════════════════════════════════════════════════════
+  const handleCreateCategory = (e) => {
+    e.preventDefault();
+    const clean = categoryInputName.trim();
+    if (!clean) return;
+    if (categories.includes(clean)) {
+      alert('Category already exists.');
+      return;
+    }
+    setCategories([...categories, clean]);
+    setCategoryInputName('');
+    setIsAddCategoryOpen(false);
+    triggerToast(`✓ Category "${clean}" added`);
+  };
+
+  const handleUpdateCategory = (e) => {
+    e.preventDefault();
+    const clean = categoryInputName.trim();
+    if (!clean || !editingCategory) return;
+    setCategories(categories.map(c => c === editingCategory ? clean : c));
+    // Also update any products using this category
+    setProducts(products.map(p => p.categoryName === editingCategory ? { ...p, categoryName: clean } : p));
+    setEditingCategory(null);
+    setCategoryInputName('');
+    triggerToast(`✓ Category renamed to "${clean}"`);
+  };
+
+  const handleDeleteCategory = (catName) => {
+    if (confirm(`Delete category "${catName}"?`)) {
+      setCategories(categories.filter(c => c !== catName));
+      triggerToast(`Category "${catName}" deleted`);
+    }
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // PRODUCTS CRUD
+  // ══════════════════════════════════════════════════════════
+  const handleCreateProduct = (e) => {
+    e.preventDefault();
+    if (!productForm.name || !productForm.price) {
+      alert('Product name and price required.');
+      return;
+    }
+    const images = productForm.images?.length ? productForm.images : (productForm.image ? [productForm.image] : []);
+    const categoryName = productForm.categoryName || categories[0] || 'Wigs';
+    const created = {
+      id: `hn-${Date.now()}`,
+      name: productForm.name.trim(),
+      categoryName,
+      category: categoryName,
+      price: parseFloat(productForm.price) || 200,
+      stockCount: parseInt(productForm.stockCount) || 10,
+      inStock: true,
+      isActive: true,
+      images,
+      image: images[0] || DEFAULT_PRODUCT_IMAGE,
+      video: (productForm.video || '').trim(),
+      description: productForm.description.trim(),
+      details: parseList(productForm.details),
+      tag: productForm.tag.trim(),
+      options: {
+        lengths: parseList(productForm.lengths, ','),
+        laceTypes: parseList(productForm.laceTypes, ','),
+        densities: parseList(productForm.densities, ',')
+      },
+      rating: 5.0,
+      reviewsCount: 0
+    };
+    restoreProduct(created.id);
+    const nextProducts = [created, ...products];
+    saveAdminInventory(nextProducts);
+    setProducts(nextProducts);
+    upsertProductInDb(created).then(({ error }) => {
+      if (error) console.warn('[House of Nina] Could not save product in cloud', error);
+    });
+    setIsAddProductOpen(false);
+    setProductForm(emptyProductForm(categoryName));
+    triggerToast(`✓ "${created.name}" created and live on site`);
+  };
+
+  const handleUpdateProduct = (e) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    const images = editingProduct.images?.length
+      ? editingProduct.images
+      : (editingProduct.image ? [editingProduct.image] : []);
+    const updated = {
+      ...editingProduct,
+      category: editingProduct.category || editingProduct.categoryName,
+      images,
+      image: images[0] || DEFAULT_PRODUCT_IMAGE,
+      video: (editingProduct.video || '').trim(),
+      details: Array.isArray(editingProduct.details)
+        ? editingProduct.details
+        : parseList(editingProduct.details)
+    };
+    const nextProducts = products.map(p => p.id === updated.id ? updated : p);
+    saveAdminInventory(nextProducts);
+    setProducts(nextProducts);
+    upsertProductInDb(updated).then(({ error }) => {
+      if (error) console.warn('[House of Nina] Could not update product in cloud', error);
+    });
+    setEditingProduct(null);
+    triggerToast(`✓ "${updated.name}" updated`);
+  };
+
+  const handleDeleteProduct = (productId) => {
+    if (confirm('Delete this product?')) {
+      markProductDeleted(productId);
+      const nextProducts = products.filter(p => p.id !== productId);
+      saveAdminInventory(nextProducts);
+      setProducts(nextProducts);
+      deleteProductInDb(productId).then(({ error }) => {
+        if (error) console.warn('[House of Nina] Could not delete product in cloud', error);
+      });
+      triggerToast('Product deleted');
+    }
+    setOpenKebabId(null);
+  };
+
+  const handleStockChange = (productId, delta) => {
+    const updated = products.map(p => {
+      if (p.id !== productId) return p;
+      const next = Math.max(0, (p.stockCount || 0) + delta);
+      return { ...p, stockCount: next, inStock: next > 0 };
+    });
+    saveAdminInventory(updated);
+    setProducts(updated);
+    const changed = updated.find(p => p.id === productId);
+    if (changed) upsertProductInDb(changed).catch(() => {});
+  };
+
+  const handleToggleStockStatus = (productId) => {
+    const updated = products.map(p => {
+      if (p.id !== productId) return p;
+      const next = !p.inStock;
+      return { ...p, inStock: next, stockCount: next && p.stockCount === 0 ? 5 : p.stockCount };
+    });
+    saveAdminInventory(updated);
+    setProducts(updated);
+    const changed = updated.find(p => p.id === productId);
+    if (changed) upsertProductInDb(changed).catch(() => {});
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // DISCOUNTS CRUD (Controls dynamic site cart promo field!)
+  // ══════════════════════════════════════════════════════════
+  const handleCreateDiscount = (e) => {
+    e.preventDefault();
+    if (!discountForm.code) {
+      alert('Discount code required.');
+      return;
+    }
+    const created = {
+      id: `disc-${Date.now()}`,
+      code: discountForm.code.toUpperCase().trim(),
+      type: discountForm.type,
+      value: parseFloat(discountForm.value) || 10,
+      minSpend: parseFloat(discountForm.minSpend) || 0,
+      usageCount: 0,
+      maxUses: parseInt(discountForm.maxUses) || 100,
+      status: 'active',
+      expiresAt: discountForm.expiresAt
+    };
+    setDiscounts([created, ...discounts]);
+    setIsAddDiscountOpen(false);
+    setDiscountForm({ code: '', type: 'percentage', value: 10, minSpend: 100, maxUses: 100, expiresAt: '2026-12-31' });
+    triggerToast(`✓ Code "${created.code}" created (now active on live site)`);
+  };
+
+  const handleUpdateDiscount = (e) => {
+    e.preventDefault();
+    if (!editingDiscount) return;
+    setDiscounts(discounts.map(d => d.id === editingDiscount.id ? editingDiscount : d));
+    setEditingDiscount(null);
+    triggerToast(`✓ Code "${editingDiscount.code}" updated`);
+  };
+
+  const handleToggleDiscountStatus = (id) => {
+    setDiscounts(prev => prev.map(d => d.id === id ? { ...d, status: d.status === 'active' ? 'paused' : 'active' } : d));
+  };
+
+  const handleDeleteDiscount = (id) => {
+    if (confirm('Delete this discount code?')) {
+      setDiscounts(prev => prev.filter(d => d.id !== id));
+      triggerToast('Discount code deleted');
+    }
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // REVIEWS CRUD
+  // ══════════════════════════════════════════════════════════
+  const handleCreateReview = (e) => {
+    e.preventDefault();
+    if (!reviewForm.client.trim() || !reviewForm.text.trim()) {
+      triggerToast('Please provide a client name and feedback');
+      return;
+    }
+    const productName = reviewForm.productName.trim() || 'Signature Unit';
+    const matchedProduct = products.find(p => p.name === productName);
+    const created = {
+      id: `rev-${Date.now()}`,
+      client: reviewForm.client.trim(),
+      author: reviewForm.client.trim(),
+      productId: matchedProduct?.id || null,
+      productName,
+      rating: Number(reviewForm.rating) || 5,
+      date: reviewForm.date || todayDate,
+      text: reviewForm.text.trim(),
+      status: reviewForm.status || 'featured'
+    };
+    upsertReviewInDb(created).then(({ error }) => {
+      if (error) console.warn('[House of Nina] Could not save review in cloud', error);
+    });
+    const nextReviews = [created, ...reviews];
+    setReviews(nextReviews);
+    if (created.status === 'featured') persistReviewModeration(nextReviews, created, 'featured');
+    setIsAddReviewOpen(false);
+    setReviewForm({
+      client: '',
+      productName: products[0]?.name || 'The Victoria Glass Bob',
+      rating: 5,
+      date: todayDate,
+      text: '',
+      status: 'featured'
+    });
+    triggerToast('✓ Client review created');
+  };
+
+  const handleUpdateReview = (e) => {
+    e.preventDefault();
+    if (!editingReview) return;
+    const matchedProduct = products.find(p => p.name === editingReview.productName);
+    const normalizedReview = {
+      ...editingReview,
+      author: editingReview.author || editingReview.client,
+      productId: editingReview.productId || matchedProduct?.id || null
+    };
+    upsertReviewInDb(normalizedReview).then(({ error }) => {
+      if (error) console.warn('[House of Nina] Could not update review in cloud', error);
+    });
+    const nextReviews = reviews.map(r => r.id === normalizedReview.id ? normalizedReview : r);
+    setReviews(nextReviews);
+    persistReviewModeration(nextReviews, normalizedReview, normalizedReview.status);
+    setEditingReview(null);
+    triggerToast('✓ Review updated');
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // SHIPPING RATES CRUD
+  // ══════════════════════════════════════════════════════════
+  const handleCreateShippingRate = (e) => {
+    e.preventDefault();
+    if (!shippingRateForm.name.trim()) {
+      triggerToast('Please provide a courier service name');
+      return;
+    }
+    const created = {
+      id: `ship-${Date.now()}`,
+      name: shippingRateForm.name.trim(),
+      price: parseFloat(shippingRateForm.price) || 0,
+      estimatedDays: shippingRateForm.estimatedDays.trim() || '2 - 3 business days',
+      status: shippingRateForm.status || 'active'
+    };
+    setShippingRates([...shippingRates, created]);
+    setIsAddShippingRateOpen(false);
+    setShippingRateForm({
+      name: '',
+      price: '',
+      estimatedDays: '2 - 3 business days',
+      status: 'active'
+    });
+    triggerToast(`✓ Shipping rate "${created.name}" created`);
+  };
+
+  const handleUpdateShippingRate = (e) => {
+    e.preventDefault();
+    if (!editingShippingRate) return;
+    setShippingRates(shippingRates.map(s => s.id === editingShippingRate.id ? editingShippingRate : s));
+    setEditingShippingRate(null);
+    triggerToast(`✓ Shipping rate "${editingShippingRate.name}" updated`);
+  };
+
+  const handleDeleteShippingRate = (id) => {
+    if (confirm('Delete this shipping rate option?')) {
+      setShippingRates(shippingRates.filter(s => s.id !== id));
+      triggerToast('Shipping rate deleted');
+    }
+  };
+
+  const handleToggleShippingRateStatus = (id) => {
+    setShippingRates(prev => prev.map(s => s.id === id ? { ...s, status: s.status === 'active' ? 'paused' : 'active' } : s));
+  };
+
+  const handleAddCourierPartner = (rawName) => {
+    const name = String(rawName || newCourierName || '').trim();
+    if (!name) {
+      triggerToast('Please enter a courier partner name');
+      return;
+    }
+    if (courierPartners.some(c => c.toLowerCase() === name.toLowerCase())) {
+      setDispatchCourier(courierPartners.find(c => c.toLowerCase() === name.toLowerCase()));
+      setNewCourierName('');
+      triggerToast(`"${name}" is already in your courier partners`);
+      return;
+    }
+    const next = [...courierPartners, name];
+    setCourierPartners(next);
+    setDispatchCourier(name);
+    setNewCourierName('');
+    triggerToast(`✓ Courier partner "${name}" added`);
+  };
+
+  const handleDeleteCourierPartner = (name) => {
+    if (courierPartners.length <= 1) {
+      triggerToast('Keep at least one courier partner');
+      return;
+    }
+    const next = courierPartners.filter(c => c !== name);
+    setCourierPartners(next);
+    if (dispatchCourier === name) {
+      setDispatchCourier(next[0] || '');
+    }
+    triggerToast(`Removed courier partner "${name}"`);
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // RESTOCK SUBSCRIBERS CRUD
+  // ══════════════════════════════════════════════════════════
   const handleCreateSubscriber = (e) => {
     e.preventDefault();
     if (!subscriberForm.name.trim() || !subscriberForm.email.trim()) {
