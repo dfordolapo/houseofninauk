@@ -453,9 +453,9 @@ export default function App() {
   };
 
   const handleSelectNavLink = (hash) => {
+    setIsMobileMenuOpen(false);
     let targetId = (hash || '').replace('#', '');
     if (targetId === 'track-order') {
-      setIsMobileMenuOpen(false);
       setIsTrackOrderOpen(true);
       return;
     }
@@ -465,15 +465,18 @@ export default function App() {
     
     // If user clicks Collections link from top nav or mobile menu, navigate to full collections catalog page
     if (targetId === 'featured-products' || targetId === 'collections' || targetId === 'wigs-scarves') {
-      setIsMobileMenuOpen(false);
       handleOpenCollectionsPage('All');
       return;
     }
 
-    const scrollToTarget = () => {
-      const elem = document.getElementById(targetId) || document.getElementById('contact');
+    const scrollToTarget = (attempt = 0) => {
+      const elem = document.getElementById(targetId) || (targetId === 'contact-mobile' ? document.getElementById('contact') : null);
       if (elem) {
-        elem.scrollIntoView({ behavior: 'smooth' });
+        elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (attempt < 15) {
+        setTimeout(() => scrollToTarget(attempt + 1), 60);
       }
     };
 
@@ -482,15 +485,15 @@ export default function App() {
       try {
         window.history.pushState(null, '', window.location.pathname);
       } catch (e) {}
-      setTimeout(scrollToTarget, 100);
+      requestAnimationFrame(() => setTimeout(() => scrollToTarget(0), 120));
       return;
     }
 
     if (showHero) {
       setShowHero(false);
-      setTimeout(scrollToTarget, 150);
+      requestAnimationFrame(() => setTimeout(() => scrollToTarget(0), 180));
     } else {
-      scrollToTarget();
+      requestAnimationFrame(() => scrollToTarget(0));
     }
   };
 

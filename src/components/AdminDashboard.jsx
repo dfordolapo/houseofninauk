@@ -36,6 +36,14 @@ const CATEGORIES_STORAGE_KEY = 'house_of_nina_admin_categories_v3';
 const SETTINGS_STORAGE_KEY = 'house_of_nina_admin_settings_v3';
 const REVIEWS_STORAGE_KEY = 'house_of_nina_admin_reviews_v3';
 const SHIPPING_RATES_STORAGE_KEY = 'house_of_nina_admin_shipping_rates_v4';
+const COURIERS_STORAGE_KEY = 'house_of_nina_admin_couriers_v3';
+
+const INITIAL_COURIER_PARTNERS = [
+  'Royal Mail Special Delivery',
+  'Royal Mail 24 Tracked',
+  'DHL Express Worldwide',
+  'Addison Lee Direct Courier'
+];
 
 const parseList = (value, separator = '\n') => String(value || '')
   .split(separator)
@@ -743,6 +751,17 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const [dispatchOrderTarget, setDispatchOrderTarget] = useState(null);
   const [dispatchTrackingNum, setDispatchTrackingNum] = useState('');
   const [dispatchCourier, setDispatchCourier] = useState('Royal Mail Special Delivery');
+  const [courierPartners, setCourierPartners] = useState(() => {
+    try {
+      const saved = localStorage.getItem(COURIERS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return INITIAL_COURIER_PARTNERS;
+  });
+  const [newCourierName, setNewCourierName] = useState('');
   const [viewOrderDetails, setViewOrderDetails] = useState(null);
   const [editingOrder, setEditingOrder] = useState(null);
 
@@ -868,6 +887,10 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   useEffect(() => {
     try { localStorage.setItem(SHIPPING_RATES_STORAGE_KEY, JSON.stringify(shippingRates)); } catch {}
   }, [shippingRates]);
+
+  useEffect(() => {
+    try { localStorage.setItem(COURIERS_STORAGE_KEY, JSON.stringify(courierPartners)); } catch {}
+  }, [courierPartners]);
 
   useEffect(() => {
     try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(storeSettings)); } catch {}
@@ -1408,6 +1431,38 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
   const handleToggleShippingRateStatus = (id) => {
     setShippingRates(prev => prev.map(s => s.id === id ? { ...s, status: s.status === 'active' ? 'paused' : 'active' } : s));
+  };
+
+  const handleAddCourierPartner = (rawName) => {
+    const name = String(rawName || newCourierName || '').trim();
+    if (!name) {
+      triggerToast('Please enter a courier partner name');
+      return;
+    }
+    if (courierPartners.some(c => c.toLowerCase() === name.toLowerCase())) {
+      setDispatchCourier(courierPartners.find(c => c.toLowerCase() === name.toLowerCase()));
+      setNewCourierName('');
+      triggerToast(`"${name}" is already in your courier partners`);
+      return;
+    }
+    const next = [...courierPartners, name];
+    setCourierPartners(next);
+    setDispatchCourier(name);
+    setNewCourierName('');
+    triggerToast(`✓ Courier partner "${name}" added`);
+  };
+
+  const handleDeleteCourierPartner = (name) => {
+    if (courierPartners.length <= 1) {
+      triggerToast('Keep at least one courier partner');
+      return;
+    }
+    const next = courierPartners.filter(c => c !== name);
+    setCourierPartners(next);
+    if (dispatchCourier === name) {
+      setDispatchCourier(next[0] || '');
+    }
+    triggerToast(`Removed courier partner "${name}"`);
   };
 
   // ══════════════════════════════════════════════════════════
@@ -3846,6 +3901,69 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     />
                   </div>
 
+                  {/* Courier Partners Management */}
+                  <div style={{ marginBottom: '20px', padding: '14px', borderRadius: '12px', border: '1px solid var(--color-border)', background: '#FAF7F2' }}>
+                    <label className="adminSettingsHeading" style={{ display: 'block', marginBottom: '4px' }}>Courier Partners (for Order Dispatch)</label>
+                    <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
+                      Add the courier partners you use when marking orders as shipped.
+                    </p>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                      <input
+                        type="text"
+                        value={newCourierName}
+                        onChange={(e) => setNewCourierName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddCourierPartner();
+                          }
+                        }}
+                        placeholder="e.g. DPD Next Day, GIG Logistics, FedEx"
+                        className="adminSettingsInput"
+                        style={{ flex: '1 1 220px', maxWidth: '340px' }}
+                      />
+                      <button
+                        type="button"
+                        className="btnPrimary"
+                        onClick={() => handleAddCourierPartner()}
+                      >
+                        <Plus size={14} />
+                        <span>Add Courier Partner</span>
+                      </button>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {courierPartners.map((partner) => (
+                        <span
+                          key={partner}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '5px 10px',
+                            borderRadius: '999px',
+                            background: '#FFFFFF',
+                            border: '1px solid var(--color-border)',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            color: 'var(--color-text)'
+                          }}
+                        >
+                          <span>{partner}</span>
+                          {courierPartners.length > 1 && (
+                            <button
+                              type="button"
+                              aria-label={`Remove ${partner}`}
+                              onClick={() => handleDeleteCourierPartner(partner)}
+                              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#8A827A', display: 'inline-flex', alignItems: 'center' }}
+                            >
+                              <X size={13} />
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Desktop Wide Table View */}
                   <div className="adminDesktopTableView">
                     <div className="tableContainer">
@@ -4564,11 +4682,26 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   onChange={(e) => setDispatchCourier(e.target.value)}
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                 >
-                  <option value="Royal Mail Special Delivery">Royal Mail Special Delivery Guaranteed</option>
-                  <option value="Royal Mail 24 Tracked">Royal Mail 24 Tracked</option>
-                  <option value="DHL Express Worldwide">DHL Express Worldwide</option>
-                  <option value="Addison Lee Direct Courier">Addison Lee Direct Courier</option>
+                  {courierPartners.map(partner => (
+                    <option key={partner} value={partner}>{partner}</option>
+                  ))}
                 </select>
+                <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+                  <input
+                    type="text"
+                    value={newCourierName}
+                    onChange={(e) => setNewCourierName(e.target.value)}
+                    placeholder="Or add new courier partner..."
+                    style={{ flex: 1, padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleAddCourierPartner()}
+                    style={{ padding: '5px 10px', border: '1px solid var(--color-border)', borderRadius: '7px', background: '#FAF7F2', fontSize: '0.68rem', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    + Add
+                  </button>
+                </div>
               </div>
 
               <div>
