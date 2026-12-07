@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { ImagePlus, X, Star, LoaderCircle, Wand2 } from 'lucide-react';
 import { uploadProductImages, fileToOptimizedDataUrl, isSupabaseConfigured } from '../lib/supabase';
 
@@ -189,8 +189,8 @@ export default function ProductImagePicker({
         </strong>
         <small>
           {autoStandCover
-            ? 'Black-stand studio shot becomes Cover (#1) · uploaded image(s) follow'
-            : 'JPG, PNG or WebP · choose several at once · first image is the cover'}
+            ? 'Black-stand studio shot becomes Cover (#1) Â· uploaded image(s) follow'
+            : 'JPG, PNG or WebP Â· choose several at once Â· first image is the cover'}
         </small>
       </div>
 
@@ -232,10 +232,11 @@ export default function ProductImagePicker({
           type="text"
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="Or paste an image URL"
+          placeholder="Paste image URL (optional)"
         />
         <button type="button" onClick={handleAddUrl}>Add URL</button>
       </div>
     </div>
   );
 }
+

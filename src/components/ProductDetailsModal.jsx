@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing } from 'lucide-react';
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
@@ -130,7 +130,7 @@ export default function ProductDetailsModal({
         </button>
 
         <div className="quickview-layout">
-          {/* ── Left Column: Media Showcase (Clean Crisp Image) ── */}
+          {/* â”€â”€ Left Column: Media Showcase (Clean Crisp Image) â”€â”€ */}
           <div className="quickview-media-wrap">
             {/* Physical Embossed Wax Seal directly on image */}
             <div className="media-wax-seal-stamp" aria-hidden="true">
@@ -182,7 +182,7 @@ export default function ProductDetailsModal({
             </div>
           </div>
 
-          {/* ── Right Column: Product Details & Options ── */}
+          {/* â”€â”€ Right Column: Product Details & Options â”€â”€ */}
           <div className="quickview-body">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <span className="product-cat-pill">{product.category}</span>
@@ -244,7 +244,7 @@ export default function ProductDetailsModal({
                 {product.name}
               </h2>
               <span className="product-price" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-deep-espresso)', flexShrink: 0 }}>
-                {typeof product.price === 'number' ? `£${product.price}` : product.price}
+                {typeof product.price === 'number' ? `Â£${product.price}` : product.price}
               </span>
             </div>
 
@@ -387,7 +387,7 @@ export default function ProductDetailsModal({
                     rows={2}
                     value={customizationNote}
                     onChange={(e) => setCustomizationNote(e.target.value)}
-                    placeholder="e.g. Please make the hairline deeper at the temples."
+                    placeholder="Add a note for this order (optional)"
                     className="customization-note-textarea"
                     style={{
                       width: '100%',
@@ -461,7 +461,7 @@ export default function ProductDetailsModal({
                     className="restock-alert-input"
                     value={restockName}
                     onChange={(e) => setRestockName(e.target.value)}
-                    placeholder="Your name (optional)"
+                    placeholder="Name (optional)"
                   />
                   <input
                     type="email"
@@ -469,7 +469,7 @@ export default function ProductDetailsModal({
                     className="restock-alert-input"
                     value={restockEmail}
                     onChange={(e) => setRestockEmail(e.target.value)}
-                    placeholder="Enter your email for restock alert..."
+                    placeholder="Email for restock alert"
                   />
                   {restockStatus === 'error' && restockMessage && (
                     <span style={{ fontSize: '11px', color: '#C53030' }}>{restockMessage}</span>
@@ -506,7 +506,7 @@ export default function ProductDetailsModal({
                   padding: '2px 0'
                 }}
               >
-                Read &amp; Write Review →
+                Read &amp; Write Review â†’
               </button>
             </div>
           </div>
@@ -515,3 +515,4 @@ export default function ProductDetailsModal({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Star, Heart, Send, Check, CheckCircle2, ShoppingBag } from 'lucide-react';
 import { fetchReviewsFromDb, submitReviewInDb } from '../lib/supabase';
 import { getStoredLocation, subscribeToLocation, SUPPORTED_LOCATIONS } from '../lib/location';
@@ -90,7 +90,7 @@ export default function LookReviewsModal({
   if (!isOpen || !post) return null;
 
   const title = post.name || post.productName || 'Signature Unit';
-  const priceFormatted = typeof post.price === 'number' ? `£${post.price}` : (post.price || '£10');
+  const priceFormatted = typeof post.price === 'number' ? `Â£${post.price}` : (post.price || 'Â£10');
   const descriptionText = post.caption || post.description || "Crafted from verified single-donor raw hair with invisible Swiss HD lace.";
 
   const handleSubmitReview = async (e) => {
@@ -185,7 +185,7 @@ export default function LookReviewsModal({
               </div>
               <div>
                 <h3 className="look-author-title">houseofnina</h3>
-                <span className="look-author-sub">{locationName} • {title}</span>
+                <span className="look-author-sub">{locationName} â€¢ {title}</span>
               </div>
             </div>
             <button 
@@ -283,7 +283,7 @@ export default function LookReviewsModal({
             <form onSubmit={handleSubmitReview} className="look-add-review-form">
               <input
                 type="text"
-                placeholder="Your name or handle..."
+                placeholder="Your name (optional)"
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 className="look-author-input"
@@ -291,7 +291,7 @@ export default function LookReviewsModal({
               />
               <div className="look-comment-input-row">
                 <textarea
-                  placeholder="Write your review or comment..."
+                  placeholder="Share your experience..."
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
                   className="look-comment-textarea"
@@ -331,3 +331,4 @@ export default function LookReviewsModal({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, Search, ChevronRight, Heart } from 'lucide-react';
 import { useCatalog } from '../lib/catalog';
 import { useScrollLock } from '../lib/scrollLock';
@@ -41,7 +41,7 @@ export default function SearchModal({
           <div className="search-modal-header-left">
             <div className="search-modal-badge-row">
               <span className="search-modal-brand-tag">House of Nina</span>
-              <span className="search-modal-brand-sub">• Collection Search</span>
+              <span className="search-modal-brand-sub">â€¢ Collection Search</span>
             </div>
             <h2 className="search-modal-title">
               Search Collection
@@ -66,7 +66,7 @@ export default function SearchModal({
             <input
               type="text"
               className="search-input-field"
-              placeholder="Search style, length, or texture..."
+              placeholder="Search wigs, bundles, accessories..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -157,13 +157,13 @@ export default function SearchModal({
                           </h4>
                           <div className="search-result-meta-row">
                             <span className="search-result-price">
-                              £{prod.price}
+                              Â£{prod.price}
                             </span>
-                            <span className="search-result-sep">•</span>
+                            <span className="search-result-sep">â€¢</span>
                             <span className="search-result-tag">{prod.category}</span>
                             {prod.lengths && (
                               <>
-                                <span className="search-result-sep">•</span>
+                                <span className="search-result-sep">â€¢</span>
                                 <span className="search-result-tag">{prod.lengths[0]}</span>
                               </>
                             )}
@@ -214,3 +214,4 @@ export default function SearchModal({
     </div>
   );
 }
+

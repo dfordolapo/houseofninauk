@@ -2847,7 +2847,7 @@ export default function CheckoutModal({
                                   type="text"
                                   value={formData.cardName}
                                   onChange={(e) => handleChange('cardName', e.target.value)}
-                                  placeholder="Name as it appears on card"
+                                  placeholder="Full name on card"
                                   style={standardInputStyle}
                                 />
                               </div>
@@ -2958,7 +2958,7 @@ export default function CheckoutModal({
                                   type="tel"
                                   value={revolutData.phone || formData.phone}
                                   onChange={(e) => setRevolutData(prev => ({ ...prev, phone: e.target.value }))}
-                                  placeholder={currentDestination?.phonePlaceholder || "+44 7000 000000"}
+                                  placeholder={currentDestination?.phonePlaceholder || "Phone number"}
                                   style={standardInputStyle}
                                 />
                                 <span style={{ fontSize: '11px', color: '#8C8074' }}>
@@ -3080,7 +3080,7 @@ export default function CheckoutModal({
                                     type="tel"
                                     value={klarnaData.phone || formData.phone}
                                     onChange={(e) => setKlarnaData(prev => ({ ...prev, phone: e.target.value }))}
-                                    placeholder={currentDestination?.phonePlaceholder || "+44 7000 000000"}
+                                    placeholder={currentDestination?.phonePlaceholder || "Phone number"}
                                     style={standardInputStyle}
                                   />
                                 </div>
@@ -3097,7 +3097,7 @@ export default function CheckoutModal({
                                       const formatted = raw.match(/.{1,4}/g)?.join(' ') || raw;
                                       setKlarnaData(prev => ({ ...prev, cardNumber: formatted }));
                                     }}
-                                    placeholder="Installment card number"
+                                    placeholder="Card number (e.g. 4242 4242 4242 4242)"
                                     maxLength={19}
                                     style={standardInputStyle}
                                   />
@@ -3114,7 +3114,7 @@ export default function CheckoutModal({
                                         if (v.length >= 2) v = v.slice(0, 2) + '/' + v.slice(2);
                                         setKlarnaData(prev => ({ ...prev, cardExpiry: v }));
                                       }}
-                                      placeholder="MM/YY"
+                                      placeholder="Expiry (MM/YY)"
                                       maxLength={5}
                                       style={standardInputStyle}
                                     />
@@ -3125,7 +3125,7 @@ export default function CheckoutModal({
                                       type="text"
                                       value={klarnaData.cardCvc}
                                       onChange={(e) => setKlarnaData(prev => ({ ...prev, cardCvc: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
-                                      placeholder="3 digits"
+                                      placeholder="CVC (3 digits)"
                                       maxLength={4}
                                       style={standardInputStyle}
                                     />
@@ -3213,12 +3213,12 @@ export default function CheckoutModal({
                             <div style={{ padding: '16px', borderTop: '1px solid var(--color-border-light)', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                               <input
                                 type="text"
-                                placeholder="Bancontact Card Number (16-19 digits)"
+                                placeholder="Bancontact card number"
                                 style={standardInputStyle}
                               />
                               <div className="checkout-row-2">
-                                <input type="text" placeholder="Cardholder Name" style={standardInputStyle} />
-                                <input type="text" placeholder="MM/YY" maxLength={5} style={standardInputStyle} />
+                                <input type="text" placeholder="Full name on card" style={standardInputStyle} />
+                                <input type="text" placeholder="Expiry (MM/YY)" maxLength={5} style={standardInputStyle} />
                               </div>
                               <button
                                 type="button"
@@ -3332,7 +3332,7 @@ export default function CheckoutModal({
                               </div>
                               <input
                                 type="text"
-                                placeholder="• • •  • • • (e.g. 729 481)"
+                                placeholder="BLIK code (e.g. 123 456)"
                                 value={blikCode}
                                 onChange={(e) => setBlikCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                 maxLength={6}
@@ -3393,7 +3393,7 @@ export default function CheckoutModal({
                               </div>
                               <input
                                 type="tel"
-                                placeholder="+351 912 345 678"
+                                placeholder="Mobile number (e.g. +351 912 345 678)"
                                 value={mbWayPhone}
                                 onChange={(e) => setMbWayPhone(e.target.value)}
                                 style={standardInputStyle}
@@ -3506,7 +3506,7 @@ export default function CheckoutModal({
                               <label style={{ fontSize: '11px', color: '#685C50', fontWeight: 500 }}>Italian Mobile Number (+39):</label>
                               <input
                                 type="tel"
-                                placeholder="+39 345 678 9012"
+                                placeholder="Mobile number (e.g. +39 345 678 9012)"
                                 value={satispayPhone}
                                 onChange={(e) => setSatispayPhone(e.target.value)}
                                 style={standardInputStyle}
@@ -3558,7 +3558,7 @@ export default function CheckoutModal({
 
                           {formData.paymentMethod === 'kakao_pay' && (
                             <div style={{ padding: '16px', borderTop: '1px solid var(--color-border-light)', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                              <input type="tel" placeholder="Korean Mobile Number (+82)" style={standardInputStyle} />
+                              <input type="tel" placeholder="Mobile number (e.g. +82 10 1234 5678)" style={standardInputStyle} />
                               <button
                                 type="button"
                                 onClick={() => handlePlaceOrder(null, 'kakao_pay')}
@@ -3606,7 +3606,7 @@ export default function CheckoutModal({
 
                           {formData.paymentMethod === 'naver_pay' && (
                             <div style={{ padding: '16px', borderTop: '1px solid var(--color-border-light)', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                              <input type="text" placeholder="Naver Account / ID" style={standardInputStyle} />
+                              <input type="text" placeholder="Naver account ID" style={standardInputStyle} />
                               <button
                                 type="button"
                                 onClick={() => handlePlaceOrder(null, 'naver_pay')}
@@ -3792,7 +3792,7 @@ export default function CheckoutModal({
                                     type="text"
                                     value={bankWireData.accountHolder}
                                     onChange={(e) => setBankWireData(prev => ({ ...prev, accountHolder: e.target.value }))}
-                                    placeholder="Account holder name as shown on bank account"
+                                    placeholder="Account holder name"
                                     style={standardInputStyle}
                                   />
                                 </div>
@@ -3805,7 +3805,7 @@ export default function CheckoutModal({
                                     type="text"
                                     value={bankWireData.referenceNote}
                                     onChange={(e) => setBankWireData(prev => ({ ...prev, referenceNote: e.target.value }))}
-                                    placeholder="e.g. HN-BESPOKE-HAIR"
+                                    placeholder="Payment reference (e.g. HN-1234)"
                                     style={standardInputStyle}
                                   />
                                 </div>
@@ -4081,7 +4081,7 @@ export default function CheckoutModal({
                                 value={formData.email}
                                 onChange={(e) => handleChange('email', e.target.value)}
                                 onBlur={() => setTouchedFields(prev => ({ ...prev, email: true }))}
-                                placeholder="client@domain.com"
+                                placeholder="Email address (e.g. you@example.com)"
                                 required
                                 aria-invalid={Boolean(fieldErrors.email && (touchedFields.email || hasAttemptedStep1))}
                                 aria-describedby={fieldErrors.email && (touchedFields.email || hasAttemptedStep1) ? 'err-email' : undefined}
@@ -4111,7 +4111,7 @@ export default function CheckoutModal({
                                 value={formData.phone}
                                 onChange={(e) => handleChange('phone', e.target.value)}
                                 onBlur={() => setTouchedFields(prev => ({ ...prev, phone: true }))}
-                                placeholder={currentDestination.phonePlaceholder}
+                                placeholder={currentDestination.phonePlaceholder || "Phone number"}
                                 required
                                 aria-invalid={Boolean(fieldErrors.phone && (touchedFields.phone || hasAttemptedStep1))}
                                 aria-describedby={fieldErrors.phone && (touchedFields.phone || hasAttemptedStep1) ? 'err-phone' : undefined}
@@ -4274,7 +4274,7 @@ export default function CheckoutModal({
                                         handleUkPostcodeLookup();
                                       }
                                     }}
-                                    placeholder="Enter UK Postcode (e.g. W1B 3AG)"
+                                    placeholder="Postcode (e.g. W1B 3AG)"
                                     autoComplete="postal-code"
                                     style={{
                                       ...standardInputStyle,
@@ -4354,7 +4354,7 @@ export default function CheckoutModal({
                                 value={formData.fullName}
                                 onChange={(e) => handleChange('fullName', e.target.value)}
                                 onBlur={() => setTouchedFields(prev => ({ ...prev, fullName: true }))}
-                                placeholder="Full name of recipient"
+                                placeholder="Full name"
                                 required
                                 aria-invalid={Boolean(fieldErrors.fullName && (touchedFields.fullName || hasAttemptedStep1))}
                                 aria-describedby={fieldErrors.fullName && (touchedFields.fullName || hasAttemptedStep1) ? 'err-fullName' : undefined}
@@ -4384,7 +4384,7 @@ export default function CheckoutModal({
                                 value={formData.address}
                                 onChange={(e) => handleChange('address', e.target.value)}
                                 onBlur={() => setTouchedFields(prev => ({ ...prev, address: true }))}
-                                placeholder="House / building number, street name, suite or apartment"
+                                placeholder="Street address, building, apartment"
                                 required
                                 aria-invalid={Boolean(fieldErrors.address && (touchedFields.address || hasAttemptedStep1))}
                                 aria-describedby={fieldErrors.address && (touchedFields.address || hasAttemptedStep1) ? 'err-address' : undefined}
@@ -4415,7 +4415,7 @@ export default function CheckoutModal({
                                   value={formData.city}
                                   onChange={(e) => handleChange('city', e.target.value)}
                                   onBlur={() => setTouchedFields(prev => ({ ...prev, city: true }))}
-                                  placeholder="City"
+                                  placeholder="City / town"
                                   required
                                   aria-invalid={Boolean(fieldErrors.city && (touchedFields.city || hasAttemptedStep1))}
                                   aria-describedby={fieldErrors.city && (touchedFields.city || hasAttemptedStep1) ? 'err-city' : undefined}

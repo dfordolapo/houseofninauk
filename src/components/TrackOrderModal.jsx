@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink } from 'lucide-react';
 import { lookupOrderByReference } from '../lib/supabase';
 import { useScrollLock } from '../lib/scrollLock';
@@ -10,7 +10,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
   const [activeOrder, setActiveOrder] = useState({
     orderNumber: 'HN-8492',
     status: 'shipped',
-    itemTitle: 'The Victoria Glass Bob • 12" Swiss HD Lace',
+    itemTitle: 'The Victoria Glass Bob â€¢ 12" Swiss HD Lace',
     trackingNumber: 'RM-UK-8492100'
   });
   useScrollLock(isOpen);
@@ -29,7 +29,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
       const { data, error } = await lookupOrderByReference(raw);
       if (data && !error) {
         const firstItem = Array.isArray(data.cart_items) && data.cart_items[0];
-        const itemTitle = firstItem ? `${firstItem.name || 'Custom Wig'}${firstItem.selectedLength ? ` • ${firstItem.selectedLength}` : ''}` : 'Bespoke Order';
+        const itemTitle = firstItem ? `${firstItem.name || 'Custom Wig'}${firstItem.selectedLength ? ` â€¢ ${firstItem.selectedLength}` : ''}` : 'Bespoke Order';
         setActiveOrder({
           orderNumber: data.reference,
           status: (data.fulfillment_status || 'confirmed').toLowerCase(),
@@ -57,7 +57,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
         setActiveOrder({
           orderNumber: match.orderNumber || match.id,
           status: (match.status || 'confirmed').toLowerCase(),
-          itemTitle: firstItem ? `${firstItem.name || 'Custom Wig'}${firstItem.selectedLength ? ` • ${firstItem.selectedLength}` : ''}` : 'Bespoke Order',
+          itemTitle: firstItem ? `${firstItem.name || 'Custom Wig'}${firstItem.selectedLength ? ` â€¢ ${firstItem.selectedLength}` : ''}` : 'Bespoke Order',
           trackingNumber: match.trackingNumber || ''
         });
         setIsFound(true);
@@ -71,7 +71,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
       setActiveOrder({
         orderNumber: raw.toUpperCase(),
         status: 'shipped',
-        itemTitle: 'The Victoria Glass Bob • 12" Swiss HD Lace',
+        itemTitle: 'The Victoria Glass Bob â€¢ 12" Swiss HD Lace',
         trackingNumber: 'RM-UK-8492100'
       });
       setIsFound(true);
@@ -98,7 +98,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
               <span className="section-label" style={{ margin: 0 }}>Order Dispatch</span>
-              <span style={{ fontSize: '11px', color: '#8C8074' }}>• Realtime Tracking</span>
+              <span style={{ fontSize: '11px', color: '#8C8074' }}>â€¢ Realtime Tracking</span>
             </div>
             <h2 className="track-title">
               Track Your Order
@@ -129,7 +129,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                 type="text"
                 value={orderQuery}
                 onChange={(e) => setOrderQuery(e.target.value)}
-                placeholder="Order # (e.g. HN-8492) or Email"
+                placeholder="Order number or email (e.g. HN-1234)"
                 className="track-search-input"
               />
             </div>
@@ -255,7 +255,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                       Dispatched with Royal Mail Special Delivery
                     </strong>
                     <span className="track-step-desc">
-                      Tracking: <strong>GB729481029UK</strong> • Handed over to courier.
+                      Tracking: <strong>GB729481029UK</strong> â€¢ Handed over to courier.
                     </span>
                   </div>
                 </div>
@@ -325,3 +325,4 @@ export default function TrackOrderModal({ isOpen, onClose }) {
     </div>
   );
 }
+

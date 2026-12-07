@@ -2167,7 +2167,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   <input
                     type="text"
                     className="searchInput"
-                    placeholder="Search orders..."
+                    placeholder="Search by order, name, or email"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -2687,7 +2687,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   <input
                     type="text"
                     className="searchInput"
-                    placeholder="Search products..."
+                    placeholder="Search products"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -4082,7 +4082,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                             handleAddCourierPartner();
                           }
                         }}
-                        placeholder="e.g. DPD Next Day, GIG Logistics, FedEx"
+                        placeholder="Courier name (e.g. DHL Express)"
                         className="adminSettingsInput"
                         style={{ flex: '1 1 220px', maxWidth: '340px' }}
                       />
@@ -4364,7 +4364,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       type="text"
                       value={productForm.name}
                       onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                      placeholder="e.g. The Chelsea Raw Straight 30''"
+                      placeholder="Product name (e.g. The Chelsea Bob)"
                       required
                     />
                   </div>
@@ -4387,7 +4387,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         min="0"
                         value={productForm.price}
                         onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
-                        placeholder="280"
+                        placeholder="Price (e.g. 280)"
                         required
                       />
                     </div>
@@ -4409,7 +4409,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         type="text"
                         value={productForm.tag}
                         onChange={(e) => setProductForm({ ...productForm, tag: e.target.value })}
-                        placeholder="Bestseller Wig"
+                        placeholder="Badge (e.g. Bestseller)"
                       />
                     </div>
                   </div>
@@ -4420,7 +4420,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       rows={3}
                       value={productForm.description}
                       onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                      placeholder="Handcrafted unit with invisible HD lace..."
+                      placeholder="Short product description"
                     />
                   </div>
 
@@ -4430,7 +4430,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       rows={3}
                       value={productForm.details}
                       onChange={(e) => setProductForm({ ...productForm, details: e.target.value })}
-                      placeholder={'Single-donor raw hair\nPre-plucked hairline\nAdjustable cap'}
+                      placeholder={'One feature per line (e.g. Pre-plucked hairline)'}
                     />
                   </div>
 
@@ -4441,7 +4441,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         type="text"
                         value={productForm.lengths}
                         onChange={(e) => setProductForm({ ...productForm, lengths: e.target.value })}
-                        placeholder='12", 14", 16"'
+                        placeholder='Lengths (e.g. 12", 14", 16")'
                       />
                     </div>
                     <div className="product-admin-field">
@@ -4450,7 +4450,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         type="text"
                         value={productForm.laceTypes}
                         onChange={(e) => setProductForm({ ...productForm, laceTypes: e.target.value })}
-                        placeholder="13x4 HD Lace Frontal, 5x5 Closure"
+                        placeholder="Lace options (e.g. 13x4 HD Frontal)"
                       />
                     </div>
                   </div>
@@ -4461,7 +4461,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       type="text"
                       value={productForm.densities}
                       onChange={(e) => setProductForm({ ...productForm, densities: e.target.value })}
-                      placeholder="180%, 200%"
+                      placeholder="Density options (e.g. 180%, 200%)"
                     />
                   </div>
 
@@ -4551,7 +4551,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         type="text"
                         value={editingProduct.tag || ''}
                         onChange={(e) => setEditingProduct({ ...editingProduct, tag: e.target.value })}
-                        placeholder="Bestseller Wig"
+                        placeholder="Badge (e.g. Bestseller)"
                       />
                     </div>
                   </div>
@@ -4650,7 +4650,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="text" 
                   value={categoryInputName}
                   onChange={(e) => setCategoryInputName(e.target.value)}
-                  placeholder="e.g. Silk Styling Care"
+                  placeholder="Category name"
                   required
                   autoFocus
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
@@ -4685,7 +4685,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="text" 
                   value={discountForm.code}
                   onChange={(e) => setDiscountForm({ ...discountForm, code: e.target.value.toUpperCase() })}
-                  placeholder="e.g. FLASH20"
+                  placeholder="Discount code (e.g. WELCOME10)"
                   required
                   style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--color-border)', borderRadius: '8px', fontSize: '0.9rem', fontFamily: 'monospace' }}
                 />
@@ -4709,7 +4709,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     type="number" 
                     value={discountForm.value}
                     onChange={(e) => setDiscountForm({ ...discountForm, value: e.target.value })}
-                    placeholder="15"
+                    placeholder="Value (e.g. 10)"
                     required
                     style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                   />
@@ -4855,7 +4855,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     type="text"
                     value={newCourierName}
                     onChange={(e) => setNewCourierName(e.target.value)}
-                    placeholder="Or add new courier partner..."
+                    placeholder="Add courier partner"
                     style={{ flex: 1, padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                   />
                   <button
@@ -4874,7 +4874,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="text" 
                   value={dispatchTrackingNum}
                   onChange={(e) => setDispatchTrackingNum(e.target.value)}
-                  placeholder="e.g. RM-77219481-GB"
+                  placeholder="Tracking number"
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem', fontFamily: 'monospace' }}
                 />
                 <div style={{ fontSize: '0.62rem', color: 'var(--color-espresso-muted)', marginTop: '4px' }}>
@@ -5202,7 +5202,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="text" 
                   value={reviewForm.client}
                   onChange={(e) => setReviewForm({ ...reviewForm, client: e.target.value })}
-                  placeholder="e.g. Amara O."
+                  placeholder="Customer name"
                   required
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                 />
@@ -5267,7 +5267,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   rows={3}
                   value={reviewForm.text}
                   onChange={(e) => setReviewForm({ ...reviewForm, text: e.target.value })}
-                  placeholder="Client comments and review feedback..."
+                  placeholder="Review text"
                   required
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                 />
@@ -5402,7 +5402,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="text" 
                   value={shippingRateForm.name}
                   onChange={(e) => setShippingRateForm({ ...shippingRateForm, name: e.target.value })}
-                  placeholder="e.g. UK Standard Delivery or UK Next Day Delivery"
+                  placeholder="Shipping option name"
                   required
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                 />
@@ -5416,7 +5416,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     step="0.01"
                     value={shippingRateForm.price}
                     onChange={(e) => setShippingRateForm({ ...shippingRateForm, price: e.target.value })}
-                    placeholder="7.50"
+                    placeholder="Price (e.g. 7.50)"
                     required
                     style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                   />
@@ -5440,7 +5440,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="text" 
                   value={shippingRateForm.estimatedDays}
                   onChange={(e) => setShippingRateForm({ ...shippingRateForm, estimatedDays: e.target.value })}
-                  placeholder="e.g. 2–5 working days or 1–2 working days"
+                  placeholder="Estimated delivery (e.g. 2-5 working days)"
                   required
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                 />
@@ -5547,7 +5547,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="text" 
                   value={subscriberForm.name}
                   onChange={(e) => setSubscriberForm({ ...subscriberForm, name: e.target.value })}
-                  placeholder="e.g. Zainab Al-Mansoor"
+                  placeholder="Customer name"
                   required
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                 />
@@ -5559,7 +5559,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="email" 
                   value={subscriberForm.email}
                   onChange={(e) => setSubscriberForm({ ...subscriberForm, email: e.target.value })}
-                  placeholder="e.g. client@example.co.uk"
+                  placeholder="Email address"
                   required
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                 />

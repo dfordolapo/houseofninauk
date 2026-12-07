@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Mail, Send, Check, AlertCircle } from 'lucide-react';
 
 export default function NewsletterSignup() {
@@ -101,7 +101,7 @@ export default function NewsletterSignup() {
                 <input
                   type="email"
                   className="newsletter-input"
-                  placeholder="Enter your email address..."
+                  placeholder="Email address"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -142,3 +142,4 @@ export default function NewsletterSignup() {
     </section>
   );
 }
+

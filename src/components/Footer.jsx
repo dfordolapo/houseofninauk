@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import CampaignVideoLayer, { DEFAULT_CAMPAIGN_VIDEO_SRC } from './CampaignVideoLayer';
 
@@ -171,7 +171,7 @@ export default function Footer({
           {/* Desktop Multi-Column Layout / Mobile Top Newsletter */}
           <div className="footer-main-columns-grid">
 
-            {/* Column 1: Newsletter — "Stay in the loop" */}
+            {/* Column 1: Newsletter â€” "Stay in the loop" */}
             <div className="footer-newsletter-col">
               <div className="newsletter-heading-wrap">
                 <h3 className="newsletter-calligraphic-heading">
@@ -199,7 +199,7 @@ export default function Footer({
                       setEmail(e.target.value);
                       if (formStatus === 'error') setFormStatus('idle');
                     }}
-                    placeholder="Your email address"
+                    placeholder="Email address"
                     className="footer-email-input"
                     aria-label="Your email address"
                     aria-required="true"
@@ -398,7 +398,7 @@ export default function Footer({
               </ul>
             </div>
 
-            {/* Column 4: ABOUT (DESKTOP) — The Wigverse REMOVED */}
+            {/* Column 4: ABOUT (DESKTOP) â€” The Wigverse REMOVED */}
             <div className="footer-nav-col desktop-only">
               <h4 className="footer-nav-heading">ABOUT</h4>
               <ul className="footer-nav-list">
@@ -465,7 +465,7 @@ export default function Footer({
               >
                 <span className="mobile-accordion-title">SHOP</span>
                 <span className="mobile-accordion-icon" aria-hidden="true">
-                  {openAccordions.shop ? '−' : '+'}
+                  {openAccordions.shop ? 'âˆ’' : '+'}
                 </span>
               </button>
               <div className={`mobile-accordion-content ${openAccordions.shop ? 'open' : ''}`}>
@@ -479,7 +479,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">Wigs</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -487,7 +487,7 @@ export default function Footer({
                     onClick={() => scrollToSection('silk-pairing-studio')}
                   >
                     <span className="mobile-nav-link-text">Silk Scarves</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -495,7 +495,7 @@ export default function Footer({
                     onClick={() => scrollToSection('find-your-next-look')}
                   >
                     <span className="mobile-nav-link-text">Accessories</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -506,7 +506,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">New In</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -517,7 +517,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">Sale</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                 </div>
               </div>
@@ -533,7 +533,7 @@ export default function Footer({
               >
                 <span className="mobile-accordion-title">HELP</span>
                 <span className="mobile-accordion-icon" aria-hidden="true">
-                  {openAccordions.help ? '−' : '+'}
+                  {openAccordions.help ? 'âˆ’' : '+'}
                 </span>
               </button>
               <div className={`mobile-accordion-content ${openAccordions.help ? 'open' : ''}`}>
@@ -546,7 +546,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">Track Order</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -556,7 +556,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">Shipping &amp; Returns</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -566,7 +566,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">Care Guide</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -576,7 +576,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">FAQs</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -586,7 +586,7 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">Privacy &amp; Cookies</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                   <button 
                     type="button"
@@ -596,13 +596,13 @@ export default function Footer({
                     }}
                   >
                     <span className="mobile-nav-link-text">Terms of Service</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Mobile Row: ABOUT — The Wigverse REMOVED */}
+            {/* Mobile Row: ABOUT â€” The Wigverse REMOVED */}
             <div className="mobile-accordion-row">
               <button
                 type="button"
@@ -612,7 +612,7 @@ export default function Footer({
               >
                 <span className="mobile-accordion-title">ABOUT</span>
                 <span className="mobile-accordion-icon" aria-hidden="true">
-                  {openAccordions.about ? '−' : '+'}
+                  {openAccordions.about ? 'âˆ’' : '+'}
                 </span>
               </button>
               <div className={`mobile-accordion-content ${openAccordions.about ? 'open' : ''}`}>
@@ -623,7 +623,7 @@ export default function Footer({
                     onClick={() => scrollToSection('our-story')}
                   >
                     <span className="mobile-nav-link-text">Our Story</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
 
                   <button 
@@ -632,7 +632,7 @@ export default function Footer({
                     onClick={() => scrollToSection('contact-mobile')}
                   >
                     <span className="mobile-nav-link-text">Contact</span>
-                    <span className="mobile-nav-link-arrow">›</span>
+                    <span className="mobile-nav-link-arrow">â€º</span>
                   </button>
                 </div>
               </div>
@@ -663,3 +663,4 @@ export default function Footer({
     </footer>
   );
 }
+

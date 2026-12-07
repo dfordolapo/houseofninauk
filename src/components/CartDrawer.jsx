@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { 
   X, 
   Trash2, 
@@ -375,7 +375,7 @@ export default function CartDrawer({
                             </button>
                           )}
                           <strong style={{ fontSize: '14px', color: 'var(--color-deep-espresso)', fontFamily: 'var(--font-display)' }}>
-                            £{itemTotal}
+                            Â£{itemTotal}
                           </strong>
                         </div>
                       </div>
@@ -403,14 +403,14 @@ export default function CartDrawer({
                   fontWeight: 500
                 }}
               >
-                {showOrderNote ? '− Hide custom hair instructions' : '+ Add custom hairline / styling note'}
+                {showOrderNote ? 'âˆ’ Hide custom hair instructions' : '+ Add custom hairline / styling note'}
               </button>
               {showOrderNote && (
                 <textarea
                   rows={2}
                   value={orderNote}
                   onChange={(e) => setOrderNote(e.target.value)}
-                  placeholder="e.g. Please pluck hairline slightly deeper on left temple, head circumference: 22.5 inches."
+                  placeholder="Add a note for your order (optional)"
                   className="cart-order-note-textarea"
                   style={{
                     width: '100%',
@@ -448,7 +448,7 @@ export default function CartDrawer({
                     setPromoCode(e.target.value.toUpperCase());
                     setPromoError('');
                   }}
-                  placeholder="Discount code"
+                  placeholder="Promo code"
                   aria-label="Discount code"
                   style={{
                     flexGrow: 1,
@@ -491,13 +491,13 @@ export default function CartDrawer({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#685C50' }}>
                 <span>Subtotal</span>
-                <span>£{subtotal.toFixed(2)}</span>
+                <span>Â£{subtotal.toFixed(2)}</span>
               </div>
 
               {discountAmount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#1E7E34' }}>
                   <span>Discount ({appliedCode})</span>
-                  <span>−£{discountAmount.toFixed(2)}</span>
+                  <span>âˆ’Â£{discountAmount.toFixed(2)}</span>
                 </div>
               )}
 
@@ -518,7 +518,7 @@ export default function CartDrawer({
                   </span>
                 </div>
                 <strong style={{ fontSize: '19px', color: 'var(--color-deep-espresso)', fontFamily: 'var(--font-display)' }}>
-                  £{finalTotal.toFixed(2)}
+                  Â£{finalTotal.toFixed(2)}
                 </strong>
               </div>
             </div>
@@ -789,3 +789,4 @@ export default function CartDrawer({
     </>
   );
 }
+

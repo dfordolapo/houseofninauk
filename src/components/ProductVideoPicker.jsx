@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { Video, X, LoaderCircle } from 'lucide-react';
 import { uploadProductVideo, isSupabaseConfigured } from '../lib/supabase';
 import { isWebpMedia } from '../lib/webpMedia';
@@ -38,7 +38,7 @@ export default function ProductVideoPicker({ video = '', onChange }) {
   return (
     <div className="product-admin-field">
       <label>
-        Quick View Video <span>(optional — Quick View button only shows if a video is added)</span>
+        Quick View Video <span>(optional â€” Quick View button only shows if a video is added)</span>
       </label>
 
       <div className="product-image-url-row" style={{ marginTop: 0 }}>
@@ -62,7 +62,7 @@ export default function ProductVideoPicker({ video = '', onChange }) {
           type="text"
           value={video || ''}
           onChange={(e) => onChange && onChange(e.target.value)}
-          placeholder="Or paste MP4 / WebM video URL"
+          placeholder="Paste video URL (MP4/WebM, optional)"
         />
         {video && (
           <button
@@ -102,3 +102,4 @@ export default function ProductVideoPicker({ video = '', onChange }) {
     </div>
   );
 }
+
