@@ -244,7 +244,7 @@ export default function ProductDetailsModal({
                 {product.name}
               </h2>
               <span className="product-price" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-deep-espresso)', flexShrink: 0 }}>
-                {typeof product.price === 'number' ? `Â£${product.price}` : product.price}
+                {typeof product.price === 'number' ? `£${product.price}` : product.price}
               </span>
             </div>
 

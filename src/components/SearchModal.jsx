@@ -157,7 +157,7 @@ export default function SearchModal({
                           </h4>
                           <div className="search-result-meta-row">
                             <span className="search-result-price">
-                              Â£{prod.price}
+                              £{prod.price}
                             </span>
                             <span className="search-result-sep">â€¢</span>
                             <span className="search-result-tag">{prod.category}</span>

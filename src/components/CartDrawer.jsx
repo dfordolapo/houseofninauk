@@ -375,7 +375,7 @@ export default function CartDrawer({
                             </button>
                           )}
                           <strong style={{ fontSize: '14px', color: 'var(--color-deep-espresso)', fontFamily: 'var(--font-display)' }}>
-                            Â£{itemTotal}
+                            £{itemTotal}
                           </strong>
                         </div>
                       </div>
@@ -491,13 +491,13 @@ export default function CartDrawer({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#685C50' }}>
                 <span>Subtotal</span>
-                <span>Â£{subtotal.toFixed(2)}</span>
+                <span>£{subtotal.toFixed(2)}</span>
               </div>
 
               {discountAmount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: '#1E7E34' }}>
                   <span>Discount ({appliedCode})</span>
-                  <span>âˆ’Â£{discountAmount.toFixed(2)}</span>
+                  <span>âˆ’£{discountAmount.toFixed(2)}</span>
                 </div>
               )}
 
@@ -518,7 +518,7 @@ export default function CartDrawer({
                   </span>
                 </div>
                 <strong style={{ fontSize: '19px', color: 'var(--color-deep-espresso)', fontFamily: 'var(--font-display)' }}>
-                  Â£{finalTotal.toFixed(2)}
+                  £{finalTotal.toFixed(2)}
                 </strong>
               </div>
             </div>
