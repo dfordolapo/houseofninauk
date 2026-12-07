@@ -2374,6 +2374,20 @@ export default function CheckoutModal({
             }, 2200);
             return;
           }
+
+          setIsSubmitting(false);
+          setPaymentState(paymentIntent?.status === 'processing' ? 'processing' : 'failed');
+          setPaymentError({
+            code: paymentIntent?.status || 'payment_not_confirmed',
+            title: paymentIntent?.status === 'processing' ? 'Payment Processing' : 'Payment Not Confirmed',
+            message: paymentIntent?.status === 'processing'
+              ? 'Your card payment is still processing and is not confirmed yet.'
+              : `Card payment was not confirmed (status: ${paymentIntent?.status || 'unknown'}). No order was placed.`,
+            actionableAdvice: paymentIntent?.status === 'processing'
+              ? 'Please wait for confirmation. If charged, contact support with your email and we will confirm your order.'
+              : 'Please try again, check your card details, or use another payment method.'
+          });
+          return;
         } catch (err) {
           console.warn('[Stripe Payment Error]:', err);
           setIsSubmitting(false);
