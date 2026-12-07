@@ -1,41 +1,65 @@
 import React, { useEffect, useState } from 'react';
 import { Star, CheckCircle } from 'lucide-react';
 import { CUSTOMER_REVIEWS } from '../data/wigData';
+import { fetchReviewsFromDb } from '../lib/supabase';
 
 const REVIEWS_STORAGE_KEY = 'house_of_nina_admin_reviews_v3';
 
-function loadFeaturedReviews() {
-  try {
-    const raw = localStorage.getItem(REVIEWS_STORAGE_KEY);
-    if (!raw) return CUSTOMER_REVIEWS;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return CUSTOMER_REVIEWS;
-    const featured = parsed.filter(r => r.status === 'featured');
-    if (featured.length === 0) return CUSTOMER_REVIEWS;
-    return featured.map(r => ({
+function normalizeFeatured(list) {
+  return list
+    .filter(r => r && (r.status === 'featured'))
+    .map(r => ({
       id: r.id,
       author: r.client || r.author || 'Verified Client',
       city: r.location || r.city || 'United Kingdom',
-      hairPurchased: r.product || r.hairPurchased || 'House of Nina Unit',
+      hairPurchased: r.productName || r.product || r.hairPurchased || 'House of Nina Unit',
       quote: r.text || r.quote || '',
       rating: Number(r.rating) || 5,
       date: r.date || 'Verified Purchase'
     }));
+}
+
+function loadFeaturedReviewsLocal() {
+  try {
+    const raw = localStorage.getItem(REVIEWS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return normalizeFeatured(parsed);
   } catch {
-    return CUSTOMER_REVIEWS;
+    return [];
   }
 }
 
 export default function CustomerReviews() {
-  const [reviews, setReviews] = useState(loadFeaturedReviews);
+  const [reviews, setReviews] = useState(() => {
+    const local = loadFeaturedReviewsLocal();
+    return local.length > 0 ? local : CUSTOMER_REVIEWS;
+  });
 
   useEffect(() => {
-    const sync = () => setReviews(loadFeaturedReviews());
-    window.addEventListener('house_of_nina_review_approved', sync);
-    window.addEventListener('storage', sync);
+    let mounted = true;
+    const syncLocal = () => {
+      const local = loadFeaturedReviewsLocal();
+      if (mounted && local.length > 0) setReviews(local);
+    };
+    const syncCloud = async () => {
+      const { data } = await fetchReviewsFromDb({ statuses: ['featured'] });
+      if (!mounted || !Array.isArray(data) || data.length === 0) return;
+      const featured = normalizeFeatured(data);
+      if (featured.length > 0) setReviews(featured);
+    };
+
+    syncLocal();
+    syncCloud();
+    window.addEventListener('house_of_nina_review_approved', syncLocal);
+    window.addEventListener('house_of_nina_review_approved', syncCloud);
+    window.addEventListener('storage', syncLocal);
     return () => {
-      window.removeEventListener('house_of_nina_review_approved', sync);
-      window.removeEventListener('storage', sync);
+      mounted = false;
+      window.removeEventListener('house_of_nina_review_approved', syncLocal);
+      window.removeEventListener('house_of_nina_review_approved', syncCloud);
+      window.removeEventListener('storage', syncLocal);
     };
   }, []);
 
@@ -63,15 +87,15 @@ export default function CustomerReviews() {
                       <Star key={i} size={16} fill="var(--color-dusty-rose)" color="var(--color-dusty-rose)" />
                     ))}
                   </div>
-                  <p className="review-quote review-quote-desktop">“{review.quote}”</p>
-                  <p className="review-quote review-quote-mobile">“{mobileQuoteText}”</p>
+                  <p className="review-quote review-quote-desktop">�{review.quote}�</p>
+                  <p className="review-quote review-quote-mobile">�{mobileQuoteText}�</p>
                 </div>
 
                 <div className="review-meta-row">
                   <div className="review-meta-left">
                     <h3 className="reviewer-name">{review.author}</h3>
                     <span className="reviewer-city">
-                      {review.city} <span className="reviewer-sep">•</span> <span className="reviewer-hair">{review.hairPurchased}</span>
+                      {review.city} <span className="reviewer-sep">�</span> <span className="reviewer-hair">{review.hairPurchased}</span>
                     </span>
                   </div>
                   <span className="reviewer-tag">
