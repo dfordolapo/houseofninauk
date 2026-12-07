@@ -10,6 +10,7 @@ function localApiPlugin() {
         const apiRoutes = {
           '/api/create-payment-intent': './api/create-payment-intent.js',
           '/api/generate-stand-image': './api/generate-stand-image.js',
+          '/api/send-restock-email': './api/send-restock-email.js',
         };
         const matchedRoute = Object.keys(apiRoutes).find(route => req.url && req.url.startsWith(route));
         if (matchedRoute) {

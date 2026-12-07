@@ -64,6 +64,16 @@ export function saveRestockAlert({ email, name = '', product }) {
 
     localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify([entry, ...list]));
     window.dispatchEvent(new CustomEvent('house_of_nina_subscribers_updated', { detail: entry }));
+    fetch('/api/send-restock-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: entry.email,
+        clientName: entry.name,
+        productName: entry.productName,
+        type: 'signup'
+      })
+    }).catch(() => {});
     return { ok: true, entry };
   } catch {
     return { ok: false, message: 'Could not save restock request.' };

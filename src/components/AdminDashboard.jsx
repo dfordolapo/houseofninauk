@@ -516,8 +516,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       name: p.name,
       categoryName: p.category === 'Scarves' ? 'Scarves' : (p.category === 'Accessories' ? 'Accessories' : 'Wigs'),
       price: typeof p.price === 'number' ? p.price : 250,
-      stockCount: p.id === 'hn-01' ? 8 : p.id === 'hn-02' ? 5 : p.id === 'hn-03' ? 3 : 24,
-      inStock: true,
+      stockCount: p.stockCount !== undefined ? p.stockCount : (p.id === 'hn-01' ? 8 : p.id === 'hn-02' ? 5 : p.id === 'hn-03' ? 0 : 24),
+      inStock: p.inStock !== undefined ? p.inStock : p.id !== 'hn-03',
       image: p.image,
       rating: p.rating || 5.0,
       reviewsCount: p.reviewsCount || 12

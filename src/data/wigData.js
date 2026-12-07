@@ -479,6 +479,8 @@ export const FEATURED_PRODUCTS = [
     name: "The Soft Body Wave Unit",
     category: "Wigs",
     price: 10.00,
+    inStock: false,
+    stockCount: 0,
     rating: 4.9,
     reviewsCount: 11,
     image: "/images/products/product-body-wave.webp",
