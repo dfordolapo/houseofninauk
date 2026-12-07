@@ -2065,11 +2065,14 @@ export default function CheckoutModal({
 
   const handleComplete3DS = () => {
     setThreeDSChallenge(null);
-    setIsSubmitting(true);
-    setAuthStatus('Authentication verified by bank. Creating confirmed order...');
-    setTimeout(() => {
-      completeSuccessfulOrder('card');
-    }, 700);
+    setIsSubmitting(false);
+    setPaymentState('failed');
+    setPaymentError({
+      code: '3ds_not_supported',
+      title: 'Additional Authentication Required',
+      message: 'This card requires 3D Secure confirmation, but live 3DS verification is not fully connected yet.',
+      actionableAdvice: 'Please try a different card, or use a card that does not require this extra step. Your order was not placed and you were not charged.'
+    });
   };
 
   const completeSuccessfulOrder = (chosenPayment, stripePaymentIntentId = null) => {
@@ -2627,17 +2630,16 @@ export default function CheckoutModal({
       return;
     }
 
-    // Standard Success Path:
-    // 1. Final button switches to processing mode (spinner active in button)
-    setTimeout(() => {
-      // 2. Go to the loading screen that tells them to be patient
-      setIsPatientLoading(true);
-      // 3. After securing the authorization, transition to success screen
-      setTimeout(() => {
-        setIsPatientLoading(false);
-        completeSuccessfulOrder(chosenPayment);
-      }, 2500);
-    }, 900);
+    // Non-card methods: block fake confirmation until real provider confirmation is wired.
+    setIsSubmitting(false);
+    setPaymentState('failed');
+    setPaymentError({
+      code: 'payment_not_confirmed',
+      title: 'Payment Not Confirmed',
+      message: `${chosenPayment === 'bank' ? 'Bank transfer' : (chosenPayment || 'This payment method')} has not been confirmed by the payment provider.`,
+      actionableAdvice: 'Please pay by card (Stripe secure checkout) for immediate confirmed payment. Other methods will be enabled only after live confirmation is connected. No order was placed.'
+    });
+    setStepError('Payment was not confirmed. No order was placed.');
   };
 
   // Get active address label helper
