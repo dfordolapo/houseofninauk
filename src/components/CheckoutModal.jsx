@@ -2484,7 +2484,7 @@ export default function CheckoutModal({
             return;
           }
 
-          if (paymentIntent && (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing')) {
+          if (paymentIntent && paymentIntent.status === 'succeeded') {
             setIsPatientLoading(true);
             setTimeout(() => {
               setIsPatientLoading(false);
@@ -2492,6 +2492,28 @@ export default function CheckoutModal({
             }, 2000);
             return;
           }
+
+          if (paymentIntent && paymentIntent.status === 'processing') {
+            setIsSubmitting(false);
+            setPaymentState('processing');
+            setPaymentError({
+              code: 'payment_processing',
+              title: 'Payment Processing',
+              message: 'Your Klarna payment is still processing and is not confirmed yet.',
+              actionableAdvice: 'Please wait for confirmation before placing a new order. If you are charged, contact support with your email and we will confirm the order.'
+            });
+            return;
+          }
+
+          setIsSubmitting(false);
+          setPaymentState('failed');
+          setPaymentError({
+            code: 'payment_not_confirmed',
+            title: 'Payment Not Confirmed',
+            message: `Klarna returned status "${paymentIntent?.status || 'unknown'}". No order was placed.`,
+            actionableAdvice: 'Please try again or use card payment.'
+          });
+          return;
         } catch (err) {
           console.warn('[Klarna Stripe Error]:', err);
           setIsSubmitting(false);
