@@ -14,10 +14,11 @@ import {
   Star, 
   RotateCcw,
   Truck,
-  ShieldCheck
+  ShieldCheck,
+  BellRing
 } from 'lucide-react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
-import { hasQuickViewVideo } from '../lib/catalog';
+import { hasQuickViewVideo, isProductAvailable } from '../lib/catalog';
 
 /**
  * Filter configuration with applicable choices for House of Nina catalogue
@@ -650,11 +651,15 @@ export default function CollectionsCatalogView({
                     />
 
                     {/* Tag Badge */}
-                    {product.tag && (
+                    {!isProductAvailable(product) ? (
+                      <span className="product-tag-badge creative-tag-badge" style={{ background: '#9E3D3D', color: '#FFFFFF' }}>
+                        Out of Stock
+                      </span>
+                    ) : product.tag ? (
                       <span className="product-tag-badge creative-tag-badge">
                         {product.tag}
                       </span>
-                    )}
+                    ) : null}
 
                     {/* House of Nina Luxury Wax Seal Stamp */}
                     <div className="product-wax-seal-stamp" title="House of Nina Atelier Certified">
@@ -703,19 +708,34 @@ export default function CollectionsCatalogView({
                         <MessageCircle size={15} strokeWidth={1.8} />
                       </button>
 
-                      <button 
-                        type="button" 
-                        className={`product-action-circle-btn ${addedId === product.id ? 'added' : ''}`}
-                        onClick={(e) => handleQuickAdd(product, e)}
-                        aria-label={`Quick add ${product.name} to bag`}
-                        title="Quick Add to Bag"
-                      >
-                        {addedId === product.id ? (
-                          <Check size={15} strokeWidth={2.4} color="#2E7D32" />
-                        ) : (
-                          <ShoppingBag size={15} strokeWidth={1.8} />
-                        )}
-                      </button>
+                      {isProductAvailable(product) ? (
+                        <button 
+                          type="button" 
+                          className={`product-action-circle-btn ${addedId === product.id ? 'added' : ''}`}
+                          onClick={(e) => handleQuickAdd(product, e)}
+                          aria-label={`Quick add ${product.name} to bag`}
+                          title="Quick Add to Bag"
+                        >
+                          {addedId === product.id ? (
+                            <Check size={15} strokeWidth={2.4} color="#2E7D32" />
+                          ) : (
+                            <ShoppingBag size={15} strokeWidth={1.8} />
+                          )}
+                        </button>
+                      ) : (
+                        <button 
+                          type="button" 
+                          className="product-action-circle-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (onOpenDetails) onOpenDetails(product);
+                          }}
+                          aria-label={`Get restock alert for ${product.name}`}
+                          title="Notify Me When Back in Stock"
+                        >
+                          <BellRing size={15} strokeWidth={1.8} />
+                        </button>
+                      )}
                     </div>
 
                     {/* Quick View (Video preview — only shown when video is available) */}

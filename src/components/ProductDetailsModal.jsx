@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2 } from 'lucide-react';
+import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing } from 'lucide-react';
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
+import { isProductAvailable, saveRestockAlert } from '../lib/catalog';
 
 /**
  * ============================================================================
@@ -29,6 +30,10 @@ export default function ProductDetailsModal({
   const [customizationNote, setCustomizationNote] = useState('');
   const [isAdded, setIsAdded] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  const [restockName, setRestockName] = useState('');
+  const [restockEmail, setRestockEmail] = useState('');
+  const [restockStatus, setRestockStatus] = useState('idle');
+  const [restockMessage, setRestockMessage] = useState('');
   useScrollLock(isOpen);
 
   const handleCopyProductLink = () => {
@@ -401,24 +406,83 @@ export default function ProductDetailsModal({
               </div>
             )}
 
-            {/* Add to Bag Button Row */}
+            {/* Add to Bag OR Restock Alert Signup when Out of Stock */}
             <div style={{ marginTop: 'auto', paddingTop: '10px' }}>
-              <button 
-                type="button" 
-                className="btn-primary-editorial" 
-                style={{ width: '100%', padding: '14px 16px', fontSize: '13px', justifyContent: 'center' }}
-                onClick={handleAdd}
-              >
-                {isAdded ? (
-                  <>
-                    <Check size={17} /> Added to Bag
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag size={17} /> Add to Bag
-                  </>
-                )}
-              </button>
+              {isProductAvailable(product) ? (
+                <button 
+                  type="button" 
+                  className="btn-primary-editorial" 
+                  style={{ width: '100%', padding: '14px 16px', fontSize: '13px', justifyContent: 'center' }}
+                  onClick={handleAdd}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check size={17} /> Added to Bag
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag size={17} /> Add to Bag
+                    </>
+                  )}
+                </button>
+              ) : restockStatus === 'saved' ? (
+                <div style={{ padding: '14px', borderRadius: '12px', background: '#F6F1E8', border: '1px solid rgba(197, 160, 89, 0.4)', textAlign: 'center' }}>
+                  <p style={{ margin: 0, fontSize: '12.5px', fontWeight: 700, color: '#1C1614' }}>
+                    <Check size={14} style={{ verticalAlign: '-2px', marginRight: '4px', color: '#2E7D32' }} />
+                    You&apos;re on the restock list for {product.name}!
+                  </p>
+                  <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#6E6256' }}>
+                    We&apos;ll notify you as soon as this piece is back in stock.
+                  </p>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const result = saveRestockAlert({ email: restockEmail, name: restockName, product });
+                    if (result.ok) {
+                      setRestockStatus('saved');
+                      setRestockMessage('');
+                      setRestockEmail('');
+                      setRestockName('');
+                    } else {
+                      setRestockStatus('error');
+                      setRestockMessage(result.message || 'Please enter a valid email.');
+                    }
+                  }}
+                  style={{ padding: '12px', borderRadius: '12px', background: '#FAF7F2', border: '1px solid #E5D9C8', display: 'flex', flexDirection: 'column', gap: '8px' }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11.5px', fontWeight: 700, color: '#9E3D3D' }}>
+                    <span>Currently Out of Stock</span>
+                    <span style={{ color: '#7A6E62', fontWeight: 600 }}>Get Restock Alert</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={restockName}
+                    onChange={(e) => setRestockName(e.target.value)}
+                    placeholder="Your name (optional)"
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #DFD4C4', fontSize: '12px', background: '#FFFFFF' }}
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={restockEmail}
+                    onChange={(e) => setRestockEmail(e.target.value)}
+                    placeholder="Enter your email for restock alert..."
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #DFD4C4', fontSize: '12px', background: '#FFFFFF' }}
+                  />
+                  {restockStatus === 'error' && restockMessage && (
+                    <span style={{ fontSize: '11px', color: '#C53030' }}>{restockMessage}</span>
+                  )}
+                  <button
+                    type="submit"
+                    className="btn-primary-editorial"
+                    style={{ width: '100%', padding: '12px 16px', fontSize: '12.5px', justifyContent: 'center' }}
+                  >
+                    <BellRing size={15} /> Notify Me When Back in Stock
+                  </button>
+                </form>
+              )}
             </div>
 
             {/* Client Reviews Banner Link (Sticky CTA) */}

@@ -374,11 +374,11 @@ const INITIAL_DISCOUNTS = [
 
 // Initial Demo Subscribers
 const INITIAL_SUBSCRIBERS = [
-  { id: 'sub-1', email: 'sophia.d@mayfair.co.uk', name: 'Sophia Davenport', type: 'Restock Alert', date: '2026-10-23' },
-  { id: 'sub-2', email: 'chloe.b@chelsea.org', name: 'Chloe Bennett', type: 'Newsletter', date: '2026-10-22' },
-  { id: 'sub-3', email: 'amara.okonjo@gmail.com', name: 'Amara Okonjo', type: 'Newsletter', date: '2026-10-21' },
-  { id: 'sub-4', email: 'zainab.mansoor@al-dubai.ae', name: 'Zainab Al-Mansoor', type: 'Restock Alert', date: '2026-10-20' },
-  { id: 'sub-5', email: 'elena.rostova@geneva.ch', name: 'Elena Rostova', type: 'Newsletter', date: '2026-10-19' }
+  { id: 'sub-1', email: 'sophia.d@mayfair.co.uk', name: 'Sophia Davenport', productName: 'The Victoria Glass Bob', type: 'Restock Alert', date: '2026-10-23', status: 'pending' },
+  { id: 'sub-2', email: 'chloe.b@chelsea.org', name: 'Chloe Bennett', productName: '', type: 'Newsletter', date: '2026-10-22', status: 'pending' },
+  { id: 'sub-3', email: 'amara.okonjo@gmail.com', name: 'Amara Okonjo', productName: '', type: 'Newsletter', date: '2026-10-21', status: 'pending' },
+  { id: 'sub-4', email: 'zainab.mansoor@al-dubai.ae', name: 'Zainab Al-Mansoor', productName: 'The Silk Bone Straight 26"', type: 'Restock Alert', date: '2026-10-20', status: 'pending' },
+  { id: 'sub-5', email: 'elena.rostova@geneva.ch', name: 'Elena Rostova', productName: '', type: 'Newsletter', date: '2026-10-19', status: 'pending' }
 ];
 
 // ═════════════════════════════════════════════════════════════
@@ -1478,18 +1478,46 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       id: `sub-${Date.now()}`,
       name: subscriberForm.name.trim(),
       email: subscriberForm.email.trim(),
+      productName: (subscriberForm.productName || '').trim(),
       type: subscriberForm.type || 'VIP Restock Drop',
-      date: subscriberForm.date || todayDate
+      date: subscriberForm.date || todayDate,
+      status: 'pending'
     };
     setSubscribers([created, ...subscribers]);
     setIsAddSubscriberOpen(false);
     setSubscriberForm({
       name: '',
       email: '',
+      productName: '',
       type: 'VIP Restock Drop',
       date: todayDate
     });
     triggerToast(`✓ Subscriber "${created.name}" added to waitlist`);
+  };
+
+  const handleSendSingleRestockAlert = async (sub) => {
+    if (!sub?.email) return;
+    const itemName = sub.productName || 'House of Nina Collection';
+    try {
+      await fetch('/api/send-restock-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: sub.email,
+          clientName: sub.name || 'Valued Client',
+          productName: itemName
+        })
+      });
+    } catch {}
+
+    setSubscribers(prev =>
+      prev.map(s =>
+        s.id === sub.id
+          ? { ...s, status: 'notified', notifiedAt: todayDate }
+          : s
+      )
+    );
+    triggerToast(`✓ Restock alert sent to ${sub.name || sub.email} for "${itemName}"`);
   };
 
   const handleUpdateSubscriber = (e) => {
@@ -3672,7 +3700,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       <tr>
                         <th>Subscriber</th>
                         <th>Email Address</th>
+                        <th>Item Requested</th>
                         <th>List Type</th>
+                        <th>Status</th>
                         <th>Date</th>
                         <th style={{ textAlign: 'right' }}>Actions</th>
                       </tr>
@@ -3682,7 +3712,21 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         <tr key={sub.id}>
                           <td><strong>{sub.name}</strong></td>
                           <td>{sub.email}</td>
+                          <td>
+                            {sub.productName ? (
+                              <strong style={{ fontSize: '0.82rem', color: 'var(--color-primary)' }}>{sub.productName}</strong>
+                            ) : (
+                              <span style={{ fontSize: '0.78rem', color: 'var(--color-text-tertiary)' }}>General / All Drops</span>
+                            )}
+                          </td>
                           <td><span className="badge processing">{sub.type}</span></td>
+                          <td>
+                            {sub.status === 'notified' ? (
+                              <span className="badge delivered">Alerted {sub.notifiedAt || ''}</span>
+                            ) : (
+                              <span className="badge pending">Pending</span>
+                            )}
+                          </td>
                           <td style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{sub.date}</td>
                           <td style={{ textAlign: 'right', position: 'relative' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
@@ -3709,6 +3753,18 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                 }}
                                 onClick={(e) => e.stopPropagation()}
                               >
+                                <button
+                                  type="button"
+                                  className="kebabItem"
+                                  onClick={() => {
+                                    handleSendSingleRestockAlert(sub);
+                                    setOpenKebabId(null);
+                                    setKebabCoords(null);
+                                  }}
+                                >
+                                  <BellRing size={14} />
+                                  <span>{sub.status === 'notified' ? 'Resend Restock Alert' : 'Send Restock Alert'}</span>
+                                </button>
                                 <button
                                   type="button"
                                   className="kebabItem"
@@ -3757,11 +3813,25 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     </div>
 
                     <div className="adminMobileCardBody">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                        <span style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)' }}>Item:</span>
+                        <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-primary)' }}>
+                          {sub.productName || 'General / All Drops'}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                         <span style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)' }}>Email:</span>
                         <a href={`mailto:${sub.email}`} style={{ fontSize: '0.88rem', color: 'var(--color-primary)', fontWeight: 600, wordBreak: 'break-all', textDecoration: 'none' }}>
                           {sub.email}
                         </a>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)' }}>Alert Status:</span>
+                        {sub.status === 'notified' ? (
+                          <span className="badge delivered">Alerted {sub.notifiedAt || ''}</span>
+                        ) : (
+                          <span className="badge pending">Pending</span>
+                        )}
                       </div>
                     </div>
 

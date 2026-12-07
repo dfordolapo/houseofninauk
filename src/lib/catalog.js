@@ -19,6 +19,57 @@ function normalizeCategory(category) {
   return CATEGORY_MAP[category] || category || 'Wigs';
 }
 
+export function isProductAvailable(product) {
+  if (!product) return false;
+  if (product.inStock === false) return false;
+  if (typeof product.stockCount === 'number' && product.stockCount <= 0) return false;
+  return true;
+}
+
+export function saveRestockAlert({ email, name = '', product }) {
+  const trimmedEmail = String(email || '').trim();
+  if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    return { ok: false, message: 'Please enter a valid email address.' };
+  }
+
+  const SUBSCRIBERS_KEY = 'house_of_nina_admin_subscribers_v3';
+  const today = new Date().toISOString().split('T')[0];
+  const productName = product?.name || 'House of Nina Unit';
+  const productId = product?.id || '';
+
+  try {
+    const existing = JSON.parse(localStorage.getItem(SUBSCRIBERS_KEY) || '[]');
+    const list = Array.isArray(existing) ? existing : [];
+    const alreadyExists = list.some(
+      s =>
+        String(s.email || '').toLowerCase() === trimmedEmail.toLowerCase() &&
+        String(s.productName || '').toLowerCase() === productName.toLowerCase() &&
+        s.type === 'Restock Alert'
+    );
+
+    if (alreadyExists) {
+      return { ok: true, alreadyRegistered: true };
+    }
+
+    const entry = {
+      id: `sub-${Date.now()}`,
+      name: String(name || '').trim() || trimmedEmail.split('@')[0],
+      email: trimmedEmail,
+      productId,
+      productName,
+      type: 'Restock Alert',
+      date: today,
+      status: 'pending'
+    };
+
+    localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify([entry, ...list]));
+    window.dispatchEvent(new CustomEvent('house_of_nina_subscribers_updated', { detail: entry }));
+    return { ok: true, entry };
+  } catch {
+    return { ok: false, message: 'Could not save restock request.' };
+  }
+}
+
 export function hasQuickViewVideo(product) {
   if (!product) return false;
   if (typeof product.video === 'string' && product.video.trim()) return true;
@@ -98,7 +149,7 @@ export function buildPublicProducts(adminProducts) {
     .filter(p => !FEATURED_PRODUCTS.some(base => base.id === p.id) && !deleted.has(p.id))
     .map(p => toPublicProduct(p, null));
 
-  return [...added, ...merged].filter(p => p.isActive && p.inStock);
+  return [...added, ...merged].filter(p => p.isActive);
 }
 
 let memoryInventory = null;
