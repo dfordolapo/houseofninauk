@@ -15492,7 +15492,29 @@ video::-moz-media-controls {
   }
 }
 
+.restock-alert-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #DFD4C4;
+  font-size: 12px;
+  background: #FFFFFF;
+  color: var(--color-deep-espresso);
+}
+
+.restock-alert-input::placeholder {
+  font-size: 11px;
+  color: #8C8074;
+}
+
 @media (max-width: 640px) {
+  .restock-alert-input {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .restock-alert-input::placeholder {
+    font-size: 10px;
+  }
   .cookie-consent-banner {
     left: 10px;
     bottom: 10px;
@@ -15527,6 +15549,12 @@ video::-moz-media-controls {
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding-bottom: 0;
+  }
+
+  .product-details-dialog .quickview-sticky-reviews-cta {
+    bottom: 0;
+    margin: 16px -24px 0 -24px;
   }
 
   .product-details-dialog .quickview-img-container {

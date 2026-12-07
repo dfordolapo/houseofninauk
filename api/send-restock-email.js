@@ -1,9 +1,8 @@
 /**
  * ============================================================================
- * HOUSE OF NINA: INDIVIDUAL RESTOCK ALERT EMAIL API
+ * HOUSE OF NINA: RESTOCK WAITLIST & BACK-IN-STOCK EMAIL API
  * ============================================================================
- * Sends a bespoke back-in-stock notification email to a single waitlisted
- * client for the specific item they requested.
+ * Clean, borderless editorial emails (no outward stroke or header stroke).
  * ============================================================================
  */
 
@@ -26,8 +25,8 @@ export default async function handler(req, res) {
 
   const {
     email,
-    clientName = 'Valued Client',
-    productName = 'Your Saved House of Nina Piece',
+    clientName = 'lovely',
+    productName = 'your saved piece',
     type = 'restock'
   } = req.body || {};
 
@@ -35,10 +34,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'A valid subscriber email is required.' });
   }
 
+  const firstName = String(clientName || 'lovely').trim().split(' ')[0] || 'lovely';
   const isSignup = type === 'signup';
   const subject = isSignup
-    ? `Restock Waitlist Confirmed: ${productName} — House of Nina`
-    : `Back in Stock: ${productName} — House of Nina`;
+    ? `You're on the list for ${productName}`
+    : `She's back: ${productName}`;
 
   const emailHtml = isSignup
     ? `
@@ -49,21 +49,19 @@ export default async function handler(req, res) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${subject}</title>
 </head>
-<body style="margin:0;padding:0;background:#F8F5F0;font-family:Georgia,serif;color:#1C1614;">
-  <div style="max-width:560px;margin:24px auto;background:#FFFFFF;border:1px solid #E8DFD1;border-radius:14px;padding:28px;">
-    <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#8A6A2F;">House of Nina • Restock Waitlist</p>
-    <h1 style="margin:0 0 14px;font-size:22px;font-weight:600;color:#1C1614;">You're on the list for ${productName}.</h1>
-    <p style="margin:0 0 18px;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#4B4037;">
-      Hello ${clientName},<br/><br/>
-      Thank you for joining the restock waitlist for <strong>${productName}</strong>. We'll email you as soon as it returns to stock.
+<body style="margin:0;padding:32px 20px;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1614;-webkit-font-smoothing:antialiased;">
+  <div style="max-width:520px;margin:0 auto;">
+    <p style="margin:0 0 18px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#1C1614;">House of Nina</p>
+    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
+    <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#2E2520;">
+      You're officially on the restock list for <strong>${productName}</strong>. Good taste takes a second — we'll drop you a note the moment it's back.
     </p>
-    <a href="https://houseofnina.co.uk" style="display:inline-block;padding:12px 22px;background:#1C1614;color:#F8F5F0;text-decoration:none;border-radius:999px;font-family:Arial,sans-serif;font-size:13px;font-weight:600;">
-      Explore House of Nina
-    </a>
+    <p style="margin:26px 0 0;font-size:13.5px;color:#7A6E62;line-height:1.5;">
+      With love,<br/>House of Nina
+    </p>
   </div>
 </body>
-</html>
-    `.trim()
+</html>`.trim()
     : `
 <!DOCTYPE html>
 <html lang="en">
@@ -72,21 +70,22 @@ export default async function handler(req, res) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${subject}</title>
 </head>
-<body style="margin:0;padding:0;background:#F8F5F0;font-family:Georgia,serif;color:#1C1614;">
-  <div style="max-width:560px;margin:24px auto;background:#FFFFFF;border:1px solid #E8DFD1;border-radius:14px;padding:28px;">
-    <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#8A6A2F;">House of Nina • Restock Alert</p>
-    <h1 style="margin:0 0 14px;font-size:22px;font-weight:600;color:#1C1614;">${productName} is back in stock.</h1>
-    <p style="margin:0 0 18px;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#4B4037;">
-      Hello ${clientName},<br/><br/>
-      Good news — the piece you requested a restock alert for (<strong>${productName}</strong>) is now available in limited quantities.
+<body style="margin:0;padding:32px 20px;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1614;-webkit-font-smoothing:antialiased;">
+  <div style="max-width:520px;margin:0 auto;">
+    <p style="margin:0 0 18px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#1C1614;">House of Nina</p>
+    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
+    <p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:#2E2520;">
+      Good news — <strong>${productName}</strong> just landed back in stock. Grab yours before it disappears again.
     </p>
-    <a href="https://houseofnina.co.uk" style="display:inline-block;padding:12px 22px;background:#1C1614;color:#F8F5F0;text-decoration:none;border-radius:999px;font-family:Arial,sans-serif;font-size:13px;font-weight:600;">
-      Shop Now on House of Nina
+    <a href="https://houseofnina.co.uk" style="display:inline-block;padding:12px 24px;background:#1C1614;color:#FAF7F2;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600;">
+      Shop ${productName}
     </a>
+    <p style="margin:28px 0 0;font-size:13.5px;color:#7A6E62;line-height:1.5;">
+      With love,<br/>House of Nina
+    </p>
   </div>
 </body>
-</html>
-  `.trim();
+</html>`.trim();
 
   const resendApiKey = process.env.RESEND_API_KEY;
   if (resendApiKey) {
@@ -121,8 +120,8 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             from: fromEmail,
             to: [adminEmail],
-            subject: `New Restock Request: ${productName}`,
-            html: `<p><strong>${clientName}</strong> (${email}) requested a restock alert for <strong>${productName}</strong>.</p>`
+            subject: `Restock Request: ${productName}`,
+            html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1C1614;padding:16px 0;"><p style="margin:0 0 8px;font-size:15px;"><strong>${clientName}</strong> (${email}) asked to be alerted when <strong>${productName}</strong> is back in stock.</p></div>`
           })
         }).catch(() => {});
       }

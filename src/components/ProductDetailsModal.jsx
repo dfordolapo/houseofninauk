@@ -458,18 +458,18 @@ export default function ProductDetailsModal({
                   </div>
                   <input
                     type="text"
+                    className="restock-alert-input"
                     value={restockName}
                     onChange={(e) => setRestockName(e.target.value)}
                     placeholder="Your name (optional)"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #DFD4C4', fontSize: '12px', background: '#FFFFFF' }}
                   />
                   <input
                     type="email"
                     required
+                    className="restock-alert-input"
                     value={restockEmail}
                     onChange={(e) => setRestockEmail(e.target.value)}
                     placeholder="Enter your email for restock alert..."
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #DFD4C4', fontSize: '12px', background: '#FFFFFF' }}
                   />
                   {restockStatus === 'error' && restockMessage && (
                     <span style={{ fontSize: '11px', color: '#C53030' }}>{restockMessage}</span>

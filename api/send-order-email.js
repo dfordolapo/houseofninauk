@@ -57,7 +57,7 @@ export default async function handler(req, res) {
 
   // Recipient: Owner email configured in Vercel, or registered Resend account email
   const ownerRecipient = process.env.ORDER_ALERT_EMAIL || 'houseofnina2026@gmail.com';
-  const fromEmail = process.env.RESEND_FROM_EMAIL || 'House of Nina <onboarding@resend.dev>';
+  const fromEmail = process.env.RESEND_FROM_EMAIL || 'House of Nina <orders@houseofnina.co.uk>';
 
   const subject = `New Order Placed: #${orderNumber} (${currency === 'GBP' ? '£' : currency}${Number(total).toFixed(2)})`;
 
@@ -73,7 +73,7 @@ export default async function handler(req, res) {
     : 'https://houseofnina.co.uk';
   const adminUrl = `${siteUrl}/admin`;
 
-  // Clean, Direct HTML Email Template (No large banners, no eyebrow text)
+  // Clean, borderless editorial email (no outward stroke, no header stroke)
   const emailHtml = `
 <!DOCTYPE html>
 <html lang="en">
@@ -82,21 +82,21 @@ export default async function handler(req, res) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${subject}</title>
   <style>
-    body { margin: 0; padding: 24px 16px; background-color: #FAF8F5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1C1614; -webkit-font-smoothing: antialiased; }
-    .wrapper { width: 100%; max-width: 580px; margin: 0 auto; background-color: #FFFFFF; border-radius: 8px; border: 1px solid #EAE0D5; padding: 32px 28px; box-sizing: border-box; }
-    .title { font-size: 19px; font-weight: 700; color: #1C1614; margin: 0 0 16px 0; }
-    .lead-text { font-size: 14.5px; line-height: 1.6; color: #3A302A; margin: 0 0 20px 0; }
-    .summary-card { background-color: #FAF6F0; border: 1px solid #E5D9CC; border-radius: 8px; padding: 18px 20px; margin: 20px 0; }
+    body { margin: 0; padding: 32px 20px; background-color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1C1614; -webkit-font-smoothing: antialiased; }
+    .wrapper { width: 100%; max-width: 540px; margin: 0 auto; }
+    .title { font-family: Georgia, serif; font-size: 20px; font-weight: 600; color: #1C1614; margin: 0 0 12px 0; }
+    .lead-text { font-size: 14.5px; line-height: 1.6; color: #3A302A; margin: 0 0 18px 0; }
+    .summary-card { background-color: #FAF7F2; border-radius: 10px; padding: 18px 20px; margin: 18px 0; }
     .card-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13.5px; }
     .card-label { color: #7A6E62; font-weight: 500; }
     .card-val { color: #1C1614; font-weight: 600; }
-    .items-list { margin-top: 20px; border-top: 1px solid #EAE0D5; padding-top: 18px; }
-    .items-heading { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #1C1614; margin-bottom: 12px; }
+    .items-list { margin-top: 20px; }
+    .items-heading { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #7A6E62; margin-bottom: 10px; }
     .item-row { font-size: 13.5px; color: #3A302A; margin-bottom: 10px; line-height: 1.5; }
-    .address-card { background-color: #FFFFFF; border: 1px dashed #D6C7B8; border-radius: 6px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #4A3E39; line-height: 1.5; }
-    .btn-admin { display: inline-block; background-color: #1C1614; color: #FFFFFF !important; padding: 13px 26px; font-size: 13px; font-weight: 600; text-decoration: none; border-radius: 6px; letter-spacing: 0.04em; }
-    .cta-container { margin: 26px 0 20px 0; }
-    .sign-off { margin-top: 26px; padding-top: 18px; border-top: 1px solid #EAE0D5; font-size: 13px; color: #6E6156; line-height: 1.5; }
+    .address-card { background-color: #FAF7F2; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #4A3E39; line-height: 1.5; }
+    .btn-admin { display: inline-block; background-color: #1C1614; color: #FAF7F2 !important; padding: 11px 22px; font-size: 13px; font-weight: 600; text-decoration: none; border-radius: 999px; }
+    .cta-container { margin: 22px 0 18px 0; }
+    .sign-off { margin-top: 24px; font-size: 13px; color: #7A6E62; line-height: 1.5; }
   </style>
 </head>
 <body>

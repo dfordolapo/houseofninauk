@@ -51,9 +51,10 @@ export default async function handler(req, res) {
     trackingUrl = `https://www.dhl.com/gb-en/home/tracking/tracking-express.html?submit=1&tracking-id=${encodeURIComponent(trackingNumber)}`;
   }
 
-  const subject = `Your House of Nina Order #${orderNumber} Has Shipped 📦`;
+  const firstName = String(clientName || 'lovely').trim().split(' ')[0] || 'lovely';
+  const subject = `Your House of Nina order #${orderNumber} is on its way`;
 
-  // Clean Editorial HTML Email Template (No big banner header, no eyebrow text, straight to body)
+  // Clean, borderless editorial email (no outward stroke, no header stroke)
   const emailHtml = `
 <!DOCTYPE html>
 <html lang="en">
@@ -61,71 +62,38 @@ export default async function handler(req, res) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${subject}</title>
-  <style>
-    body { margin: 0; padding: 24px 16px; background-color: #FAF8F5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1C1614; -webkit-font-smoothing: antialiased; }
-    .wrapper { width: 100%; max-width: 580px; margin: 0 auto; background-color: #FFFFFF; border-radius: 8px; border: 1px solid #EAE0D5; padding: 36px 32px; box-sizing: border-box; }
-    .greeting { font-size: 17px; font-weight: 600; color: #1C1614; margin-bottom: 16px; }
-    .lead-text { font-size: 14.5px; line-height: 1.65; color: #3A302A; margin: 0 0 20px 0; }
-    .tracking-card { background-color: #FAF6F0; border: 1px solid #E5D9CC; border-radius: 8px; padding: 20px 22px; margin: 24px 0; }
-    .card-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #7A6E62; margin-bottom: 4px; }
-    .tracking-code { font-size: 18px; font-weight: 700; color: #1C1614; font-family: 'Courier New', Courier, monospace; letter-spacing: 0.06em; margin-bottom: 14px; }
-    .btn-track { display: inline-block; background-color: #1C1614; color: #FFFFFF !important; padding: 12px 24px; font-size: 12.5px; font-weight: 600; text-decoration: none; border-radius: 6px; letter-spacing: 0.04em; }
-    .items-list { margin-top: 24px; border-top: 1px solid #EAE0D5; padding-top: 18px; }
-    .items-heading { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #1C1614; margin-bottom: 12px; }
-    .item-row { font-size: 13.5px; color: #4A3E39; margin-bottom: 8px; }
-    .note-text { font-size: 13px; color: #6E6156; line-height: 1.6; margin: 24px 0 0 0; }
-    .sign-off { margin-top: 28px; padding-top: 20px; border-top: 1px solid #EAE0D5; font-size: 13.5px; color: #3A302A; line-height: 1.5; }
-    .footer-links { margin-top: 12px; font-size: 12px; color: #8C8074; }
-    .footer-links a { color: #8C8074; text-decoration: underline; }
-  </style>
 </head>
-<body>
-  <div class="wrapper">
-    <div class="greeting">Dear ${clientName},</div>
+<body style="margin:0;padding:32px 20px;background-color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1614;-webkit-font-smoothing:antialiased;">
+  <div style="max-width:520px;margin:0 auto;">
+    <p style="margin:0 0 18px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#1C1614;">House of Nina</p>
 
-    <p class="lead-text">
-      Your bespoke House of Nina order (<strong>#${orderNumber}</strong>) has been hand-styled, carefully inspected, and dispatched from our UK studio.
+    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
+
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#2E2520;">
+      Your crown (<strong>#${orderNumber}</strong>) has left our studio and is officially on its way to you via <strong>${courier}</strong>.
     </p>
 
-    <!-- Tracking Card -->
-    <div class="tracking-card">
-      <div class="card-label">Courier</div>
-      <div style="font-size: 14px; font-weight: 600; color: #1C1614; margin-bottom: 12px;">${courier}</div>
-
-      <div class="card-label">Tracking Reference</div>
-      <div class="tracking-code">${trackingNumber || 'Active In Transit'}</div>
-
-      <div>
-        <a href="${trackingUrl}" target="_blank" class="btn-track">Track Your Parcel &rarr;</a>
-      </div>
+    <div style="background-color:#FAF7F2;border-radius:10px;padding:18px 20px;margin:20px 0;">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:4px;">Tracking Reference</div>
+      <div style="font-size:17px;font-weight:700;color:#1C1614;font-family:'Courier New',Courier,monospace;letter-spacing:0.05em;margin-bottom:14px;">${trackingNumber || 'In Transit'}</div>
+      <a href="${trackingUrl}" target="_blank" style="display:inline-block;background-color:#1C1614;color:#FAF7F2 !important;padding:11px 22px;font-size:13px;font-weight:600;text-decoration:none;border-radius:999px;">Track Your Parcel</a>
     </div>
 
     ${items && items.length > 0 ? `
-    <!-- Items Summary -->
-    <div class="items-list">
-      <div class="items-heading">Order Contents</div>
+    <div style="margin-top:20px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:8px;">In Your Parcel</div>
       ${items.map(it => `
-        <div class="item-row">
-          <strong>${it.name || it.title || 'Luxury Unit'}</strong>
-          ${it.selectedLength ? ` • ${it.selectedLength}` : ''}
-          ${it.selectedLace ? ` (${it.selectedLace})` : ''}
-          ${it.quantity ? ` × ${it.quantity}` : ''}
+        <div style="font-size:13.5px;color:#3A302A;margin-bottom:6px;">
+          <strong>${it.name || it.title || 'Luxury Unit'}</strong>${it.selectedLength ? ` • ${it.selectedLength}` : ''}${it.quantity ? ` × ${it.quantity}` : ''}
         </div>
       `).join('')}
     </div>
     ` : ''}
 
-    <p class="note-text">
-      Your piece has been wrapped in our signature satin ribbon and secured within our protective luxury coffer, complete with our hair care guide.
+    <p style="margin:26px 0 0;font-size:13px;color:#7A6E62;line-height:1.6;">
+      Questions? Reply here or message us on <a href="https://wa.me/447776759731" style="color:#1C1614;text-decoration:underline;">WhatsApp</a>.<br/>
+      With love, House of Nina
     </p>
-
-    <div class="sign-off">
-      <strong>House of Nina</strong><br>
-      London Studio, United Kingdom<br>
-      <div class="footer-links">
-        Direct Concierge: <a href="https://wa.me/447776759731">+44 7776 759731</a> | <a href="mailto:houseofnina2026@gmail.com">houseofnina2026@gmail.com</a>
-      </div>
-    </div>
   </div>
 </body>
 </html>
@@ -135,8 +103,7 @@ export default async function handler(req, res) {
   const resendApiKey = process.env.RESEND_API_KEY;
   if (resendApiKey) {
     try {
-      // If custom domain is not yet verified on Resend, Resend requires onboarding@resend.dev
-      const fromEmail = process.env.RESEND_FROM_EMAIL || 'House of Nina <onboarding@resend.dev>';
+      const fromEmail = process.env.RESEND_FROM_EMAIL || 'House of Nina <orders@houseofnina.co.uk>';
       const resendRes = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
