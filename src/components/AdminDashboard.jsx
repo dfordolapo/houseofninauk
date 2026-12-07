@@ -3732,8 +3732,32 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   <button
                     type="button"
                     className="btnSecondary"
-                    onClick={() => {
-                      triggerToast(`✓ VIP Restock Drop broadcast dispatched to all ${subscribers.length} waitlist subscribers!`);
+                    onClick={async () => {
+                      const pending = subscribers.filter(s => s.email);
+                      if (pending.length === 0) { triggerToast('No subscribers to notify.'); return; }
+                      let sent = 0; let failed = 0;
+                      for (const sub of pending) {
+                        try {
+                          const res = await fetch('/api/send-restock-email', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              email: sub.email,
+                              clientName: sub.name || 'Valued Client',
+                              productName: sub.productName || 'House of Nina Collection',
+                              type: 'restock'
+                            })
+                          });
+                          const data = await res.json().catch(() => ({}));
+                          if (!res.ok || data?.error || data?.mode === 'simulated') failed++; else sent++;
+                        } catch { failed++; }
+                      }
+                      const now = new Date().toISOString().split('T')[0];
+                      const ids = new Set(pending.map(p=>p.id||p.email));
+                      setSubscribers(prev => prev.map(x => ids.has(x.id||x.email) ? { ...x, status: 'notified', notifiedAt: now } : x));
+                      if (sent > 0 && failed === 0) triggerToast(`Restock broadcast sent to ${sent} subscriber${sent===1?'':'s'}.`);
+                      else if (sent > 0) triggerToast(`Sent ${sent}, ${failed} failed (check RESEND_API_KEY / RESEND_FROM_EMAIL).`);
+                      else triggerToast('Broadcast not delivered. Check RESEND_API_KEY / RESEND_FROM_EMAIL on server.');
                     }}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
