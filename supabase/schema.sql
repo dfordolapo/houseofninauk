@@ -252,3 +252,41 @@ CREATE OR REPLACE TRIGGER trg_reviews_updated_at
     BEFORE UPDATE ON public.reviews
     FOR EACH ROW
     EXECUTE FUNCTION public.set_current_timestamp_updated_at();
+
+-- 9. SUBSCRIBERS TABLE (Restock alerts + newsletter signups, synced to admin)
+CREATE TABLE IF NOT EXISTS public.subscribers (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    name TEXT,
+    product_name TEXT,
+    product_id TEXT,
+    type TEXT NOT NULL DEFAULT 'VIP Restock Drop',
+    source TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    date DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_subscribers_email ON public.subscribers (email);
+CREATE INDEX IF NOT EXISTS idx_subscribers_type ON public.subscribers (type);
+CREATE INDEX IF NOT EXISTS idx_subscribers_created_at ON public.subscribers (created_at DESC);
+
+ALTER TABLE public.subscribers ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow reading subscribers" ON public.subscribers;
+CREATE POLICY "Allow reading subscribers" ON public.subscribers FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Allow public subscriber signup" ON public.subscribers;
+CREATE POLICY "Allow public subscriber signup" ON public.subscribers FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow managing subscribers" ON public.subscribers;
+CREATE POLICY "Allow managing subscribers" ON public.subscribers FOR UPDATE USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow deleting subscribers" ON public.subscribers;
+CREATE POLICY "Allow deleting subscribers" ON public.subscribers FOR DELETE USING (true);
+
+CREATE OR REPLACE TRIGGER trg_subscribers_updated_at
+    BEFORE UPDATE ON public.subscribers
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_current_timestamp_updated_at();
