@@ -1420,6 +1420,70 @@ export default function CheckoutModal({
     return () => { isMounted = false; paymentRequestRef.current = null; };
   }, [selectedCountryCode, formData.currency, total, stripeKey, cartItems, formData.email, formData.fullName, formData.phone, formData.address, formData.postalCode, formData.city, selectedShippingOption]);
 
+    // Handle Stripe return redirect (Revolut Pay, Klarna, iDEAL, Bancontact, EPS, etc.)
+    useEffect(() => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      const clientSecret = params.get('payment_intent_client_secret');
+      const paymentFlag = params.get('payment');
+      if (!clientSecret || !['stripe_return', 'klarna_return'].includes(paymentFlag)) return;
+
+      const stripe = (window.Stripe && stripeKey && !String(stripeKey).includes('your_publishable_key'))
+        ? (stripeInstanceRef.current || (stripeInstanceRef.current = window.Stripe(stripeKey)))
+        : null;
+      if (!stripe) return;
+
+      stripe.retrievePaymentIntent(clientSecret).then(({ paymentIntent, error }) => {
+        try {
+          const cleanUrl = window.location.pathname + window.location.hash;
+          window.history.replaceState(null, '', cleanUrl);
+        } catch {}
+
+        if (error) {
+          setCheckoutStep(2);
+          setPaymentState('declined');
+          setPaymentError({
+            code: error.code || 'redirect_failed',
+            title: 'Payment Not Completed',
+            message: error.message || 'Your payment did not go through and no order was placed.',
+            actionableAdvice: 'Please try again or choose another payment method.'
+          });
+          return;
+        }
+
+        if (paymentIntent?.status === 'succeeded') {
+          let pendingMethod = 'revolut';
+          try {
+            const rawPending = sessionStorage.getItem('hn_pending_stripe_order');
+            if (rawPending) {
+              const parsed = JSON.parse(rawPending);
+              if (parsed?.method) pendingMethod = parsed.method;
+              sessionStorage.removeItem('hn_pending_stripe_order');
+            }
+          } catch {}
+          completeSuccessfulOrder(pendingMethod, paymentIntent.id);
+        } else if (paymentIntent?.status === 'processing') {
+          setCheckoutStep(2);
+          setPaymentState('processing');
+          setPaymentError({
+            code: 'payment_processing',
+            title: 'Payment Still Processing',
+            message: 'Your bank is still confirming this payment, so your order is not confirmed yet.',
+            actionableAdvice: 'Please wait a moment for confirmation before trying again.'
+          });
+        } else {
+          setCheckoutStep(2);
+          setPaymentState('declined');
+          setPaymentError({
+            code: paymentIntent?.status || 'payment_cancelled',
+            title: 'Payment Cancelled',
+            message: 'Your payment was cancelled or declined, so no order was placed.',
+            actionableAdvice: 'Please try again or choose another payment method.'
+          });
+        }
+      }).catch(() => {});
+    }, [stripeKey]);
+
   // Mount Stripe Elements Card Field (Auto-retries if Stripe.js is still loading)
   useEffect(() => {
     if (!isOpen || formData.paymentMethod !== 'card') {
@@ -2672,6 +2736,139 @@ export default function CheckoutModal({
         fulfillmentStatus: 'Awaiting Payment',
         paymentReference: (formData.bankRef || bankWireData.accountHolder || '').trim() || null
       });
+      return;
+    }
+
+    // Handle Stripe redirect / instant wallet methods (Revolut Pay, iDEAL, Bancontact, EPS, BLIK, MB WAY, Satispay)
+    const stripeConfirmMethodMap = {
+      revolut: 'confirmRevolutPayPayment',
+      ideal: 'confirmIdealPayment',
+      bancontact: 'confirmBancontactPayment',
+      eps: 'confirmEpsPayment',
+      blik: 'confirmBlikPayment',
+      mbway: 'confirmMbWayPayment',
+      satispay: 'confirmSatispayPayment',
+      kakao_pay: 'confirmKakaoPayPayment',
+      naver_pay: 'confirmNaverPayPayment',
+      samsung_pay: 'confirmSamsungPayPayment',
+      payco: 'confirmPaycoPayment'
+    };
+
+    if (stripeConfirmMethodMap[chosenPayment]) {
+      const stripe = (window.Stripe && stripeKey && !String(stripeKey).includes('your_publishable_key'))
+        ? (stripeInstanceRef.current || (stripeInstanceRef.current = window.Stripe(stripeKey)))
+        : null;
+
+      if (!stripe || typeof stripe[stripeConfirmMethodMap[chosenPayment]] !== 'function') {
+        setIsSubmitting(false);
+        setPaymentState('failed');
+        setPaymentError({
+          code: 'stripe_method_unavailable',
+          title: 'Payment Option Unavailable',
+          message: 'This payment option is not available right now, so no order was placed.',
+          actionableAdvice: 'Please try paying with Credit/Debit Card or Apple Pay instead.'
+        });
+        return;
+      }
+
+      setStepError('');
+      setPaymentError(null);
+      setIsSubmitting(true);
+      setPaymentState('processing');
+      setAuthStatus(`Opening ${chosenPayment === 'revolut' ? 'Revolut Pay' : chosenPayment.toUpperCase()}...`);
+
+      const processStripeRedirectPayment = async () => {
+        try {
+          const orderRef = `HN-${Math.floor(1000 + Math.random() * 9000)}`;
+          try {
+            sessionStorage.setItem('hn_pending_stripe_order', JSON.stringify({ method: chosenPayment, orderRef }));
+          } catch {}
+
+          const piResponse = await fetch('/api/create-payment-intent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              cartItems,
+              shippingOption: selectedShippingOption || {},
+              customer: {
+                name: formData.fullName || 'Valued Client',
+                email: formData.email || '',
+                phone: revolutData.phone || formData.phone || '',
+                address: {
+                  line1: formData.address || '',
+                  postalCode: formData.postalCode || '',
+                  country: selectedCountryCode || 'GB'
+                }
+              },
+              orderReference: orderRef,
+              currency: formData.currency || 'GBP'
+            })
+          });
+
+          const piData = await piResponse.json();
+          if (!piResponse.ok || !piData?.clientSecret) {
+            throw new Error(piData?.error || 'Failed to initialize Stripe payment.');
+          }
+
+          const returnUrl = `${window.location.origin}${window.location.pathname}?payment=stripe_return&order=${orderRef}`;
+          const confirmFn = stripe[stripeConfirmMethodMap[chosenPayment]];
+          const { error: redirectErr, paymentIntent } = await confirmFn.call(stripe, piData.clientSecret, {
+            payment_method: {
+              billing_details: {
+                name: formData.fullName || 'Valued Client',
+                email: formData.email || '',
+                phone: revolutData.phone || formData.phone || '',
+                address: {
+                  line1: formData.address || '',
+                  postal_code: formData.postalCode || '',
+                  city: formData.city || '',
+                  country: selectedCountryCode || 'GB'
+                }
+              }
+            },
+            return_url: returnUrl
+          });
+
+          if (redirectErr) {
+            setIsSubmitting(false);
+            setPaymentState('declined');
+            setPaymentError({
+              code: redirectErr.code || `${chosenPayment}_declined`,
+              title: 'Payment Did Not Go Through',
+              message: redirectErr.message || 'We could not complete your payment and no money was taken.',
+              actionableAdvice: 'Please check your details and try again, or choose another payment method.'
+            });
+            return;
+          }
+
+          if (paymentIntent?.status === 'succeeded') {
+            completeSuccessfulOrder(chosenPayment, paymentIntent.id);
+            return;
+          }
+
+          setIsSubmitting(false);
+          setPaymentState(paymentIntent?.status === 'processing' ? 'processing' : 'failed');
+          setPaymentError({
+            code: paymentIntent?.status || 'payment_not_confirmed',
+            title: paymentIntent?.status === 'processing' ? 'Payment Still Processing' : 'Payment Did Not Go Through',
+            message: paymentIntent?.status === 'processing'
+              ? 'Your payment is still being confirmed by your bank, so your order is not confirmed yet.'
+              : 'Your payment did not go through and no order was placed.',
+            actionableAdvice: 'Please try again or choose Credit/Debit Card.'
+          });
+        } catch (err) {
+          setIsSubmitting(false);
+          setPaymentState('network_error');
+          setPaymentError({
+            code: `${chosenPayment}_gateway_error`,
+            title: 'Connection Issue',
+            message: 'We could not reach our payment provider right now. No money was taken.',
+            actionableAdvice: 'Please check your internet connection and try again, or choose Credit/Debit Card.'
+          });
+        }
+      };
+
+      processStripeRedirectPayment();
       return;
     }
 

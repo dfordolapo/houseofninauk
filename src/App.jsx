@@ -43,30 +43,37 @@ function usePullToRefresh(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let startY = 0;
+    let lastDy = 0;
     let pulling = false;
-    const threshold = 72;
+    const threshold = 90;
     const getScrollTop = () => Math.max(window.scrollY || 0, document.documentElement?.scrollTop || 0, document.body?.scrollTop || 0);
+    const hasOpenOverlay = () => Boolean(
+      document.body.style.overflow === 'hidden' ||
+      document.querySelector('.checkout-modal-backdrop.open, .modal-backdrop.open, .modalOverlay, .cart-drawer-overlay.open, .mobile-drawer.open')
+    );
     const onStart = (e) => {
-      if (getScrollTop() > 0) { pulling = false; return; }
+      if (getScrollTop() > 2 || hasOpenOverlay()) { pulling = false; return; }
       const t = e.touches && e.touches[0];
-      if (!t) return;
+      if (!t || t.clientY > 95) { pulling = false; return; }
       startY = t.clientY;
+      lastDy = 0;
       pulling = true;
     };
     const onMove = (e) => {
       if (!pulling) return;
+      if (hasOpenOverlay() || getScrollTop() > 2) { pulling = false; return; }
       const t = e.touches && e.touches[0];
       if (!t) return;
-      const dy = t.clientY - startY;
-      if (dy > 10 && getScrollTop() <= 0 && e.cancelable) {
-        // allow native scroll feel but mark pull; don't prevent default to keep scroll natural
-      }
-      if (dy >= threshold && getScrollTop() <= 0) {
+      lastDy = t.clientY - startY;
+    };
+    const onEnd = () => {
+      if (pulling && lastDy >= threshold && getScrollTop() <= 2 && !hasOpenOverlay()) {
         pulling = false;
         window.location.reload();
       }
+      pulling = false;
+      lastDy = 0;
     };
-    const onEnd = () => { pulling = false; };
     window.addEventListener('touchstart', onStart, { passive: true });
     window.addEventListener('touchmove', onMove, { passive: true });
     window.addEventListener('touchend', onEnd, { passive: true });
@@ -97,11 +104,18 @@ export default function App() {
 
   const [isCollectionsPageOpen, setIsCollectionsPageOpen] = useState(checkIsCollectionsPath);
   const [collectionsActiveCategory, setCollectionsActiveCategory] = useState('All');
-  
+
   // Cart & Wishlist states - loaded from localStorage per browser
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return Boolean(params.get('payment_intent_client_secret') || ['stripe_return', 'klarna_return'].includes(params.get('payment')));
+    } catch {
+      return false;
+    }
+  });
   const [checkoutData, setCheckoutData] = useState({});
 
   // Direct Order Success modal support (via ?preview=success or window.openOrderSuccessModal())
@@ -135,7 +149,7 @@ export default function App() {
     const controller = new AbortController();
     detectVisitorLocation({ signal: controller.signal })
       .then(setVisitorLocation)
-      .catch(() => {});
+      .catch(() => { });
     const unsubscribe = subscribeToLocation(() => setVisitorLocation(getStoredLocation() || SUPPORTED_LOCATIONS[0]));
     return () => {
       controller.abort();
@@ -166,7 +180,7 @@ export default function App() {
             setDetailsProduct(match);
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     };
 
     const handleUrlChange = () => {
@@ -294,8 +308,8 @@ export default function App() {
       if (exists) {
         return prev.filter(item => item.id !== post.id);
       }
-      const priceNum = typeof post.price === 'number' 
-        ? post.price 
+      const priceNum = typeof post.price === 'number'
+        ? post.price
         : parseInt(String(post.price).replace(/[^\d]/g, ''), 10) || 10;
 
       const normalizedItem = {
@@ -368,7 +382,7 @@ export default function App() {
       setIsCollectionsPageOpen(false);
       try {
         window.history.pushState(null, '', window.location.pathname);
-      } catch (e) {}
+      } catch (e) { }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -379,9 +393,9 @@ export default function App() {
     setCartItems(prev => {
       const existing = prev.find(item => item.cartId === safeCartId);
       if (existing) {
-        return prev.map(item => 
-          item.cartId === safeCartId 
-            ? { ...item, quantity: (item.quantity || 1) + 1 } 
+        return prev.map(item =>
+          item.cartId === safeCartId
+            ? { ...item, quantity: (item.quantity || 1) + 1 }
             : item
         );
       }
@@ -413,9 +427,9 @@ export default function App() {
     }
     setCartItems(prev => prev.map((item, idx) => {
       const isTarget = (typeof itemIndex === 'number' && idx === itemIndex) ||
-                       (typeof identifier === 'number' && idx === identifier) ||
-                       (identifier && item.cartId === identifier) ||
-                       (identifier && item.id === identifier);
+        (typeof identifier === 'number' && idx === identifier) ||
+        (identifier && item.cartId === identifier) ||
+        (identifier && item.id === identifier);
       return isTarget ? { ...item, quantity: newQuantity } : item;
     }));
   };
@@ -426,8 +440,8 @@ export default function App() {
     setWishlist(prev => {
       const exists = prev.some(saved => (saved.id === targetId || saved.id === item.id || saved.id === item.cartId));
       if (exists) return prev;
-      const priceNum = typeof item.price === 'number' 
-        ? item.price 
+      const priceNum = typeof item.price === 'number'
+        ? item.price
         : parseInt(String(item.price).replace(/[^\d]/g, ''), 10) || 10;
       return [...prev, {
         ...item,
@@ -477,7 +491,7 @@ export default function App() {
     setIsCollectionsPageOpen(true);
     try {
       window.history.pushState({ page: 'collections' }, '', '#collections');
-    } catch (e) {}
+    } catch (e) { }
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -485,7 +499,7 @@ export default function App() {
     setIsCollectionsPageOpen(false);
     try {
       window.history.pushState(null, '', window.location.pathname);
-    } catch (e) {}
+    } catch (e) { }
     const elem = document.getElementById('featured-products');
     if (elem) {
       setTimeout(() => elem.scrollIntoView({ behavior: 'smooth' }), 50);
@@ -502,7 +516,7 @@ export default function App() {
     if (targetId === 'contact' && window.innerWidth <= 768) {
       targetId = 'contact-mobile';
     }
-    
+
     // If user clicks Collections link from top nav or mobile menu, navigate to full collections catalog page
     if (targetId === 'featured-products' || targetId === 'collections' || targetId === 'wigs-scarves') {
       handleOpenCollectionsPage('All');
@@ -524,7 +538,7 @@ export default function App() {
       setIsCollectionsPageOpen(false);
       try {
         window.history.pushState(null, '', window.location.pathname);
-      } catch (e) {}
+      } catch (e) { }
       requestAnimationFrame(() => setTimeout(() => scrollToTarget(0), 120));
       return;
     }
@@ -539,7 +553,7 @@ export default function App() {
 
   const leaveAdmin = () => {
     setIsAdminOpen(false);
-    try { window.history.pushState(null, '', '/'); } catch (e) {}
+    try { window.history.pushState(null, '', '/'); } catch (e) { }
   };
 
   // Standalone Admin Workspace: Never render or flash the live storefront when Admin is open or loading!
@@ -676,9 +690,9 @@ export default function App() {
               <div className="admin-loading-card">
                 {/* Actual House of Nina Crest Logo (Transparent Background Format) */}
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                  <img 
-                    src="/images/logo.png" 
-                    alt="House of Nina" 
+                  <img
+                    src="/images/logo.png"
+                    alt="House of Nina"
                     className="admin-loading-logo"
                   />
                 </div>
@@ -708,7 +722,7 @@ export default function App() {
   return (
     <div className={`wigverse-app ${showHero ? 'is-hero-active' : ''} ${isCollectionsPageOpen ? 'is-collections-active' : ''}`}>
       {/* SECTION 1: NAVIGATION */}
-      <Header 
+      <Header
         onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         onOpenCart={() => setIsCartOpen(true)}
         cartCount={cartItems.reduce((sum, item) => sum + (item.quantity || 1), 0)}
@@ -730,7 +744,7 @@ export default function App() {
               <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
             </div>
           }>
-            <CollectionsCatalogView 
+            <CollectionsCatalogView
               products={publicProducts}
               initialCategory={collectionsActiveCategory}
               onBackToHome={handleBackFromCollectionsPage}
@@ -755,8 +769,8 @@ export default function App() {
         ) : (
           <div className="store-content-wrap fade-in-from-top">
             {/* SECTION 4: FIND YOUR NEXT LOOK (INSTAGRAM-STYLE EDITORIAL FEED) */}
-            <StyleCategories 
-              onSelectCategory={handleSelectCategory} 
+            <StyleCategories
+              onSelectCategory={handleSelectCategory}
               onQuickView={handleInstagramQuickView}
               onToggleWishlist={handleToggleSave}
               wishlist={wishlist}
@@ -770,12 +784,12 @@ export default function App() {
             <CinematicVideoBanner />
 
             {/* SECTION 5: THE HOUSE COLLECTIONS SLIDESHOW SHOWCASE */}
-            <FeaturedProducts 
+            <FeaturedProducts
               onOpenCollection={handleOpenCollectionsPage}
             />
 
             {/* SECTION 6: THE SILK & LACE PAIRING STUDIO */}
-            <SilkPairingAtelier 
+            <SilkPairingAtelier
               onQuickView={(prod) => setQuickViewProduct(prod)}
               onAddToCart={handleAddToCart}
               onToggleWishlist={handleToggleSave}
@@ -789,8 +803,8 @@ export default function App() {
             <CareFeature onOpenCareGuide={() => setIsCareGuideOpen(true)} />
 
             {/* EDITORIAL OVERSIZED WORDMARK FOOTER (LAYER A, B, C) */}
-            <Footer 
-              onOpenCareGuide={() => setIsCareGuideOpen(true)} 
+            <Footer
+              onOpenCareGuide={() => setIsCareGuideOpen(true)}
               onOpenLegal={(tab) => setLegalModalTab(tab)}
               onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
               onOpenFaq={() => setIsFaqOpen(true)}
@@ -807,7 +821,7 @@ export default function App() {
       </main>
 
       {/* OVERLAY COMPONENTS */}
-      <MobileMenu 
+      <MobileMenu
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
         onOpenCart={() => { setIsMobileMenuOpen(false); setIsCartOpen(true); }}
@@ -819,7 +833,7 @@ export default function App() {
         navLinks={NAV_LINKS}
       />
 
-      <CartDrawer 
+      <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}
@@ -875,7 +889,7 @@ export default function App() {
 
         {/* PURE VIDEO QUICK VIEW MODAL (VIDEO ONLY) */}
         {Boolean(quickViewProduct) && (
-          <ProductQuickViewModal 
+          <ProductQuickViewModal
             product={quickViewProduct}
             isOpen={!!quickViewProduct}
             onClose={() => setQuickViewProduct(null)}
@@ -910,7 +924,7 @@ export default function App() {
         )}
 
         {isCareGuideOpen && (
-          <CareGuideModal 
+          <CareGuideModal
             isOpen={isCareGuideOpen}
             onClose={() => setIsCareGuideOpen(false)}
             onShopCollections={() => {
@@ -921,7 +935,7 @@ export default function App() {
         )}
 
         {isSearchOpen && (
-          <SearchModal 
+          <SearchModal
             isOpen={isSearchOpen}
             onClose={() => setIsSearchOpen(false)}
             onSelectProduct={(prod) => setDetailsProduct(prod)}
