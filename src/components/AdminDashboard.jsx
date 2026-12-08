@@ -1554,16 +1554,27 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       id: `combo-${Date.now()}`,
       title: comboForm.title.trim() || `${p1?.name || 'Unit'} + ${p2?.name || 'Silk'}`,
       primaryProductId: primaryId,
+      primaryProductName: p1?.name || '',
       secondaryProductId: secondaryId,
+      secondaryProductName: p2?.name || '',
       discountPercent: Math.max(1, Math.min(90, Number(comboForm.discountPercent) || 10)),
       tagline: comboForm.tagline.trim(),
       isActive: true
     };
-    const next = [created, ...comboDeals];
+    const next = [...comboDeals, created];
     setComboDeals(next);
     saveComboDeals(next);
     setComboForm({ title: '', primaryProductId: '', secondaryProductId: '', discountPercent: 10, tagline: '' });
     triggerToast(`✓ Combo deal "${created.title}" added to site`);
+  };
+
+  const handleSetDefaultComboDeal = (id) => {
+    const picked = comboDeals.find(c => c.id === id);
+    if (!picked) return;
+    const next = [picked, ...comboDeals.filter(c => c.id !== id)];
+    setComboDeals(next);
+    saveComboDeals(next);
+    triggerToast(`✓ "${picked.title}" set as default combo deal`);
   };
 
   const handleToggleComboDeal = (id) => {
@@ -3617,6 +3628,16 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {comboDeals[0]?.id !== deal.id && (
+                              <button
+                                type="button"
+                                className="btnSecondary"
+                                style={{ fontSize: '0.72rem', padding: '5px 10px' }}
+                                onClick={() => handleSetDefaultComboDeal(deal.id)}
+                              >
+                                Set Default
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="btnSecondary"

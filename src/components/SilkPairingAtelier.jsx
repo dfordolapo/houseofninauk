@@ -26,7 +26,7 @@ export default function SilkPairingAtelier({
   }, []);
 
   useEffect(() => {
-    if (comboDeals.length > 0 && !activeComboId) {
+    if (comboDeals.length > 0 && (!activeComboId || !comboDeals.some(c => c.id === activeComboId))) {
       setActiveComboId(comboDeals[0].id);
     } else if (comboDeals.length === 0 && activeComboId) {
       setActiveComboId(null);
@@ -36,8 +36,18 @@ export default function SilkPairingAtelier({
   const wigs = catalogProducts.filter(p => p.category === 'Wigs');
   const scarves = catalogProducts.filter(p => p.category === 'Scarves');
   const activeCombo = comboDeals.find(c => c.id === activeComboId) || null;
-  const comboPrimary = activeCombo ? catalogProducts.find(p => p.id === activeCombo.primaryProductId) : null;
-  const comboSecondary = activeCombo ? catalogProducts.find(p => p.id === activeCombo.secondaryProductId) : null;
+  const comboPrimary = activeCombo
+    ? catalogProducts.find(p =>
+        p.id === activeCombo.primaryProductId ||
+        (activeCombo.primaryProductName && p.name?.toLowerCase() === activeCombo.primaryProductName.toLowerCase())
+      )
+    : null;
+  const comboSecondary = activeCombo
+    ? catalogProducts.find(p =>
+        p.id === activeCombo.secondaryProductId ||
+        (activeCombo.secondaryProductName && p.name?.toLowerCase() === activeCombo.secondaryProductName.toLowerCase())
+      )
+    : null;
 
   const activeWig = comboPrimary || wigs[selectedWigIndex] || wigs[0] || FEATURED_PRODUCTS[0];
   const activeScarf = comboSecondary || scarves[selectedScarfIndex] || scarves[0] || FEATURED_PRODUCTS.find(p => p.category === 'Scarves') || FEATURED_PRODUCTS[0];
