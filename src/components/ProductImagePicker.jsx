@@ -189,8 +189,8 @@ export default function ProductImagePicker({
         </strong>
         <small>
           {autoStandCover
-            ? 'Black-stand studio shot becomes Cover (#1) Â· uploaded image(s) follow'
-            : 'JPG, PNG or WebP Â· choose several at once Â· first image is the cover'}
+            ? 'Black-stand studio shot becomes Cover (#1) · uploaded image(s) follow'
+            : 'JPG, PNG or WebP · choose several at once · first image is the cover'}
         </small>
       </div>
 

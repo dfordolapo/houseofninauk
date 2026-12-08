@@ -87,15 +87,15 @@ export default function CustomerReviews() {
                       <Star key={i} size={16} fill="var(--color-dusty-rose)" color="var(--color-dusty-rose)" />
                     ))}
                   </div>
-                  <p className="review-quote review-quote-desktop">�{review.quote}�</p>
-                  <p className="review-quote review-quote-mobile">�{mobileQuoteText}�</p>
+                  <p className="review-quote review-quote-desktop">“{review.quote}”</p>
+                  <p className="review-quote review-quote-mobile">“{mobileQuoteText}”</p>
                 </div>
 
                 <div className="review-meta-row">
                   <div className="review-meta-left">
                     <h3 className="reviewer-name">{review.author}</h3>
                     <span className="reviewer-city">
-                      {review.city} <span className="reviewer-sep">�</span> <span className="reviewer-hair">{review.hairPurchased}</span>
+                      {review.city} <span className="reviewer-sep">•</span> <span className="reviewer-hair">{review.hairPurchased}</span>
                     </span>
                   </div>
                   <span className="reviewer-tag">
