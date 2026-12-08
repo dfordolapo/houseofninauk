@@ -15,7 +15,8 @@ export default function ProductImagePicker({
   onBusyChange,
   category = 'Wigs',
   productName = '',
-  laceTypes = ''
+  laceTypes = '',
+  lengths = ''
 }) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -53,7 +54,8 @@ export default function ProductImagePicker({
           referenceImages,
           category,
           productName,
-          laceTypes
+          laceTypes,
+          lengths
         })
       });
 
@@ -125,10 +127,10 @@ export default function ProductImagePicker({
           nextImages = [standCoverUrl, ...nextImages];
           setMessage(
             failedCount > 0
-              ? `Black-stand studio Cover ready (${failedCount} image failed to upload).`
+              ? `Black-stand Cover ready (${failedCount} image failed). Compare with your real photo(s) or click ★ on a real photo.`
               : referenceDataUrls.length > 1
-                ? `Black-stand studio Cover generated using ${referenceDataUrls.length} angles for accuracy.`
-                : 'Black-stand studio Cover generated and placed first; uploaded image(s) follow.'
+                ? `Black-stand Cover generated from ${referenceDataUrls.length} angles. Compare fullness/closure with your real photos below.`
+                : 'Black-stand Cover generated. Compare with your real photo below, or click ★ on your real photo to use it as Cover.'
           );
         } catch (err) {
           setMessage(err?.message || 'Uploaded images added (black-stand conversion skipped).');

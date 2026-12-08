@@ -4744,6 +4744,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     category={productForm.categoryName}
                     productName={productForm.name}
                     laceTypes={productForm.laceTypes}
+                    lengths={productForm.lengths}
                     onBusyChange={setIsImagePickerBusy}
                     onChange={(images) => setProductForm(prev => ({ ...prev, images, image: images[0] || '' }))}
                   />
@@ -4895,6 +4896,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     category={editingProduct.categoryName || editingProduct.category || 'Wigs'}
                     productName={editingProduct.name}
                     laceTypes={editingProduct.options?.laceTypes || ''}
+                    lengths={editingProduct.options?.lengths || ''}
                     onBusyChange={setIsImagePickerBusy}
                     onChange={(images) => setEditingProduct(prev => ({ ...prev, images, image: images[0] || '' }))}
                   />

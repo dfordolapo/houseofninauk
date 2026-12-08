@@ -10,14 +10,21 @@
  * ============================================================================
  */
 
-const GEMINI_IMAGE_MODEL = 'gemini-2.5-flash-image';
+const GEMINI_IMAGE_MODELS = [
+  'gemini-3-pro-image',
+  'gemini-3.1-flash-image',
+  'gemini-2.5-flash-image'
+];
 
-function buildStudioPrompt(category = '', productName = '', { laceTypes = '', referenceCount = 1 } = {}) {
+function buildStudioPrompt(category = '', productName = '', { laceTypes = '', lengths = '', referenceCount = 1 } = {}) {
   const normalized = String(category).toLowerCase();
   const nameLower = String(productName).toLowerCase();
   const laceText = Array.isArray(laceTypes)
     ? laceTypes.filter(Boolean).join(', ')
     : String(laceTypes || '').trim();
+  const lengthText = Array.isArray(lengths)
+    ? lengths.filter(Boolean).join(', ')
+    : String(lengths || '').trim();
   const multiAngleNote = referenceCount > 1
     ? `MULTI-ANGLE REFERENCE: You are given ${referenceCount} photos of the EXACT same product (Photo 1 is the primary front/hero view to mount on the stand; Photos 2–${referenceCount} show side/back/detail angles). Use all angles together to preserve the true fullness, volume, density, length, curl/wave fall, and construction 1:1. `
     : '';
@@ -62,14 +69,17 @@ function buildStudioPrompt(category = '', productName = '', { laceTypes = '', re
   }
 
   const laceRule = laceText
-    ? `Lace/closure construction: ${laceText} — match this exact closure or frontal hairline, lace area, and parting width. `
+    ? `Lace/closure construction: ${laceText} — match this exact closure or frontal hairline, lace area, and parting width (do not turn a closure into a full frontal or widen the lace). `
+    : '';
+  const lengthRule = lengthText
+    ? `Target length(s): ${lengthText} — preserve the exact length shown in the photo(s). `
     : '';
 
   return (
     'Place the exact hair wig from the uploaded photo(s) — preserving its exact hair color, highlights, fullness, volume, ' +
     'texture, length, curl or wave pattern, parting, and lace/closure hairline — onto a sleek, minimalist matte-black ' +
     'metal wig stand with a round matte-black base, resting on a smooth warm stone/sand surface against a clean ' +
-    `warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). ${laceRule}${strictRule}`
+    `warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). ${laceRule}${lengthRule}${strictRule}`
   );
 }
 
@@ -131,7 +141,8 @@ export default async function handler(req, res) {
       referenceImages = [],
       category = 'Wigs',
       productName = '',
-      laceTypes = ''
+      laceTypes = '',
+      lengths = ''
     } = req.body || {};
     const sourceImage = await resolveInputImage({ imageDataUrl, imageUrl });
 
@@ -157,47 +168,74 @@ export default async function handler(req, res) {
     const allImages = [sourceImage, ...extraResolved].slice(0, 4);
     const prompt = buildStudioPrompt(category, productName, {
       laceTypes,
+      lengths,
       referenceCount: allImages.length
     });
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    const geminiResponse = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              ...allImages.map((img) => ({
-                inlineData: {
-                  mimeType: img.mimeType,
-                  data: img.data
-                }
-              })),
-              { text: prompt }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseModalities: ['IMAGE'],
-          imageConfig: {
-            aspectRatio: '3:4'
-          }
+    const requestBody = JSON.stringify({
+      contents: [
+        {
+          parts: [
+            ...allImages.map((img) => ({
+              inlineData: {
+                mimeType: img.mimeType,
+                data: img.data
+              }
+            })),
+            { text: prompt }
+          ]
         }
-      })
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        responseModalities: ['IMAGE'],
+        imageConfig: {
+          aspectRatio: '3:4'
+        }
+      }
     });
 
-    const payload = await geminiResponse.json();
-    if (!geminiResponse.ok) {
-      const apiMsg = payload?.error?.message || `Gemini API error (${geminiResponse.status})`;
+    let payload = null;
+    let lastStatus = 502;
+    let lastErrorMessage = '';
+
+    for (const modelName of GEMINI_IMAGE_MODELS) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const geminiResponse = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: requestBody
+      });
+
+      const candidatePayload = await geminiResponse.json().catch(() => ({}));
+      if (geminiResponse.ok) {
+        const parts = candidatePayload?.candidates?.[0]?.content?.parts || [];
+        if (parts.some(p => p.inlineData?.data)) {
+          payload = candidatePayload;
+          break;
+        }
+        lastErrorMessage = 'Studio image generator did not return an image.';
+        continue;
+      }
+
+      lastStatus = geminiResponse.status;
+      lastErrorMessage = candidatePayload?.error?.message || `Gemini API error (${geminiResponse.status})`;
       if (geminiResponse.status === 429) {
         return res.status(429).json({
           error: 'GEMINI_QUOTA_EXCEEDED',
-          message: 'Gemini image generation has 0 free-tier quota on this API key. Enable billing in Google AI Studio / Google Cloud for this key to generate black-stand images.'
+          message: 'Gemini image generation quota exceeded on this API key. Check your billing/rate limits in Google AI Studio.'
         });
       }
-      return res.status(502).json({ error: 'GEMINI_API_ERROR', message: apiMsg });
+      // Retry next model on 404/400/5xx model availability issues
+      if (geminiResponse.status !== 404 && geminiResponse.status !== 400 && geminiResponse.status < 500) {
+        return res.status(502).json({ error: 'GEMINI_API_ERROR', message: lastErrorMessage });
+      }
+    }
+
+    if (!payload) {
+      return res.status(lastStatus === 429 ? 429 : 502).json({
+        error: 'GEMINI_API_ERROR',
+        message: lastErrorMessage || 'Studio image generator did not return an image.'
+      });
     }
 
     const parts = payload?.candidates?.[0]?.content?.parts || [];
