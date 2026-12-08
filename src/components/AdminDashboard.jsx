@@ -1359,7 +1359,16 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       video: (editingProduct.video || '').trim(),
       details: Array.isArray(editingProduct.details)
         ? editingProduct.details
-        : parseList(editingProduct.details)
+        : parseList(editingProduct.details),
+      options: {
+        ...(editingProduct.options || {}),
+        lengths: Array.isArray(editingProduct.options?.lengths)
+          ? editingProduct.options.lengths
+          : parseList(editingProduct.options?.lengths || '', ','),
+        laceTypes: Array.isArray(editingProduct.options?.laceTypes)
+          ? editingProduct.options.laceTypes
+          : parseList(editingProduct.options?.laceTypes || '', ',')
+      }
     };
 
     setIsSavingProduct(true);
@@ -4709,21 +4718,23 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Lengths <span>(optional, comma separated)</span></label>
+                      <label>Lengths * <span>(comma separated)</span></label>
                       <input
                         type="text"
                         value={productForm.lengths}
                         onChange={(e) => setProductForm({ ...productForm, lengths: e.target.value })}
                         placeholder='Lengths (e.g. 12", 14", 16")'
+                        required
                       />
                     </div>
                     <div className="product-admin-field">
-                      <label>Lace / Material <span>(optional)</span></label>
+                      <label>Lace / Material * <span>(comma separated)</span></label>
                       <input
                         type="text"
                         value={productForm.laceTypes}
                         onChange={(e) => setProductForm({ ...productForm, laceTypes: e.target.value })}
-                        placeholder="Lace options (e.g. 13x4 HD Frontal)"
+                        placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
+                        required
                       />
                     </div>
                   </div>
@@ -4851,25 +4862,29 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Lengths <span>(optional, comma separated)</span></label>
+                      <label>Lengths * <span>(comma separated)</span></label>
                       <input
                         type="text"
-                        value={(editingProduct.options?.lengths || []).join(', ')}
+                        value={Array.isArray(editingProduct.options?.lengths) ? editingProduct.options.lengths.join(', ') : (editingProduct.options?.lengths || '')}
                         onChange={(e) => setEditingProduct({
                           ...editingProduct,
-                          options: { ...(editingProduct.options || {}), lengths: parseList(e.target.value, ',') }
+                          options: { ...(editingProduct.options || {}), lengths: e.target.value }
                         })}
+                        placeholder='Lengths (e.g. 12", 14", 16")'
+                        required
                       />
                     </div>
                     <div className="product-admin-field">
-                      <label>Lace / Material <span>(optional)</span></label>
+                      <label>Lace / Material * <span>(comma separated)</span></label>
                       <input
                         type="text"
-                        value={(editingProduct.options?.laceTypes || []).join(', ')}
+                        value={Array.isArray(editingProduct.options?.laceTypes) ? editingProduct.options.laceTypes.join(', ') : (editingProduct.options?.laceTypes || '')}
                         onChange={(e) => setEditingProduct({
                           ...editingProduct,
-                          options: { ...(editingProduct.options || {}), laceTypes: parseList(e.target.value, ',') }
+                          options: { ...(editingProduct.options || {}), laceTypes: e.target.value }
                         })}
+                        placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
+                        required
                       />
                     </div>
                   </div>
