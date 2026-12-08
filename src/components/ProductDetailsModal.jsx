@@ -3,6 +3,7 @@ import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing, Ch
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
 import { isProductAvailable, saveRestockAlert } from '../lib/catalog';
+import { getProductVariantGroups } from './ProductVariantsEditor';
 
 /**
  * ============================================================================
@@ -23,7 +24,8 @@ export default function ProductDetailsModal({
 }) {
   const [selectedLength, setSelectedLength] = useState('');
   const [selectedLace, setSelectedLace] = useState('');
-  const [selectedVariant, setSelectedVariant] = useState(null);
+  const [selectedVariants, setSelectedVariants] = useState({});
+  const [lastPricedGroup, setLastPricedGroup] = useState('');
   const [capSize, setCapSize] = useState(CAP_SIZES[1]);
   const [parting, setParting] = useState(PARTING_OPTIONS[0]);
   const [lagosHairline, setLagosHairline] = useState(false);
@@ -70,7 +72,13 @@ export default function ProductDetailsModal({
     if (product) {
       setSelectedLength(product.options?.lengths?.[0] || '');
       setSelectedLace(product.options?.laceTypes?.[0] || '');
-      setSelectedVariant(product.options?.variants?.[0] || null);
+      const initialGroups = getProductVariantGroups(product.options);
+      const initialMap = {};
+      initialGroups.forEach((group) => {
+        if (group.options?.[0]) initialMap[group.label] = group.options[0];
+      });
+      setSelectedVariants(initialMap);
+      setLastPricedGroup('');
       setCapSize(CAP_SIZES[1]);
       setParting(PARTING_OPTIONS[0]);
       setLagosHairline(false);
@@ -91,11 +99,15 @@ export default function ProductDetailsModal({
   const currentImage = galleryImages[activeImageIndex] || galleryImages[0] || product.image;
 
   const isWigProduct = String(product.category || '').toLowerCase().includes('wig');
-  const variantsList = Array.isArray(product.options?.variants) ? product.options.variants.filter(v => v?.name) : [];
-  const variantLabel = product.options?.variantLabel || 'Variant';
-  const activePrice = selectedVariant?.price && Number(selectedVariant.price) > 0
-    ? Number(selectedVariant.price)
-    : product.price;
+  const variantGroups = getProductVariantGroups(product.options);
+  const pricedFromLast = lastPricedGroup && selectedVariants[lastPricedGroup]?.price > 0
+    ? Number(selectedVariants[lastPricedGroup].price)
+    : null;
+  const pricedFromAny = variantGroups.reduce((acc, group) => {
+    const chosen = selectedVariants[group.label] || group.options[0];
+    return chosen?.price && Number(chosen.price) > 0 ? Number(chosen.price) : acc;
+  }, null);
+  const activePrice = pricedFromLast || pricedFromAny || product.price;
 
   const handleAdd = () => {
     const defaultDensity = product.options?.densities?.[0] || '180%';
@@ -109,7 +121,10 @@ export default function ProductDetailsModal({
     const customizationKey = customization
       ? [capSize, parting, lagosHairline ? 'lagos-yes' : 'lagos-no', trimLace ? 'trim-yes' : 'trim-no', customizationNote.trim().slice(0, 24).replace(/\s+/g, '_') || 'no-note'].join('-')
       : 'standard';
-    const variantName = selectedVariant?.name || '';
+    const variantName = variantGroups
+      .map((group) => (selectedVariants[group.label] || group.options[0])?.name)
+      .filter(Boolean)
+      .join(' • ');
 
     onAddToCart({
       ...product,
@@ -430,30 +445,40 @@ export default function ProductDetailsModal({
               </div>
             )}
 
-            {/* Custom Variants Selector */}
-            {variantsList.length > 0 && (
-              <div className="quickview-selector-group" style={{ marginBottom: '12px' }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '5px', color: '#685C50' }}>
-                  {variantLabel}: <span style={{ color: 'var(--color-deep-espresso)' }}>{selectedVariant?.name || variantsList[0]?.name}</span>
-                </label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {variantsList.map((variant) => {
-                    const isSelected = selectedVariant?.name === variant.name;
-                    return (
-                      <button
-                        key={variant.name}
-                        type="button"
-                        className={`option-chip ${isSelected ? 'selected' : ''}`}
-                        onClick={() => setSelectedVariant(variant)}
-                        aria-pressed={isSelected}
-                      >
-                        {variant.name}
-                      </button>
-                    );
-                  })}
+            {/* Custom Variant Groups Selector */}
+            {variantGroups.map((group) => {
+              const activeOption = selectedVariants[group.label] || group.options[0];
+              return (
+                <div key={group.label} className="quickview-selector-group" style={{ marginBottom: '12px' }}>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '5px', color: '#685C50' }}>
+                    {group.label}: <span style={{ color: 'var(--color-deep-espresso)' }}>{activeOption?.name}</span>
+                  </label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {group.options.map((variant) => {
+                      const isSelected = activeOption?.name === variant.name;
+                      return (
+                        <button
+                          key={variant.name}
+                          type="button"
+                          className={`option-chip ${isSelected ? 'selected' : ''}`}
+                          onClick={() => {
+                            setSelectedVariants((prev) => ({ ...prev, [group.label]: variant }));
+                            if (variant.price && Number(variant.price) > 0) {
+                              setLastPricedGroup(group.label);
+                            } else if (lastPricedGroup === group.label) {
+                              setLastPricedGroup('');
+                            }
+                          }}
+                          aria-pressed={isSelected}
+                        >
+                          {variant.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })}
 
             {isWigProduct && (
               <div className="customization-section" style={{ marginBottom: '12px', paddingTop: '10px', borderTop: '1px dashed var(--color-border-light)' }}>

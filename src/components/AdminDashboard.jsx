@@ -41,7 +41,7 @@ import {
 import { getItemCustomizationSummary, saveAdminDiscounts, refreshDiscountsFromDb } from '../lib/orderOptions';
 import ProductImagePicker from './ProductImagePicker';
 import ProductVideoPicker from './ProductVideoPicker';
-import ProductVariantsEditor, { normalizeProductVariants } from './ProductVariantsEditor';
+import ProductVariantsEditor, { normalizeVariantGroups, getProductVariantGroups } from './ProductVariantsEditor';
 import '../styles/admin.css';
 
 const INVENTORY_STORAGE_KEY = 'house_of_nina_admin_inventory_v3';
@@ -81,8 +81,7 @@ const emptyProductForm = (category = 'Wigs') => ({
   tag: '',
   lengths: '',
   laceTypes: '',
-  variantLabel: '',
-  variants: []
+  variantGroups: []
 });
 
 // Initial Shipping Rates (Synchronized with Official Shipping & Delivery Policy)
@@ -1318,6 +1317,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const images = productForm.images?.length ? productForm.images : (productForm.image ? [productForm.image] : []);
       const parsedStock = parseInt(productForm.stockCount, 10);
       const stockCount = Number.isNaN(parsedStock) ? 10 : Math.max(0, parsedStock);
+      const normalizedGroups = normalizeVariantGroups(productForm.variantGroups);
       const created = {
         id: `hn-${Date.now()}`,
         name: String(productForm.name || '').trim(),
@@ -1336,8 +1336,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
         options: {
           lengths: parseList(productForm.lengths, ','),
           laceTypes: parseList(productForm.laceTypes, ','),
-          variantLabel: String(productForm.variantLabel || '').trim(),
-          variants: normalizeProductVariants(productForm.variants)
+          variantGroups: normalizedGroups,
+          variantLabel: normalizedGroups[0]?.label || '',
+          variants: normalizedGroups[0]?.options || []
         },
         rating: 5.0,
         reviewsCount: 0
@@ -1398,6 +1399,10 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     const images = editingProduct.images?.length
       ? editingProduct.images
       : (editingProduct.image ? [editingProduct.image] : []);
+    const rawGroups = Array.isArray(editingProduct.options?.variantGroups)
+      ? editingProduct.options.variantGroups
+      : getProductVariantGroups(editingProduct.options);
+    const normalizedGroups = normalizeVariantGroups(rawGroups);
     const updated = {
       ...editingProduct,
       category: editingProduct.category || editingProduct.categoryName,
@@ -1415,8 +1420,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
         laceTypes: Array.isArray(editingProduct.options?.laceTypes)
           ? editingProduct.options.laceTypes
           : parseList(editingProduct.options?.laceTypes || '', ','),
-        variantLabel: String(editingProduct.options?.variantLabel || '').trim(),
-        variants: normalizeProductVariants(editingProduct.options?.variants || [])
+        variantGroups: normalizedGroups,
+        variantLabel: normalizedGroups[0]?.label || '',
+        variants: normalizedGroups[0]?.options || []
       }
     };
 
@@ -4796,10 +4802,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
 
                   <ProductVariantsEditor
-                    variantLabel={productForm.variantLabel}
-                    variants={productForm.variants}
-                    onChangeLabel={(variantLabel) => setProductForm(prev => ({ ...prev, variantLabel }))}
-                    onChangeVariants={(variants) => setProductForm(prev => ({ ...prev, variants }))}
+                    variantGroups={productForm.variantGroups || []}
+                    onChangeGroups={(variantGroups) => setProductForm(prev => ({ ...prev, variantGroups }))}
                   />
 
                   <ProductImagePicker
@@ -4970,15 +4974,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
 
                   <ProductVariantsEditor
-                    variantLabel={editingProduct.options?.variantLabel || ''}
-                    variants={editingProduct.options?.variants || []}
-                    onChangeLabel={(variantLabel) => setEditingProduct(prev => ({
+                    variantGroups={
+                      Array.isArray(editingProduct.options?.variantGroups)
+                        ? editingProduct.options.variantGroups
+                        : getProductVariantGroups(editingProduct.options)
+                    }
+                    onChangeGroups={(variantGroups) => setEditingProduct(prev => ({
                       ...prev,
-                      options: { ...(prev.options || {}), variantLabel }
-                    }))}
-                    onChangeVariants={(variants) => setEditingProduct(prev => ({
-                      ...prev,
-                      options: { ...(prev.options || {}), variants }
+                      options: { ...(prev.options || {}), variantGroups }
                     }))}
                   />
 

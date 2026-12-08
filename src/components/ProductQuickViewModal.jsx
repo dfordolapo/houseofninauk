@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Play, Pause, Volume2, VolumeX, ArrowRight, Eye, Heart, ShoppingBag, Check } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
 import { isWebpMedia } from '../lib/webpMedia';
+import { getProductVariantGroups } from './ProductVariantsEditor';
 
 /**
  * ============================================================================
@@ -31,19 +32,20 @@ export default function ProductQuickViewModal({
     if (onAddToCart && product) {
       const defaultLength = product.options?.lengths?.[0] || '';
       const defaultLace = product.options?.laceTypes?.[0] || '';
-      const defaultVariant = product.options?.variants?.[0] || null;
+      const groups = getProductVariantGroups(product.options);
+      const defaultOptions = groups.map((g) => g.options?.[0]).filter(Boolean);
+      const defaultVariantName = defaultOptions.map((o) => o.name).join(' • ');
+      const defaultVariantPrice = defaultOptions.reduce((acc, o) => (o?.price > 0 ? Number(o.price) : acc), null);
       const defaultDensity = product.options?.densities?.[0] || '';
-      const activePrice = defaultVariant?.price && Number(defaultVariant.price) > 0
-        ? Number(defaultVariant.price)
-        : product.price;
+      const activePrice = defaultVariantPrice || product.price;
       onAddToCart({
         ...product,
         price: activePrice,
         selectedLength: defaultLength,
         selectedLace: defaultLace,
-        selectedVariant: defaultVariant?.name || '',
+        selectedVariant: defaultVariantName,
         selectedDensity: defaultDensity,
-        cartId: `${product.id}-${defaultLength}-${defaultLace}-${defaultVariant?.name || 'base'}-${defaultDensity}`
+        cartId: `${product.id}-${defaultLength}-${defaultLace}-${defaultVariantName || 'base'}-${defaultDensity}`
       });
       setAdded(true);
       setTimeout(() => setAdded(false), 1400);

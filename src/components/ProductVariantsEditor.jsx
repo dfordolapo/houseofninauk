@@ -21,40 +21,100 @@ export function normalizeProductVariants(variants = []) {
     .filter(Boolean);
 }
 
+export function normalizeVariantGroups(groups = []) {
+  if (!Array.isArray(groups)) return [];
+  return groups
+    .map((group, index) => {
+      const options = normalizeProductVariants(group?.options || []);
+      if (options.length === 0) return null;
+      const label = String(group?.label || '').trim() || `Variant ${index + 1}`;
+      return { label, options };
+    })
+    .filter(Boolean);
+}
+
+export function getProductVariantGroups(options = {}) {
+  if (!options || typeof options !== 'object') return [];
+  if (Array.isArray(options.variantGroups) && options.variantGroups.length > 0) {
+    return normalizeVariantGroups(options.variantGroups);
+  }
+  const legacy = normalizeProductVariants(options.variants || []);
+  if (legacy.length > 0) {
+    return [{ label: String(options.variantLabel || '').trim() || 'Variant', options: legacy }];
+  }
+  return [];
+}
+
 export default function ProductVariantsEditor({
-  variantLabel = '',
-  variants = [],
-  onChangeLabel,
-  onChangeVariants
+  variantGroups = [],
+  onChangeGroups
 }) {
-  const rows = Array.isArray(variants) ? variants : [];
+  const groups = Array.isArray(variantGroups) ? variantGroups : [];
 
-  const handleAddRow = () => {
-    if (onChangeVariants) {
-      onChangeVariants([...rows, { name: '', price: '' }]);
-    }
+  const handleAddGroup = () => {
+    if (!onChangeGroups) return;
+    onChangeGroups([...groups, { label: '', options: [{ name: '', price: '' }] }]);
   };
 
-  const handleUpdateRow = (idx, field, value) => {
-    if (!onChangeVariants) return;
-    const next = rows.map((row, i) => (i === idx ? { ...row, [field]: value } : row));
-    onChangeVariants(next);
+  const handleRemoveGroup = (groupIdx) => {
+    if (!onChangeGroups) return;
+    onChangeGroups(groups.filter((_, i) => i !== groupIdx));
   };
 
-  const handleRemoveRow = (idx) => {
-    if (!onChangeVariants) return;
-    onChangeVariants(rows.filter((_, i) => i !== idx));
+  const handleUpdateGroupLabel = (groupIdx, label) => {
+    if (!onChangeGroups) return;
+    onChangeGroups(groups.map((g, i) => (i === groupIdx ? { ...g, label } : g)));
+  };
+
+  const handleAddOption = (groupIdx) => {
+    if (!onChangeGroups) return;
+    onChangeGroups(
+      groups.map((g, i) =>
+        i === groupIdx
+          ? { ...g, options: [...(g.options || []), { name: '', price: '' }] }
+          : g
+      )
+    );
+  };
+
+  const handleUpdateOption = (groupIdx, optIdx, field, value) => {
+    if (!onChangeGroups) return;
+    onChangeGroups(
+      groups.map((g, i) =>
+        i === groupIdx
+          ? {
+              ...g,
+              options: (g.options || []).map((opt, j) =>
+                j === optIdx ? { ...opt, [field]: value } : opt
+              )
+            }
+          : g
+      )
+    );
+  };
+
+  const handleRemoveOption = (groupIdx, optIdx) => {
+    if (!onChangeGroups) return;
+    onChangeGroups(
+      groups
+        .map((g, i) =>
+          i === groupIdx
+            ? { ...g, options: (g.options || []).filter((_, j) => j !== optIdx) }
+            : g
+        )
+        .filter((g) => (g.options || []).length > 0)
+    );
   };
 
   return (
     <div className="product-admin-field">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
         <label style={{ margin: 0 }}>
-          Variants <span>(optional — e.g. Colour, Style, or custom price)</span>
+          Variants <span>(optional — add Colour, Style, Size, etc.)</span>
         </label>
         <button
           type="button"
-          onClick={handleAddRow}
+          onClick={handleAddGroup}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -75,52 +135,107 @@ export default function ProductVariantsEditor({
         </button>
       </div>
 
-      {rows.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px', padding: '10px', borderRadius: '10px', border: '1px solid var(--color-border)', background: 'rgba(247, 243, 238, 0.45)' }}>
-          <div>
-            <input
-              type="text"
-              value={variantLabel || ''}
-              onChange={(e) => onChangeLabel && onChangeLabel(e.target.value)}
-              placeholder="Variant label (e.g. Colour, Style, Size — defaults to Variant)"
-              style={{ width: '100%' }}
-            />
-          </div>
+      {groups.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
+          {groups.map((group, groupIdx) => (
+            <div
+              key={groupIdx}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                padding: '10px',
+                borderRadius: '10px',
+                border: '1px solid var(--color-border)',
+                background: 'rgba(247, 243, 238, 0.45)'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <input
+                  type="text"
+                  value={group?.label || ''}
+                  onChange={(e) => handleUpdateGroupLabel(groupIdx, e.target.value)}
+                  placeholder="Variant type (e.g. Colour, Style, Size)"
+                  style={{ flex: 1, minWidth: 0 }}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleAddOption(groupIdx)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px',
+                    padding: '4px 8px',
+                    borderRadius: '7px',
+                    border: '1px solid var(--color-border)',
+                    background: '#fff',
+                    fontSize: '0.66rem',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Plus size={11} />
+                  Option
+                </button>
+                <button
+                  type="button"
+                  aria-label="Remove variant group"
+                  onClick={() => handleRemoveGroup(groupIdx)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '7px',
+                    border: '1px solid var(--color-border)',
+                    background: '#fff',
+                    flexShrink: 0,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
 
-          {rows.map((row, idx) => (
-            <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 125px auto', gap: '6px', alignItems: 'center' }}>
-              <input
-                type="text"
-                value={row?.name || ''}
-                onChange={(e) => handleUpdateRow(idx, 'name', e.target.value)}
-                placeholder="Option name (e.g. Honey Blonde)"
-              />
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={row?.price ?? ''}
-                onChange={(e) => handleUpdateRow(idx, 'price', e.target.value)}
-                placeholder="£ Price (opt.)"
-              />
-              <button
-                type="button"
-                aria-label="Remove variant"
-                onClick={() => handleRemoveRow(idx)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '28px',
-                  height: '28px',
-                  borderRadius: '7px',
-                  border: '1px solid var(--color-border)',
-                  background: '#fff',
-                  cursor: 'pointer'
-                }}
-              >
-                <X size={13} />
-              </button>
+              {(group?.options || []).map((opt, optIdx) => (
+                <div key={optIdx} style={{ display: 'grid', gridTemplateColumns: '1fr 112px auto', gap: '6px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    value={opt?.name || ''}
+                    onChange={(e) => handleUpdateOption(groupIdx, optIdx, 'name', e.target.value)}
+                    placeholder="Option (e.g. Honey Blonde)"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={opt?.price ?? ''}
+                    onChange={(e) => handleUpdateOption(groupIdx, optIdx, 'price', e.target.value)}
+                    placeholder="£ Price (opt.)"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove option"
+                    onClick={() => handleRemoveOption(groupIdx, optIdx)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '7px',
+                      border: '1px solid var(--color-border)',
+                      background: '#fff',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ))}
             </div>
           ))}
         </div>
