@@ -134,22 +134,26 @@ function getDeletedProductIds() {
   }
 }
 
-function setDeletedProductIds(ids) {
+function setDeletedProductIds(ids, syncToCloud = true) {
+  const list = [...ids];
   try {
-    localStorage.setItem(DELETED_PRODUCTS_STORAGE_KEY, JSON.stringify([...ids]));
+    localStorage.setItem(DELETED_PRODUCTS_STORAGE_KEY, JSON.stringify(list));
   } catch {}
+  if (syncToCloud) {
+    upsertStoreSettingInDb('deleted_product_ids', list).catch(() => {});
+  }
 }
 
 export function markProductDeleted(id) {
   const ids = getDeletedProductIds();
   ids.add(id);
-  setDeletedProductIds(ids);
+  setDeletedProductIds(ids, true);
 }
 
 export function restoreProduct(id) {
   const ids = getDeletedProductIds();
   ids.delete(id);
-  setDeletedProductIds(ids);
+  setDeletedProductIds(ids, true);
 }
 
 export function buildPublicProducts(adminProducts) {
@@ -210,17 +214,24 @@ export async function refreshCatalogFromDb() {
   if (inFlightRefresh) return inFlightRefresh;
   inFlightRefresh = (async () => {
     try {
-      const { data, error } = await fetchProductsFromDb();
-      if (error || !Array.isArray(data) || data.length === 0) return getPublicProducts();
+      const [{ data, error }, deletedRes] = await Promise.all([
+        fetchProductsFromDb(),
+        fetchStoreSettingFromDb('deleted_product_ids')
+      ]);
 
-      const merged = [...(getAdminInventory() || [])];
-      data.forEach(row => {
-        const index = merged.findIndex(p => p.id === row.id);
-        if (index >= 0) merged[index] = row;
-        else merged.push(row);
-      });
-      saveAdminInventory(merged);
-      return buildPublicProducts(merged);
+      if (!deletedRes?.error && Array.isArray(deletedRes?.data)) {
+        setDeletedProductIds(new Set(deletedRes.data), false);
+      }
+
+      if (error || !Array.isArray(data)) return getPublicProducts();
+
+      // Use Supabase products as authoritative source so deletions in Admin propagate to PWA/other devices
+      if (data.length > 0) {
+        saveAdminInventory(data);
+        return buildPublicProducts(data);
+      }
+
+      return getPublicProducts();
     } finally {
       inFlightRefresh = null;
     }

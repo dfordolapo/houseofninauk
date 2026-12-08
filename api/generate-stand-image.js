@@ -14,7 +14,25 @@ const GEMINI_IMAGE_MODEL = 'gemini-2.5-flash-image';
 
 function buildStudioPrompt(category = '', productName = '') {
   const normalized = String(category).toLowerCase();
+  const nameLower = String(productName).toLowerCase();
   const titleHint = productName ? ` (${productName})` : '';
+
+  if (
+    normalized.includes('bag') ||
+    normalized.includes('tote') ||
+    nameLower.includes('tote') ||
+    nameLower.includes('bag') ||
+    nameLower.includes('pouch')
+  ) {
+    return (
+      `Transform this product photo${titleHint} into a luxury editorial studio product photograph ` +
+      `matching a minimalist boutique catalog. Hang or display this exact tote bag — preserving its exact fabric, ` +
+      `color, stitching, logo or print, and handles — neatly on a sleek, minimalist matte-black metal bag display ` +
+      `stand with a flat matte-black base, resting on a smooth warm stone/sand surface against a clean warm ` +
+      `cream-beige studio backdrop (#EFE2CB to #E7D6BA). Soft, even studio lighting, crisp focus, vertical 3:4 ` +
+      `framing, no text, no watermarks, no hands or people.`
+    );
+  }
 
   if (normalized.includes('scarf') || normalized.includes('silk')) {
     return (

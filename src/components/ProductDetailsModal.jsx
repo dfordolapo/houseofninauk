@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
 import { isProductAvailable, saveRestockAlert } from '../lib/catalog';
@@ -34,6 +34,8 @@ export default function ProductDetailsModal({
   const [restockEmail, setRestockEmail] = useState('');
   const [restockStatus, setRestockStatus] = useState('idle');
   const [restockMessage, setRestockMessage] = useState('');
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const touchStartXRef = useRef(null);
   useScrollLock(isOpen);
 
   const handleCopyProductLink = () => {
@@ -74,10 +76,17 @@ export default function ProductDetailsModal({
       setCustomizationNote('');
       setIsAdded(false);
       setIsCopied(false);
+      setActiveImageIndex(0);
     }
   }, [product, isOpen]);
 
   if (!isOpen || !product) return null;
+
+  const galleryImages = (Array.isArray(product.images) && product.images.length > 0
+    ? product.images
+    : [product.image]
+  ).filter(Boolean);
+  const currentImage = galleryImages[activeImageIndex] || galleryImages[0] || product.image;
 
   const isWigProduct = String(product.category || '').toLowerCase().includes('wig');
 
@@ -169,16 +178,129 @@ export default function ProductDetailsModal({
               />
             </button>
 
-            {/* Crisp Still Product Image */}
-            <div className="quickview-img-container">
+            {/* Swipeable Multi-Image Product Gallery */}
+            <div
+              className="quickview-img-container"
+              onTouchStart={(e) => {
+                if (galleryImages.length <= 1) return;
+                touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (galleryImages.length <= 1 || touchStartXRef.current === null) return;
+                const endX = e.changedTouches?.[0]?.clientX ?? touchStartXRef.current;
+                const dx = endX - touchStartXRef.current;
+                touchStartXRef.current = null;
+                if (Math.abs(dx) >= 36) {
+                  setActiveImageIndex(prev =>
+                    dx < 0
+                      ? (prev + 1) % galleryImages.length
+                      : (prev - 1 + galleryImages.length) % galleryImages.length
+                  );
+                }
+              }}
+            >
               <img 
-                src={product.image} 
-                alt={product.name} 
+                src={currentImage} 
+                alt={`${product.name} (${activeImageIndex + 1} of ${galleryImages.length})`} 
                 className="quickview-img" 
                 fetchPriority="high"
                 loading="eager"
                 decoding="async"
               />
+              {galleryImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous product image"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImageIndex(prev => (prev - 1 + galleryImages.length) % galleryImages.length);
+                    }}
+                    style={{
+                      position: 'absolute',
+                      left: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '50%',
+                      border: '1px solid rgba(255,255,255,0.4)',
+                      background: 'rgba(28, 22, 20, 0.55)',
+                      color: '#FFFFFF',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      zIndex: 6
+                    }}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next product image"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImageIndex(prev => (prev + 1) % galleryImages.length);
+                    }}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '50%',
+                      border: '1px solid rgba(255,255,255,0.4)',
+                      background: 'rgba(28, 22, 20, 0.55)',
+                      color: '#FFFFFF',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      zIndex: 6
+                    }}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      bottom: '12px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      display: 'flex',
+                      gap: '6px',
+                      padding: '4px 8px',
+                      borderRadius: '999px',
+                      background: 'rgba(28, 22, 20, 0.45)',
+                      zIndex: 6
+                    }}
+                  >
+                    {galleryImages.map((_, idx) => (
+                      <button
+                        key={`dot-${idx}`}
+                        type="button"
+                        aria-label={`View image ${idx + 1}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveImageIndex(idx);
+                        }}
+                        style={{
+                          width: idx === activeImageIndex ? '16px' : '6px',
+                          height: '6px',
+                          borderRadius: '999px',
+                          border: 'none',
+                          padding: 0,
+                          background: idx === activeImageIndex ? '#C5A059' : 'rgba(255,255,255,0.6)',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
