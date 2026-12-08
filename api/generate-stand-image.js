@@ -12,13 +12,20 @@
 
 const GEMINI_IMAGE_MODEL = 'gemini-2.5-flash-image';
 
-function buildStudioPrompt(category = '', productName = '') {
+function buildStudioPrompt(category = '', productName = '', { laceTypes = '', referenceCount = 1 } = {}) {
   const normalized = String(category).toLowerCase();
   const nameLower = String(productName).toLowerCase();
+  const laceText = Array.isArray(laceTypes)
+    ? laceTypes.filter(Boolean).join(', ')
+    : String(laceTypes || '').trim();
+  const multiAngleNote = referenceCount > 1
+    ? `MULTI-ANGLE REFERENCE: You are given ${referenceCount} photos of the EXACT same product (Photo 1 is the primary front/hero view to mount on the stand; Photos 2–${referenceCount} show side/back/detail angles). Use all angles together to preserve the true fullness, volume, density, length, curl/wave fall, and construction 1:1. `
+    : '';
   const strictRule =
-    'CRITICAL PIXEL-FAITHFUL COMPOSITING RULE: Treat the product in the uploaded photo as a locked, uneditable foreground subject. ' +
-    'Do NOT redraw, restyle, lengthen, shorten, recolor, brighten, darken, smooth, add or remove curls/waves/layers/bangs, change the parting, or invent any logos, clasps, patterns, stitching, or details not present in the original photo. ' +
-    'Preserve the exact silhouette, hair strands, texture, colour/highlights, proportions, and surface details 1:1 from the input image. ' +
+    `${multiAngleNote}` +
+    'CRITICAL PIXEL-FAITHFUL COMPOSITING RULE: Treat the product in the uploaded photo(s) as a locked, uneditable foreground subject. ' +
+    'Do NOT redraw, restyle, lengthen, shorten, thin out, thicken, recolor, brighten, darken, smooth, add or remove curls/waves/layers/bangs, change the parting, alter the closure/frontal type, or invent any logos, clasps, patterns, stitching, or details not present in the original photo(s). ' +
+    'Preserve the exact silhouette, hair fullness/volume, hair strands, texture, colour/highlights, proportions, and surface details 1:1 from the input image(s). ' +
     'ONLY remove the original background/mannequin/person/hand and composite the exact untouched product onto the matte-black stand in the studio setting. ' +
     'Neutral soft studio lighting that preserves true product colour, crisp focus, vertical 3:4 framing, no text, no watermarks, no hands, no people or mannequins.';
 
@@ -54,11 +61,15 @@ function buildStudioPrompt(category = '', productName = '') {
     );
   }
 
+  const laceRule = laceText
+    ? `Lace/closure construction: ${laceText} — match this exact closure or frontal hairline, lace area, and parting width. `
+    : '';
+
   return (
-    'Place the exact hair wig from the uploaded photo — preserving its exact hair color, highlights, density, ' +
-    'texture, length, curl or wave pattern, parting, and lace hairline — onto a sleek, minimalist matte-black ' +
+    'Place the exact hair wig from the uploaded photo(s) — preserving its exact hair color, highlights, fullness, volume, ' +
+    'texture, length, curl or wave pattern, parting, and lace/closure hairline — onto a sleek, minimalist matte-black ' +
     'metal wig stand with a round matte-black base, resting on a smooth warm stone/sand surface against a clean ' +
-    `warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). ${strictRule}`
+    `warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). ${laceRule}${strictRule}`
   );
 }
 
@@ -114,14 +125,40 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { imageDataUrl, imageUrl, category = 'Wigs', productName = '' } = req.body || {};
+    const {
+      imageDataUrl,
+      imageUrl,
+      referenceImages = [],
+      category = 'Wigs',
+      productName = '',
+      laceTypes = ''
+    } = req.body || {};
     const sourceImage = await resolveInputImage({ imageDataUrl, imageUrl });
 
     if (!sourceImage) {
       return res.status(400).json({ error: 'A valid imageDataUrl or imageUrl is required.' });
     }
 
-    const prompt = buildStudioPrompt(category, productName);
+    const extraInputs = Array.isArray(referenceImages) ? referenceImages.slice(0, 3) : [];
+    const extraResolved = (
+      await Promise.all(
+        extraInputs.map((item) => {
+          if (!item) return null;
+          if (typeof item === 'string') {
+            return item.startsWith('data:')
+              ? resolveInputImage({ imageDataUrl: item })
+              : resolveInputImage({ imageUrl: item });
+          }
+          return resolveInputImage(item);
+        })
+      )
+    ).filter(Boolean);
+
+    const allImages = [sourceImage, ...extraResolved].slice(0, 4);
+    const prompt = buildStudioPrompt(category, productName, {
+      laceTypes,
+      referenceCount: allImages.length
+    });
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiResponse = await fetch(endpoint, {
@@ -131,12 +168,12 @@ export default async function handler(req, res) {
         contents: [
           {
             parts: [
-              {
+              ...allImages.map((img) => ({
                 inlineData: {
-                  mimeType: sourceImage.mimeType,
-                  data: sourceImage.data
+                  mimeType: img.mimeType,
+                  data: img.data
                 }
-              },
+              })),
               { text: prompt }
             ]
           }

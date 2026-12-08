@@ -14,7 +14,8 @@ export default function ProductImagePicker({
   onChange,
   onBusyChange,
   category = 'Wigs',
-  productName = ''
+  productName = '',
+  laceTypes = ''
 }) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -40,7 +41,7 @@ export default function ProductImagePicker({
     return fileToOptimizedDataUrl(file);
   };
 
-  const generateStandCoverFromSource = async ({ imageDataUrl, imageUrl }) => {
+  const generateStandCoverFromSource = async ({ imageDataUrl, imageUrl, referenceImages = [] }) => {
     setIsGeneratingStand(true);
     try {
       const response = await fetch('/api/generate-stand-image', {
@@ -49,8 +50,10 @@ export default function ProductImagePicker({
         body: JSON.stringify({
           imageDataUrl,
           imageUrl,
+          referenceImages,
           category,
-          productName
+          productName,
+          laceTypes
         })
       });
 
@@ -76,7 +79,7 @@ export default function ProductImagePicker({
     setMessage('');
     try {
       const uploaded = [];
-      let firstOptimizedDataUrl = null;
+      const referenceDataUrls = [];
 
       let failedCount = 0;
       let lastUploadError = '';
@@ -84,8 +87,10 @@ export default function ProductImagePicker({
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         try {
-          if (i === 0 && autoStandCover) {
-            firstOptimizedDataUrl = await fileToOptimizedDataUrl(file);
+          let optimizedDataUrl = null;
+          if (autoStandCover && referenceDataUrls.length < 4) {
+            optimizedDataUrl = await fileToOptimizedDataUrl(file);
+            referenceDataUrls.push(optimizedDataUrl);
           }
           if (isSupabaseConfigured) {
             const result = await uploadProductImages([file]);
@@ -97,7 +102,7 @@ export default function ProductImagePicker({
             lastUploadError = result.error?.message || 'Cloud image upload failed.';
             continue;
           }
-          uploaded.push(i === 0 && firstOptimizedDataUrl ? firstOptimizedDataUrl : await fileToOptimizedDataUrl(file));
+          uploaded.push(optimizedDataUrl || await fileToOptimizedDataUrl(file));
         } catch (err) {
           failedCount += 1;
           lastUploadError = err?.message || 'Image upload failed.';
@@ -111,14 +116,19 @@ export default function ProductImagePicker({
 
       let nextImages = [...currentImages, ...uploaded];
 
-      if (autoStandCover && firstOptimizedDataUrl) {
+      if (autoStandCover && referenceDataUrls.length > 0) {
         try {
-          const standCoverUrl = await generateStandCoverFromSource({ imageDataUrl: firstOptimizedDataUrl });
+          const standCoverUrl = await generateStandCoverFromSource({
+            imageDataUrl: referenceDataUrls[0],
+            referenceImages: referenceDataUrls.slice(1)
+          });
           nextImages = [standCoverUrl, ...nextImages];
           setMessage(
             failedCount > 0
               ? `Black-stand studio Cover ready (${failedCount} image failed to upload).`
-              : 'Black-stand studio Cover generated and placed first; uploaded image(s) follow.'
+              : referenceDataUrls.length > 1
+                ? `Black-stand studio Cover generated using ${referenceDataUrls.length} angles for accuracy.`
+                : 'Black-stand studio Cover generated and placed first; uploaded image(s) follow.'
           );
         } catch (err) {
           setMessage(err?.message || 'Uploaded images added (black-stand conversion skipped).');
@@ -139,11 +149,17 @@ export default function ProductImagePicker({
     setMessage('');
     try {
       const isDataUrl = src.startsWith('data:');
-      const standCoverUrl = await generateStandCoverFromSource(
-        isDataUrl ? { imageDataUrl: src } : { imageUrl: src }
-      );
+      const otherAngles = currentImages.filter(img => img && img !== src).slice(0, 3);
+      const standCoverUrl = await generateStandCoverFromSource({
+        ...(isDataUrl ? { imageDataUrl: src } : { imageUrl: src }),
+        referenceImages: otherAngles
+      });
       updateImages([standCoverUrl, ...currentImages]);
-      setMessage('Black-stand studio Cover generated and placed first.');
+      setMessage(
+        otherAngles.length > 0
+          ? `Black-stand studio Cover generated using ${otherAngles.length + 1} angles.`
+          : 'Black-stand studio Cover generated and placed first.'
+      );
     } catch (err) {
       setMessage(err?.message || 'Could not convert this image to a black-stand cover.');
     }
