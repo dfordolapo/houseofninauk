@@ -185,7 +185,7 @@ export default function LookReviewsModal({
               </div>
               <div>
                 <h3 className="look-author-title">houseofnina</h3>
-                <span className="look-author-sub">{locationName} • {title}</span>
+                <span className="look-author-sub">{title}</span>
               </div>
             </div>
             <button 

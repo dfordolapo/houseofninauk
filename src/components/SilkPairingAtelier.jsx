@@ -36,24 +36,31 @@ export default function SilkPairingAtelier({
 
   const wigs = catalogProducts.filter(p => p.category === 'Wigs');
   const scarves = catalogProducts.filter(p => p.category === 'Scarves');
+
+  const resolveProduct = (id, name) =>
+    catalogProducts.find(p => p.id === id || (name && p.name?.toLowerCase() === name.toLowerCase()));
+
+  const leftOptions = [...wigs];
+  const rightOptions = [...scarves];
+  comboDeals.forEach(deal => {
+    const p1 = resolveProduct(deal.primaryProductId, deal.primaryProductName);
+    const p2 = resolveProduct(deal.secondaryProductId, deal.secondaryProductName);
+    if (p1 && !leftOptions.some(item => item.id === p1.id)) leftOptions.push(p1);
+    if (p2 && !rightOptions.some(item => item.id === p2.id)) rightOptions.push(p2);
+  });
+
   const activeCombo = activeComboId && activeComboId !== 'custom'
     ? (comboDeals.find(c => c.id === activeComboId) || null)
     : null;
   const comboPrimary = activeCombo
-    ? catalogProducts.find(p =>
-        p.id === activeCombo.primaryProductId ||
-        (activeCombo.primaryProductName && p.name?.toLowerCase() === activeCombo.primaryProductName.toLowerCase())
-      )
+    ? resolveProduct(activeCombo.primaryProductId, activeCombo.primaryProductName)
     : null;
   const comboSecondary = activeCombo
-    ? catalogProducts.find(p =>
-        p.id === activeCombo.secondaryProductId ||
-        (activeCombo.secondaryProductName && p.name?.toLowerCase() === activeCombo.secondaryProductName.toLowerCase())
-      )
+    ? resolveProduct(activeCombo.secondaryProductId, activeCombo.secondaryProductName)
     : null;
 
-  const activeWig = comboPrimary || wigs[selectedWigIndex] || wigs[0] || FEATURED_PRODUCTS[0];
-  const activeScarf = comboSecondary || scarves[selectedScarfIndex] || scarves[0] || FEATURED_PRODUCTS.find(p => p.category === 'Scarves') || FEATURED_PRODUCTS[0];
+  const activeWig = comboPrimary || leftOptions[selectedWigIndex] || leftOptions[0] || FEATURED_PRODUCTS[0];
+  const activeScarf = comboSecondary || rightOptions[selectedScarfIndex] || rightOptions[0] || FEATURED_PRODUCTS.find(p => p.category === 'Scarves') || FEATURED_PRODUCTS[0];
 
   const isWigWishlisted = wishlist.some(item => item.id === activeWig.id);
   const isScarfWishlisted = wishlist.some(item => item.id === activeScarf.id);
@@ -169,18 +176,18 @@ export default function SilkPairingAtelier({
             <h3 className="pairing-title">{activeWig.name}</h3>
             <p className="pairing-desc">{activeWig.description}</p>
 
-            {/* Wig Selector Thumbnails */}
+            {/* Wig / Primary Selector Thumbnails */}
             <div className="pairing-thumb-row">
-              {wigs.map((wig, idx) => (
+              {leftOptions.map((wig, idx) => (
                 <button
                   key={wig.id}
                   type="button"
-                  className={`pairing-thumb-btn ${idx === selectedWigIndex ? 'active' : ''}`}
+                  className={`pairing-thumb-btn ${activeWig.id === wig.id ? 'active' : ''}`}
                   onClick={() => { setActiveComboId('custom'); setSelectedWigIndex(idx); }}
                   aria-label={`Select ${wig.name}`}
                 >
                   <img src={wig.image} alt="" />
-                  <span>{wig.name.split(' ')[1] || 'Unit'}</span>
+                  <span>{wig.name.split(' ')[1] || wig.name}</span>
                 </button>
               ))}
             </div>
@@ -243,18 +250,18 @@ export default function SilkPairingAtelier({
             <h3 className="pairing-title">{activeScarf.name}</h3>
             <p className="pairing-desc">{activeScarf.description}</p>
 
-            {/* Scarf Selector Thumbnails */}
+            {/* Scarf / Paired Selector Thumbnails */}
             <div className="pairing-thumb-row">
-              {scarves.map((scarf, idx) => (
+              {rightOptions.map((scarf, idx) => (
                 <button
                   key={scarf.id}
                   type="button"
-                  className={`pairing-thumb-btn ${idx === selectedScarfIndex ? 'active' : ''}`}
+                  className={`pairing-thumb-btn ${activeScarf.id === scarf.id ? 'active' : ''}`}
                   onClick={() => { setActiveComboId('custom'); setSelectedScarfIndex(idx); }}
                   aria-label={`Select ${scarf.name}`}
                 >
                   <img src={scarf.image} alt="" />
-                  <span>{scarf.name.includes('Edge') ? 'Edge Scarf' : 'Monogram'}</span>
+                  <span>{scarf.name.includes('Edge') ? 'Edge Scarf' : scarf.name.includes('Monogram') ? 'Monogram' : (scarf.name.split(' ')[1] || scarf.name)}</span>
                 </button>
               ))}
             </div>
