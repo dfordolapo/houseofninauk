@@ -252,7 +252,9 @@ export default function ProductDetailsModal({
               {product.description}
             </p>
 
-            {/* Length Selector */}
+            {isProductAvailable(product) && (
+              <>
+                {/* Length Selector */}
             {product.options?.lengths?.length > 0 && (
               <div className="quickview-selector-group" style={{ marginBottom: '12px' }}>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '5px', color: '#685C50' }}>
@@ -404,6 +406,8 @@ export default function ProductDetailsModal({
                   />
                 </div>
               </div>
+            )}
+              </>
             )}
 
             {/* Add to Bag OR Restock Alert Signup when Out of Stock */}
