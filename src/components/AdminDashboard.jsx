@@ -1294,9 +1294,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   // PRODUCTS CRUD
   // ══════════════════════════════════════════════════════════
   const handleCreateProduct = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     setProductModalError('');
-    if (isSavingProduct || isImagePickerBusy || isVideoPickerBusy) return;
+    if (isSavingProduct) return;
+    if (isImagePickerBusy || isVideoPickerBusy) {
+      setProductModalError('Please wait — your image/video upload or black-stand cover is still finishing.');
+      return;
+    }
 
     const categoryName = productForm.categoryName || categories[0] || 'Wigs';
     const isWigCategory = String(categoryName).toLowerCase().includes('wig');
@@ -1367,9 +1371,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   };
 
   const handleUpdateProduct = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     setProductModalError('');
-    if (!editingProduct || isSavingProduct || isImagePickerBusy || isVideoPickerBusy) return;
+    if (!editingProduct || isSavingProduct) return;
+    if (isImagePickerBusy || isVideoPickerBusy) {
+      setProductModalError('Please wait — your image/video upload or black-stand cover is still finishing.');
+      return;
+    }
     const categoryName = editingProduct.categoryName || editingProduct.category || 'Wigs';
     const isWigCategory = String(categoryName).toLowerCase().includes('wig');
     const lengthsVal = Array.isArray(editingProduct.options?.lengths)
@@ -4812,7 +4820,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               </div>
 
               {productModalError && (
-                <div style={{ margin: '0 0 8px', padding: '8px 12px', borderRadius: '8px', background: '#FDF2F2', border: '1px solid #F5C2C2', color: '#B42318', fontSize: '0.72rem', fontWeight: 600 }}>
+                <div style={{ flexShrink: 0, margin: '8px 16px 0', padding: '10px 12px', borderRadius: '8px', background: '#FDF2F2', border: '1px solid #F5C2C2', color: '#B42318', fontSize: '0.75rem', fontWeight: 600 }}>
                   {productModalError}
                 </div>
               )}
@@ -4822,7 +4830,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="button"
                   onClick={handleCreateProduct}
                   className="modalBtnSubmit"
-                  disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
+                  disabled={isSavingProduct}
                 >
                   {isImagePickerBusy || isVideoPickerBusy ? (
                     <>
@@ -4992,7 +5000,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               </div>
 
               {productModalError && (
-                <div style={{ margin: '0 0 8px', padding: '8px 12px', borderRadius: '8px', background: '#FDF2F2', border: '1px solid #F5C2C2', color: '#B42318', fontSize: '0.72rem', fontWeight: 600 }}>
+                <div style={{ flexShrink: 0, margin: '8px 16px 0', padding: '10px 12px', borderRadius: '8px', background: '#FDF2F2', border: '1px solid #F5C2C2', color: '#B42318', fontSize: '0.75rem', fontWeight: 600 }}>
                   {productModalError}
                 </div>
               )}
@@ -5002,7 +5010,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   type="button"
                   onClick={handleUpdateProduct}
                   className="modalBtnSubmit"
-                  disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
+                  disabled={isSavingProduct}
                 >
                   {isImagePickerBusy || isVideoPickerBusy ? (
                     <>

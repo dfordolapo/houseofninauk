@@ -572,9 +572,9 @@ label.adminSettingsHeading,
 }
 
 .btnPrimary:active:not(:disabled) {
-  transform: scale(0.97) translateY(0);
-  filter: brightness(0.9);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22);
+  transform: scale(0.95) translateY(0);
+  background-color: #4A3832;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.32);
 }
 
 .btnPrimary,
@@ -1405,11 +1405,16 @@ label.adminSettingsHeading,
   opacity: 0.92;
 }
 
-.modalBtnSubmit:active:not(:disabled),
+.modalBtnSubmit:active:not(:disabled) {
+  transform: scale(0.95);
+  background-color: #4A3832;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.32);
+}
+
 .modalBtnCancel:active:not(:disabled),
 .btnSecondary:active:not(:disabled) {
-  transform: scale(0.97);
-  filter: brightness(0.93);
+  transform: scale(0.95);
+  background-color: #EFEAE4;
 }
 
 .modalBtnSubmit:disabled {
