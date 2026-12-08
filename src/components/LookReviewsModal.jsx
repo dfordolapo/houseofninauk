@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Star, Heart, Send, Check, CheckCircle2, ShoppingBag } from 'lucide-react';
 import { fetchReviewsFromDb, submitReviewInDb } from '../lib/supabase';
 import { getStoredLocation, subscribeToLocation, SUPPORTED_LOCATIONS } from '../lib/location';
@@ -178,14 +178,14 @@ export default function LookReviewsModal({
             <div className="look-reviews-author-meta">
               <div className="look-author-avatar-wrap">
                 <img 
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80&fm=webp" 
+                  src="/images/ig_bg.jpeg" 
                   alt="House of Nina" 
                   className="look-author-avatar" 
                 />
               </div>
               <div>
                 <h3 className="look-author-title">houseofnina</h3>
-                <span className="look-author-sub">{locationName} â€¢ {title}</span>
+                <span className="look-author-sub">{locationName} • {title}</span>
               </div>
             </div>
             <button 

@@ -242,3 +242,66 @@ export function useCatalog() {
 
   return products;
 }
+
+const IG_FEED_STORAGE_KEY = 'house_of_nina_admin_ig_feed_v3';
+const IG_FEED_EVENT = 'house_of_nina_ig_feed_updated';
+const COMBO_DEALS_STORAGE_KEY = 'house_of_nina_admin_combos_v3';
+const COMBO_DEALS_EVENT = 'house_of_nina_combos_updated';
+
+export function getIgFeedIds() {
+  try {
+    const raw = localStorage.getItem(IG_FEED_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveIgFeedIds(ids) {
+  try {
+    localStorage.setItem(IG_FEED_STORAGE_KEY, JSON.stringify(ids));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(IG_FEED_EVENT));
+  } catch {}
+}
+
+export function subscribeToIgFeed(listener) {
+  window.addEventListener(IG_FEED_EVENT, listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    window.removeEventListener(IG_FEED_EVENT, listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+export function getComboDeals() {
+  try {
+    const raw = localStorage.getItem(COMBO_DEALS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveComboDeals(combos) {
+  try {
+    localStorage.setItem(COMBO_DEALS_STORAGE_KEY, JSON.stringify(combos));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(COMBO_DEALS_EVENT));
+  } catch {}
+}
+
+export function subscribeToComboDeals(listener) {
+  window.addEventListener(COMBO_DEALS_EVENT, listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    window.removeEventListener(COMBO_DEALS_EVENT, listener);
+    window.removeEventListener('storage', listener);
+  };
+}

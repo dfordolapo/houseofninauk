@@ -1,15 +1,47 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Heart, MessageCircle, Send, MoreHorizontal, ShoppingBag, Tag, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { INSTA_POSTS } from '../data/wigData';
-import { useCatalog } from '../lib/catalog';
+import { useCatalog, getIgFeedIds, subscribeToIgFeed } from '../lib/catalog';
 import GoldStroke from './GoldStroke';
 
 export default function StyleCategories({ onSelectCategory, onQuickView, onToggleWishlist, onOpenReviews, wishlist = [] }) {
   const [activeTagPostId, setActiveTagPostId] = useState(null);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [copiedPostId, setCopiedPostId] = useState(null);
+  const [igFeedIds, setIgFeedIds] = useState(getIgFeedIds);
   const sliderRef = useRef(null);
   const catalogProducts = useCatalog();
+
+  useEffect(() => {
+    return subscribeToIgFeed(() => setIgFeedIds(getIgFeedIds()));
+  }, []);
+
+  const displayPosts = useMemo(() => {
+    if (!Array.isArray(igFeedIds)) return INSTA_POSTS;
+    if (igFeedIds.length === 0) return [];
+    const selected = igFeedIds
+      .map(id => catalogProducts.find(p => p.id === id))
+      .filter(Boolean);
+    if (selected.length === 0) return INSTA_POSTS;
+    return selected.map(prod => {
+      const preset = INSTA_POSTS.find(
+        post => post.productName?.toLowerCase() === prod.name?.toLowerCase()
+      );
+      return {
+        id: preset?.id || `ig-${prod.id}`,
+        productId: prod.id,
+        productName: prod.name,
+        category: prod.category || 'Wigs',
+        price: `£${prod.price}`,
+        image: prod.image,
+        likes: preset?.likes || '1,240',
+        comments: preset?.comments || String(prod.reviewsCount || 12),
+        caption: preset?.caption || prod.description || `${prod.name} — handcrafted luxury by House of Nina.`,
+        timeAgo: preset?.timeAgo || 'FEATURED LOOK',
+        reviewsList: prod.reviewsList?.length ? prod.reviewsList : (preset?.reviewsList || [])
+      };
+    });
+  }, [igFeedIds, catalogProducts]);
 
   const handleShareProductLink = (post) => {
     // Match the corresponding product in the store
@@ -44,7 +76,7 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
     if (!sliderRef.current) return;
     const { scrollLeft, clientWidth } = sliderRef.current;
     const newIndex = Math.round(scrollLeft / (clientWidth * 0.75));
-    setActiveSlideIndex(Math.min(Math.max(newIndex, 0), INSTA_POSTS.length - 1));
+    setActiveSlideIndex(Math.min(Math.max(newIndex, 0), Math.max(0, displayPosts.length - 1)));
   };
 
   const scrollToSlide = (index) => {
@@ -101,7 +133,7 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
           ref={sliderRef}
           onScroll={handleScroll}
         >
-          {INSTA_POSTS.map((post) => {
+          {displayPosts.map((post) => {
             const isLiked = wishlist.some(item => item.id === post.id);
             const isTagOpen = activeTagPostId === post.id;
 
@@ -111,7 +143,7 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
                 <div className="insta-post-header">
                   <div className="insta-author-info">
                     <div className="author-avatar-wrap">
-                      <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80&fm=webp" alt="House of Nina" className="author-avatar-img" />
+                      <img src="/images/ig_bg.jpeg" alt="House of Nina" className="author-avatar-img" />
                     </div>
                     <div>
                       <h3 className="author-name">houseofnina</h3>
@@ -279,7 +311,7 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
 
         {/* Slideshow Pagination Indicator Dots */}
         <div className="insta-slider-dots">
-          {INSTA_POSTS.map((_, dotIdx) => (
+          {displayPosts.map((_, dotIdx) => (
             <button
               key={dotIdx}
               type="button"

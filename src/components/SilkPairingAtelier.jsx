@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Eye, Plus, Check, Heart } from 'lucide-react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
-import { useCatalog, hasQuickViewVideo } from '../lib/catalog';
+import { useCatalog, hasQuickViewVideo, getComboDeals, subscribeToComboDeals } from '../lib/catalog';
 import GoldStroke from './GoldStroke';
 
 export default function SilkPairingAtelier({ 
@@ -12,26 +12,48 @@ export default function SilkPairingAtelier({
 }) {
   const [selectedWigIndex, setSelectedWigIndex] = useState(0);
   const [selectedScarfIndex, setSelectedScarfIndex] = useState(0);
+  const [activeComboId, setActiveComboId] = useState(null);
+  const [comboDeals, setComboDeals] = useState(() => getComboDeals().filter(c => c.isActive !== false));
   const [isAdded, setIsAdded] = useState(false);
   const catalogProducts = useCatalog();
 
+  useEffect(() => {
+    const sync = () => setComboDeals(getComboDeals().filter(c => c.isActive !== false));
+    return subscribeToComboDeals(sync);
+  }, []);
+
+  useEffect(() => {
+    if (comboDeals.length > 0 && !activeComboId) {
+      setActiveComboId(comboDeals[0].id);
+    } else if (comboDeals.length === 0 && activeComboId) {
+      setActiveComboId(null);
+    }
+  }, [comboDeals, activeComboId]);
+
   const wigs = catalogProducts.filter(p => p.category === 'Wigs');
   const scarves = catalogProducts.filter(p => p.category === 'Scarves');
-  const activeWig = wigs[selectedWigIndex] || wigs[0] || FEATURED_PRODUCTS[0];
-  const activeScarf = scarves[selectedScarfIndex] || scarves[0] || FEATURED_PRODUCTS.find(p => p.category === 'Scarves') || FEATURED_PRODUCTS[0];
+  const activeCombo = comboDeals.find(c => c.id === activeComboId) || null;
+  const comboPrimary = activeCombo ? catalogProducts.find(p => p.id === activeCombo.primaryProductId) : null;
+  const comboSecondary = activeCombo ? catalogProducts.find(p => p.id === activeCombo.secondaryProductId) : null;
+
+  const activeWig = comboPrimary || wigs[selectedWigIndex] || wigs[0] || FEATURED_PRODUCTS[0];
+  const activeScarf = comboSecondary || scarves[selectedScarfIndex] || scarves[0] || FEATURED_PRODUCTS.find(p => p.category === 'Scarves') || FEATURED_PRODUCTS[0];
 
   const isWigWishlisted = wishlist.some(item => item.id === activeWig.id);
   const isScarfWishlisted = wishlist.some(item => item.id === activeScarf.id);
 
+  const discountPct = activeCombo ? Math.max(0, Math.min(90, Number(activeCombo.discountPercent) || 10)) : 10;
   const bundleTotal = activeWig.price + activeScarf.price;
-  const bundleDiscounted = Math.round(bundleTotal * 0.9); // 10% Pairing Bundle Perk
+  const bundleDiscounted = Math.round(bundleTotal * (1 - discountPct / 100));
 
   const handleBundleAdd = () => {
     if (onAddToCart) {
       onAddToCart({
         ...activeWig,
-        id: `${activeWig.id}-paired`,
-        name: `${activeWig.name} + ${activeScarf.name} (Signature Pair)`,
+        id: `${activeWig.id}-${activeScarf.id}-paired`,
+        name: activeCombo?.title
+          ? `${activeCombo.title}: ${activeWig.name} + ${activeScarf.name}`
+          : `${activeWig.name} + ${activeScarf.name} (Signature Pair)`,
         price: bundleDiscounted
       });
       setIsAdded(true);
@@ -49,8 +71,31 @@ export default function SilkPairingAtelier({
             Pair Your Unit with 100% Pure <GoldStroke>Mulberry Silk</GoldStroke>
           </h2>
           <p className="section-subheading" style={{ maxWidth: '580px', margin: '0 auto' }}>
-            Preserve your HD lace melt, lock in overnight moisture, and prevent friction frizz. Save 10% when styled together.
+            {activeCombo?.tagline || `Preserve your HD lace melt, lock in overnight moisture, and prevent friction frizz. Save ${discountPct}% when styled together.`}
           </p>
+          {comboDeals.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginTop: '14px' }}>
+              {comboDeals.map(deal => (
+                <button
+                  key={deal.id}
+                  type="button"
+                  onClick={() => setActiveComboId(deal.id)}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    border: activeComboId === deal.id ? '1.5px solid var(--color-deep-espresso)' : '1px solid var(--color-border-light)',
+                    background: activeComboId === deal.id ? 'var(--color-deep-espresso)' : '#FFFFFF',
+                    color: activeComboId === deal.id ? '#F8F5F0' : 'var(--color-deep-espresso)',
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {deal.title} ({deal.discountPercent || 10}% Off)
+                </button>
+              ))}
+            </div>
+          )}
         </header>
 
         {/* Studio Interactive Stage */}
@@ -115,7 +160,7 @@ export default function SilkPairingAtelier({
                   key={wig.id}
                   type="button"
                   className={`pairing-thumb-btn ${idx === selectedWigIndex ? 'active' : ''}`}
-                  onClick={() => setSelectedWigIndex(idx)}
+                  onClick={() => { setActiveComboId(null); setSelectedWigIndex(idx); }}
                   aria-label={`Select ${wig.name}`}
                 >
                   <img src={wig.image} alt="" />
@@ -189,7 +234,7 @@ export default function SilkPairingAtelier({
                   key={scarf.id}
                   type="button"
                   className={`pairing-thumb-btn ${idx === selectedScarfIndex ? 'active' : ''}`}
-                  onClick={() => setSelectedScarfIndex(idx)}
+                  onClick={() => { setActiveComboId(null); setSelectedScarfIndex(idx); }}
                   aria-label={`Select ${scarf.name}`}
                 >
                   <img src={scarf.image} alt="" />
@@ -209,7 +254,7 @@ export default function SilkPairingAtelier({
               <span className="pairing-total-label">Pair Total:</span>
               <span className="pairing-was-price">£{bundleTotal}</span>
               <span className="pairing-now-price">£{bundleDiscounted}</span>
-              <span className="pairing-save-chip">Save 10%</span>
+              <span className="pairing-save-chip">Save {discountPct}%</span>
             </div>
           </div>
 

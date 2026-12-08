@@ -25,7 +25,15 @@ import {
   uploadProductImages,
   fileToOptimizedDataUrl
 } from '../lib/supabase';
-import { saveAdminInventory, markProductDeleted, restoreProduct } from '../lib/catalog';
+import {
+  saveAdminInventory,
+  markProductDeleted,
+  restoreProduct,
+  getIgFeedIds,
+  saveIgFeedIds,
+  getComboDeals,
+  saveComboDeals
+} from '../lib/catalog';
 import { getItemCustomizationSummary } from '../lib/orderOptions';
 import ProductImagePicker from './ProductImagePicker';
 import ProductVideoPicker from './ProductVideoPicker';
@@ -765,6 +773,15 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     return INITIAL_COURIER_PARTNERS;
   });
   const [newCourierName, setNewCourierName] = useState('');
+  const [igFeedIds, setIgFeedIds] = useState(() => getIgFeedIds());
+  const [comboDeals, setComboDeals] = useState(() => getComboDeals());
+  const [comboForm, setComboForm] = useState({
+    title: '',
+    primaryProductId: '',
+    secondaryProductId: '',
+    discountPercent: 10,
+    tagline: ''
+  });
   const [viewOrderDetails, setViewOrderDetails] = useState(null);
   const [editingOrder, setEditingOrder] = useState(null);
 
@@ -1508,6 +1525,54 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
   const handleToggleShippingRateStatus = (id) => {
     setShippingRates(prev => prev.map(s => s.id === id ? { ...s, status: s.status === 'active' ? 'paused' : 'active' } : s));
+  };
+
+  const handleToggleIgFeedProduct = (productId) => {
+    const baseIds = Array.isArray(igFeedIds) ? igFeedIds : products.slice(0, 6).map(p => p.id);
+    const exists = baseIds.includes(productId);
+    const next = exists ? baseIds.filter(id => id !== productId) : [...baseIds, productId];
+    setIgFeedIds(next);
+    saveIgFeedIds(next);
+    triggerToast(exists ? 'Removed product from Homepage IG Feed' : '✓ Added product to Homepage IG Feed');
+  };
+
+  const handleCreateComboDeal = (e) => {
+    e.preventDefault();
+    const primaryId = comboForm.primaryProductId || products[0]?.id;
+    const secondaryId = comboForm.secondaryProductId || products[1]?.id || products[0]?.id;
+    if (!primaryId || !secondaryId) {
+      triggerToast('Please select two products for the combo deal');
+      return;
+    }
+    const p1 = products.find(p => p.id === primaryId);
+    const p2 = products.find(p => p.id === secondaryId);
+    const created = {
+      id: `combo-${Date.now()}`,
+      title: comboForm.title.trim() || `${p1?.name || 'Unit'} + ${p2?.name || 'Silk'}`,
+      primaryProductId: primaryId,
+      secondaryProductId: secondaryId,
+      discountPercent: Math.max(1, Math.min(90, Number(comboForm.discountPercent) || 10)),
+      tagline: comboForm.tagline.trim(),
+      isActive: true
+    };
+    const next = [created, ...comboDeals];
+    setComboDeals(next);
+    saveComboDeals(next);
+    setComboForm({ title: '', primaryProductId: '', secondaryProductId: '', discountPercent: 10, tagline: '' });
+    triggerToast(`✓ Combo deal "${created.title}" added to site`);
+  };
+
+  const handleToggleComboDeal = (id) => {
+    const next = comboDeals.map(c => c.id === id ? { ...c, isActive: c.isActive === false } : c);
+    setComboDeals(next);
+    saveComboDeals(next);
+  };
+
+  const handleDeleteComboDeal = (id) => {
+    const next = comboDeals.filter(c => c.id !== id);
+    setComboDeals(next);
+    saveComboDeals(next);
+    triggerToast('Combo deal removed');
   };
 
   const handleAddCourierPartner = (rawName) => {
@@ -2607,6 +2672,62 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
               </div>
 
+              {/* Homepage IG Feed Product Selector */}
+              <div style={{ marginBottom: '18px', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--color-border)', background: '#FFFFFF' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                  <div>
+                    <strong style={{ fontSize: '0.88rem', color: 'var(--color-primary)' }}>Homepage IG Feed Products</strong>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: 'var(--color-text-secondary)' }}>
+                      Click products to choose which ones appear in &ldquo;Find your next look&rdquo; on the homepage.
+                    </p>
+                  </div>
+                  {Array.isArray(igFeedIds) && (
+                    <button
+                      type="button"
+                      className="btnSecondary"
+                      style={{ fontSize: '0.72rem', padding: '5px 10px' }}
+                      onClick={() => {
+                        setIgFeedIds(null);
+                        try { localStorage.removeItem('house_of_nina_admin_ig_feed_v3'); } catch {}
+                        window.dispatchEvent(new CustomEvent('house_of_nina_ig_feed_updated'));
+                        triggerToast('Reset Homepage IG Feed to default');
+                      }}
+                    >
+                      Reset Default
+                    </button>
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {products.map(prod => {
+                    const activeList = Array.isArray(igFeedIds) ? igFeedIds : products.slice(0, 6).map(p => p.id);
+                    const isSelected = activeList.includes(prod.id);
+                    return (
+                      <button
+                        key={`ig-pick-${prod.id}`}
+                        type="button"
+                        onClick={() => handleToggleIgFeedProduct(prod.id)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '5px 11px',
+                          borderRadius: '999px',
+                          border: isSelected ? '1.5px solid var(--color-primary)' : '1px solid var(--color-border)',
+                          background: isSelected ? 'var(--color-primary)' : '#FAF7F2',
+                          color: isSelected ? '#FFFFFF' : 'var(--color-text)',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span>{isSelected ? '✓' : '+'}</span>
+                        <span>{prod.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Product Performance Analytics Cards */}
               <div className="productPerformanceGrid" role="region" aria-label="Product performance overview">
                 {/* 1. Most Viewed: Soft dusty rose #E8C5C3 */}
@@ -3422,6 +3543,100 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
                 </>
               )}
+
+              {/* Combo Deals (Pair Your Unit / Bundle Deals on Homepage) */}
+              <div style={{ marginTop: '24px', padding: '18px', borderRadius: '14px', border: '1px solid var(--color-border)', background: '#FFFFFF' }}>
+                <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem', color: 'var(--color-primary)' }}>Combo Deals (Homepage Pairing Studio)</h2>
+                <p style={{ margin: '0 0 14px', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                  Create custom 2-piece combo deals that appear in the &ldquo;Pair Your Unit&rdquo; section on the homepage.
+                </p>
+
+                <form onSubmit={handleCreateComboDeal} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', marginBottom: '16px', alignItems: 'end' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '4px' }}>Combo Title</label>
+                    <input
+                      type="text"
+                      className="adminSettingsInput"
+                      value={comboForm.title}
+                      onChange={(e) => setComboForm(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder="e.g. Signature Silk Pair"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '4px' }}>Primary Product</label>
+                    <select
+                      className="adminSettingsInput"
+                      value={comboForm.primaryProductId || products[0]?.id || ''}
+                      onChange={(e) => setComboForm(prev => ({ ...prev, primaryProductId: e.target.value }))}
+                    >
+                      {products.map(p => <option key={`c1-${p.id}`} value={p.id}>{p.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '4px' }}>Paired Product</label>
+                    <select
+                      className="adminSettingsInput"
+                      value={comboForm.secondaryProductId || products[1]?.id || products[0]?.id || ''}
+                      onChange={(e) => setComboForm(prev => ({ ...prev, secondaryProductId: e.target.value }))}
+                    >
+                      {products.map(p => <option key={`c2-${p.id}`} value={p.id}>{p.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '4px' }}>Discount (%)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="90"
+                      className="adminSettingsInput"
+                      value={comboForm.discountPercent}
+                      onChange={(e) => setComboForm(prev => ({ ...prev, discountPercent: e.target.value }))}
+                    />
+                  </div>
+                  <button type="submit" className="btnPrimary" style={{ height: '38px', justifyContent: 'center' }}>
+                    <Plus size={14} />
+                    <span>Add Combo Deal</span>
+                  </button>
+                </form>
+
+                {comboDeals.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {comboDeals.map(deal => {
+                      const p1 = products.find(p => p.id === deal.primaryProductId);
+                      const p2 = products.find(p => p.id === deal.secondaryProductId);
+                      return (
+                        <div key={deal.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: '#FAF7F2', border: '1px solid var(--color-border)' }}>
+                          <div>
+                            <strong style={{ fontSize: '0.86rem', color: 'var(--color-primary)' }}>{deal.title}</strong>
+                            <span style={{ marginLeft: '8px', fontSize: '0.74rem', fontWeight: 700, color: '#2E7D32' }}>{deal.discountPercent}% OFF</span>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                              {(p1?.name || deal.primaryProductId)} + {(p2?.name || deal.secondaryProductId)}
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <button
+                              type="button"
+                              className="btnSecondary"
+                              style={{ fontSize: '0.72rem', padding: '5px 10px' }}
+                              onClick={() => handleToggleComboDeal(deal.id)}
+                            >
+                              {deal.isActive !== false ? 'Active' : 'Paused'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btnSecondary"
+                              style={{ fontSize: '0.72rem', padding: '5px 10px', color: '#C53030' }}
+                              onClick={() => handleDeleteComboDeal(deal.id)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </>
           )}
 
