@@ -447,7 +447,7 @@ export default function ProductDetailsModal({
                         onClick={() => setSelectedVariant(variant)}
                         aria-pressed={isSelected}
                       >
-                        {variant.name}{variant.price && Number(variant.price) > 0 ? ` · £${Number(variant.price)}` : ''}
+                        {variant.name}
                       </button>
                     );
                   })}
