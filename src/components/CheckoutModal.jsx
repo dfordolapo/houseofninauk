@@ -1018,7 +1018,6 @@ export default function CheckoutModal({
   const [stepError, setStepError] = useState('');
   const [isMobileSummaryExpanded, setIsMobileSummaryExpanded] = useState(false);
   const [showReturnsModal, setShowReturnsModal] = useState(false);
-  const [activeExpressSheet, setActiveExpressSheet] = useState(null); // 'apple_pay' | 'google_pay' | null
   useScrollLock(isOpen);
 
   // Dedicated Field Validation & Form Error States
@@ -1383,48 +1382,43 @@ export default function CheckoutModal({
   const [stripeCardReady, setStripeCardReady] = useState(false);
   const [stripeCardError, setStripeCardError] = useState(null);
 
-  // Stripe.js Dynamic Payment Method & Wallet Verification
+  // Stripe native wallet (Apple Pay / Google Pay) via Payment Request
+  const paymentRequestRef = useRef(null);
   useEffect(() => {
     let isMounted = true;
-
-    if (window.Stripe && stripeKey && !stripeKey.includes('your_publishable_key')) {
-      try {
-        if (!stripeInstanceRef.current) {
-          stripeInstanceRef.current = window.Stripe(stripeKey);
-        }
-        const stripe = stripeInstanceRef.current;
-        const pr = stripe.paymentRequest({
-          country: selectedCountryCode || 'GB',
-          currency: (formData.currency || 'GBP').toLowerCase(),
-          total: {
-            label: 'House of Nina Order',
-            amount: Math.max(100, Math.round(total * 100))
-          },
-          requestPayerName: true,
-          requestPayerEmail: true
-        });
-
-        pr.canMakePayment().then(result => {
-          if (!isMounted) return;
-          if (result) {
-            setDeviceWallets({
-              applePay: Boolean(result.applePay),
-              googlePay: Boolean(result.googlePay)
-            });
-          }
-        }).catch(() => {});
-      } catch (e) {}
-    } else if (window.ApplePaySession && typeof window.ApplePaySession.canMakePayments === 'function') {
-      try {
-        const canApple = window.ApplePaySession.canMakePayments();
-        if (isMounted) {
-          setDeviceWallets(prev => ({ ...prev, applePay: Boolean(canApple) }));
-        }
-      } catch (e) {}
-    }
-
-    return () => { isMounted = false; };
-  }, [selectedCountryCode, formData.currency, total, stripeKey]);
+    const stripe = (window.Stripe && stripeKey && !String(stripeKey).includes('your_publishable_key'))
+      ? (stripeInstanceRef.current || (stripeInstanceRef.current = window.Stripe(stripeKey)))
+      : null;
+    if (!stripe) return () => { isMounted = false; };
+    try {
+      const pr = stripe.paymentRequest({
+        country: selectedCountryCode || 'GB',
+        currency: (formData.currency || 'GBP').toLowerCase(),
+        total: { label: 'House of Nina Order', amount: Math.max(100, Math.round(total * 100)) },
+        requestPayerName: true,
+        requestPayerEmail: true
+      });
+      paymentRequestRef.current = pr;
+      pr.canMakePayment().then(result => {
+        if (!isMounted) return;
+        setDeviceWallets(result ? { applePay: Boolean(result.applePay), googlePay: Boolean(result.googlePay) } : { applePay: false, googlePay: false });
+      }).catch(() => {});
+      pr.on('paymentmethod', async (ev) => {
+        setIsSubmitting(true); setPaymentState('processing'); setPaymentError(null); setAuthStatus('Authorizing wallet payment with Stripe...');
+        try {
+          const orderRef = `HN-${Math.floor(1000 + Math.random() * 9000)}`;
+          const piResponse = await fetch('/api/create-payment-intent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cartItems, shippingOption: selectedShippingOption || {}, customer: { name: ev.payerName || formData.fullName || '', email: ev.payerEmail || formData.email || '', phone: ev.payerPhone || formData.phone || '', address: { line1: formData.address || '', postalCode: formData.postalCode || '', country: selectedCountryCode || 'GB' } }, orderReference: orderRef, currency: formData.currency || 'GBP' }) });
+          const piData = await piResponse.json();
+          if (!piResponse.ok || !piData?.clientSecret) throw new Error(piData?.error || 'Failed to initialize payment.');
+          const { error, paymentIntent } = await stripe.confirmCardPayment(piData.clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: true });
+          if (error) { ev.complete('fail'); setIsSubmitting(false); setPaymentState('declined'); setPaymentError({ code: error.code || 'wallet_declined', title: 'Payment Not Completed', message: error.message || 'Wallet payment could not be completed.', actionableAdvice: 'Please try again or use card. No order was placed.' }); return; }
+          if (paymentIntent?.status === 'succeeded') { ev.complete('success'); completeSuccessfulOrder(ev.paymentMethod?.card?.wallet?.type || 'wallet', paymentIntent.id); return; }
+          ev.complete('fail'); setIsSubmitting(false); setPaymentState(paymentIntent?.status === 'processing' ? 'processing' : 'failed'); setPaymentError({ code: paymentIntent?.status || 'not_confirmed', title: paymentIntent?.status === 'processing' ? 'Payment Processing' : 'Payment Not Confirmed', message: paymentIntent?.status === 'processing' ? 'Payment is processing.' : 'Payment was not confirmed. No order was placed.', actionableAdvice: 'Please wait for confirmation or try another method.' });
+        } catch (err) { try { ev.complete('fail'); } catch {} setIsSubmitting(false); setPaymentState('network_error'); setPaymentError({ code: 'wallet_error', title: 'Payment Error', message: err?.message || 'Payment could not be completed.', actionableAdvice: 'Please try again. No order was placed.' }); }
+      });
+    } catch (e) {}
+    return () => { isMounted = false; paymentRequestRef.current = null; };
+  }, [selectedCountryCode, formData.currency, total, stripeKey, cartItems, formData.email, formData.fullName, formData.phone, formData.address, formData.postalCode, formData.city, selectedShippingOption]);
 
   // Mount Stripe Elements Card Field (Auto-retries if Stripe.js is still loading)
   useEffect(() => {
@@ -2029,27 +2023,24 @@ export default function CheckoutModal({
     handleChange('cardCvc', clean);
   };
 
-  const handleExpressPay = (method) => {
-    // If Step 1 required delivery fields are not yet filled, transition to Step 1 and highlight them
-    const hasRequiredDelivery = Boolean(
-      formData.fullName && formData.fullName.trim() &&
-      formData.address && formData.address.trim() &&
-      formData.postalCode && formData.postalCode.trim() &&
-      formData.email && formData.email.trim() &&
-      formData.phone && formData.phone.trim()
-    );
-
+  const handleExpressPay = async (method) => {
+    const hasRequiredDelivery = Boolean(formData.fullName?.trim() && formData.address?.trim() && formData.postalCode?.trim() && formData.email?.trim() && formData.phone?.trim());
     if (!hasRequiredDelivery) {
       handleChange('paymentMethod', method);
       setCheckoutStep(1);
       setStepError('Please enter your delivery name, address, and contact details before completing ' + (method === 'apple_pay' ? 'Apple Pay' : 'Google Pay') + '.');
       return;
     }
-
-    // Select the chosen express payment method
     handleChange('paymentMethod', method);
-    if (stepError) setStepError('');
-    setActiveExpressSheet(method);
+    setStepError('');
+    setPaymentError(null);
+    const pr = paymentRequestRef.current;
+    const canUseNative = method === 'apple_pay' ? deviceWallets.applePay : deviceWallets.googlePay;
+    if (!pr || !canUseNative) {
+      setPaymentError({ code: 'wallet_unavailable', title: method === 'apple_pay' ? 'Apple Pay Not Available' : 'Google Pay Not Available', message: method === 'apple_pay' ? 'Apple Pay native checkout is not available on this device/browser right now.' : 'Google Pay native checkout is not available on this device/browser right now.', actionableAdvice: 'Please use secure card checkout on this device. No order was placed.' });
+      return;
+    }
+    try { pr.show(); } catch (err) { if (err?.name !== 'AbortError') setPaymentError({ code: 'wallet_error', title: 'Payment Not Completed', message: 'The wallet sheet could not be opened.', actionableAdvice: 'Please try again or use card payment. No order was placed.' }); }
   };
 
   const handleCancel3DS = () => {
@@ -4760,10 +4751,11 @@ export default function CheckoutModal({
                         )}
                       </div>
 
-                      {/* Continue to Payment Button - Clickable to trigger inline validation immediately */}
+                      {/* isSubmitting ? 'Please wait...' : 'Continue to Payment' Button - Clickable to trigger inline validation immediately */}
                       <button
                         type="button"
                         onClick={handleProceedToPayment}
+                        disabled={isSubmitting}
                         className="btn-primary-editorial checkout-step1-desktop-continue"
                         style={{
                           width: '100%',
@@ -4968,6 +4960,7 @@ export default function CheckoutModal({
                         title="Apple Pay"
                         aria-label="Express checkout with Apple Pay"
                         id="btn-express-apple-pay"
+                        disabled={isSubmitting}
                       >
                         <ApplePayLogo height={18} color="#FFFFFF" className="apple-pay-icon" />
                       </button>
@@ -4979,6 +4972,7 @@ export default function CheckoutModal({
                         title="Google Pay"
                         aria-label="Express checkout with Google Pay"
                         id="btn-express-google-pay"
+                        disabled={isSubmitting}
                       >
                         <GooglePayLogo height={16} color="#3C4043" className="google-pay-icon" />
                       </button>
@@ -5456,125 +5450,6 @@ export default function CheckoutModal({
         )}
 
         {/* AUTHENTIC EXPRESS CHECKOUT MODAL SHEET (1-CLICK DISPATCH) */}
-        {activeExpressSheet && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(15, 12, 11, 0.75)',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
-              zIndex: 99999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '16px'
-            }}
-            onClick={() => setActiveExpressSheet(null)}
-          >
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: '18px',
-                maxWidth: '440px',
-                width: '100%',
-                padding: '24px',
-                boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
-                border: '1px solid var(--color-border)'
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  {activeExpressSheet === 'apple_pay' ? (
-                    <div style={{ backgroundColor: '#000000', padding: '6px 12px', borderRadius: '6px', display: 'flex', alignItems: 'center' }}>
-                      <ApplePayLogo height={18} color="#FFFFFF" />
-                    </div>
-                  ) : (
-                    <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #D5D9D9', padding: '5px 10px', borderRadius: '6px', display: 'flex', alignItems: 'center' }}>
-                      <GooglePayLogo height={16} color="#3C4043" />
-                    </div>
-                  )}
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-deep-espresso)' }}>
-                    Express Authorization
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveExpressSheet(null)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#8C8074' }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div style={{ backgroundColor: '#FAF8F5', borderRadius: '12px', padding: '14px', border: '1px solid var(--color-border)', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#685C50' }}>
-                  <span>Merchant</span>
-                  <strong style={{ color: 'var(--color-deep-espresso)' }}>House of Nina London Ltd</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#685C50' }}>
-                  <span>Express Method</span>
-                  <strong style={{ color: 'var(--color-deep-espresso)' }}>
-                    {activeExpressSheet === 'apple_pay' ? 'Apple Pay (Biometric / Wallet)' : 'Google Pay (Google Wallet)'}
-                  </strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#685C50' }}>
-                  <span>Delivery Destination</span>
-                  <strong style={{ color: 'var(--color-deep-espresso)' }}>
-                    {formData.city || 'London'}, {currentDestination?.name || 'United Kingdom'}
-                  </strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: '1px dashed var(--color-border)', paddingTop: '8px', marginTop: '2px' }}>
-                  <strong style={{ fontSize: '13px', color: 'var(--color-deep-espresso)' }}>Total Due</strong>
-                  <strong style={{ fontSize: '18px', color: 'var(--color-deep-espresso)', fontFamily: 'var(--font-display)' }}>
-                    {formatPrice(total)}
-                  </strong>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveExpressSheet(null);
-                  handlePlaceOrder(null, activeExpressSheet);
-                }}
-                disabled={isSubmitting}
-                style={{
-                  width: '100%',
-                  minHeight: '48px',
-                  backgroundColor: activeExpressSheet === 'apple_pay' ? '#000000' : '#1A73E8',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '10px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.15)'
-                }}
-              >
-                <Lock size={15} />
-                <span>Pay {formatPrice(total)} with {activeExpressSheet === 'apple_pay' ? 'Apple Pay' : 'Google Pay'}</span>
-              </button>
-
-              <div style={{ textAlign: 'center', marginTop: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setActiveExpressSheet(null)}
-                  style={{ background: 'none', border: 'none', color: '#8C8074', fontSize: '11.5px', textDecoration: 'underline', cursor: 'pointer' }}
-                >
-                  Cancel &amp; return to checkout
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* AUTHENTIC 3D SECURE 2.0 STRONG CUSTOMER AUTHENTICATION MODAL */}
         {threeDSChallenge && (
           <div style={{
             position: 'fixed',

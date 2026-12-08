@@ -15575,3 +15575,9 @@ video::-moz-media-controls {
     object-position: center 20%;
   }
 }
+.btn-primary-editorial:active { transform: translateY(0); opacity: .92; }
+.btn-primary-editorial:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+.checkout-express-btn:active { transform: translateY(0); opacity: .92; }
+.checkout-express-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.checkout-continue-btn:active, .checkout-mobile-continue-btn:active, .checkout-mobile-pay-btn:active { transform: translateY(0); opacity: .92; }
+.checkout-continue-btn:disabled, .checkout-mobile-continue-btn:disabled, .checkout-mobile-pay-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; box-shadow: none; }
