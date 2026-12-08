@@ -4773,7 +4773,7 @@ export default function CheckoutModal({
                           opacity: 1
                         }}
                       >
-                        <span>Continue to Payment</span>
+                        <span>{isSubmitting ? 'Please wait...' : 'Continue to Payment'}</span>
                         <ArrowRight size={16} />
                       </button>
                     </div>
@@ -5222,7 +5222,7 @@ export default function CheckoutModal({
                         opacity: 1
                       }}
                     >
-                      <span>Continue to Payment</span>
+                      <span>{isSubmitting ? 'Please wait...' : 'Continue to Payment'}</span>
                       <ArrowRight size={15} />
                     </button>
                   ) : (
@@ -5389,7 +5389,7 @@ export default function CheckoutModal({
                 opacity: 1
               }}
             >
-              <span>Continue to Payment</span>
+              <span>{isSubmitting ? 'Please wait...' : 'Continue to Payment'}</span>
               <ArrowRight size={15} style={{ flexShrink: 0 }} />
             </button>
           </div>
