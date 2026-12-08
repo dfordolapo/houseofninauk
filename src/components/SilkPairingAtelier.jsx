@@ -26,6 +26,7 @@ export default function SilkPairingAtelier({
   }, []);
 
   useEffect(() => {
+    if (activeComboId === 'custom') return;
     if (comboDeals.length > 0 && (!activeComboId || !comboDeals.some(c => c.id === activeComboId))) {
       setActiveComboId(comboDeals[0].id);
     } else if (comboDeals.length === 0 && activeComboId) {
@@ -35,7 +36,9 @@ export default function SilkPairingAtelier({
 
   const wigs = catalogProducts.filter(p => p.category === 'Wigs');
   const scarves = catalogProducts.filter(p => p.category === 'Scarves');
-  const activeCombo = comboDeals.find(c => c.id === activeComboId) || null;
+  const activeCombo = activeComboId && activeComboId !== 'custom'
+    ? (comboDeals.find(c => c.id === activeComboId) || null)
+    : null;
   const comboPrimary = activeCombo
     ? catalogProducts.find(p =>
         p.id === activeCombo.primaryProductId ||
@@ -173,7 +176,7 @@ export default function SilkPairingAtelier({
                   key={wig.id}
                   type="button"
                   className={`pairing-thumb-btn ${idx === selectedWigIndex ? 'active' : ''}`}
-                  onClick={() => { setActiveComboId(null); setSelectedWigIndex(idx); }}
+                  onClick={() => { setActiveComboId('custom'); setSelectedWigIndex(idx); }}
                   aria-label={`Select ${wig.name}`}
                 >
                   <img src={wig.image} alt="" />
@@ -247,7 +250,7 @@ export default function SilkPairingAtelier({
                   key={scarf.id}
                   type="button"
                   className={`pairing-thumb-btn ${idx === selectedScarfIndex ? 'active' : ''}`}
-                  onClick={() => { setActiveComboId(null); setSelectedScarfIndex(idx); }}
+                  onClick={() => { setActiveComboId('custom'); setSelectedScarfIndex(idx); }}
                   aria-label={`Select ${scarf.name}`}
                 >
                   <img src={scarf.image} alt="" />
