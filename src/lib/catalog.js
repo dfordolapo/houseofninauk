@@ -98,9 +98,10 @@ function toPublicProduct(product, base) {
     ? product.images
     : (product.image ? [product.image] : (base?.images || []));
   const filteredImages = rawImages.filter(url => url && !isLegacyPlaceholderImage(url));
+  const baseImages = base?.images?.length ? base.images : (base?.image ? [base.image] : []);
   const images = filteredImages.length
-    ? filteredImages
-    : (base?.images?.length ? base.images : (base?.image ? [base.image] : []));
+    ? (filteredImages.length === 1 && baseImages.length > 1 && filteredImages[0] === baseImages[0] ? baseImages : filteredImages)
+    : baseImages;
 
   return {
     ...(base || {}),

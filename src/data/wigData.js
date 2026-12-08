@@ -441,6 +441,11 @@ export const FEATURED_PRODUCTS = [
     rating: 5.0,
     reviewsCount: 14,
     image: "/images/products/product-victoria-bob.webp",
+    images: [
+      "/images/products/product-victoria-bob.webp",
+      "/images/products/product-victoria-bob-side.webp",
+      "/images/products/product-victoria-bob-back.webp"
+    ],
     options: {
       lengths: ["10\"", "12\"", "14\""],
       laceTypes: ["13x4 HD Lace Frontal", "5x5 HD Closure"],
