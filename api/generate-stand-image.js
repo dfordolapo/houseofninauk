@@ -16,10 +16,11 @@ function buildStudioPrompt(category = '', productName = '') {
   const normalized = String(category).toLowerCase();
   const nameLower = String(productName).toLowerCase();
   const strictRule =
-    'CRITICAL FIDELITY RULE: Keep the product 100% identical to the uploaded photo. ' +
-    'Do NOT restyle, lengthen, shorten, recolor, add curls/waves/layers/bangs, or invent any logos, clasps, patterns, or details that are not in the original photo. ' +
-    'Only place the exact product onto the stand and replace the background with the studio setting. ' +
-    'Soft, even studio lighting, crisp focus, vertical 3:4 framing, no text, no watermarks, no hands, no people or mannequins.';
+    'CRITICAL PIXEL-FAITHFUL COMPOSITING RULE: Treat the product in the uploaded photo as a locked, uneditable foreground subject. ' +
+    'Do NOT redraw, restyle, lengthen, shorten, recolor, brighten, darken, smooth, add or remove curls/waves/layers/bangs, change the parting, or invent any logos, clasps, patterns, stitching, or details not present in the original photo. ' +
+    'Preserve the exact silhouette, hair strands, texture, colour/highlights, proportions, and surface details 1:1 from the input image. ' +
+    'ONLY remove the original background/mannequin/person/hand and composite the exact untouched product onto the matte-black stand in the studio setting. ' +
+    'Neutral soft studio lighting that preserves true product colour, crisp focus, vertical 3:4 framing, no text, no watermarks, no hands, no people or mannequins.';
 
   if (
     normalized.includes('bag') ||
@@ -141,6 +142,7 @@ export default async function handler(req, res) {
           }
         ],
         generationConfig: {
+          temperature: 0.1,
           responseModalities: ['IMAGE'],
           imageConfig: {
             aspectRatio: '3:4'
