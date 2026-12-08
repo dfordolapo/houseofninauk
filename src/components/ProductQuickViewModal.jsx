@@ -31,13 +31,19 @@ export default function ProductQuickViewModal({
     if (onAddToCart && product) {
       const defaultLength = product.options?.lengths?.[0] || '';
       const defaultLace = product.options?.laceTypes?.[0] || '';
+      const defaultVariant = product.options?.variants?.[0] || null;
       const defaultDensity = product.options?.densities?.[0] || '';
+      const activePrice = defaultVariant?.price && Number(defaultVariant.price) > 0
+        ? Number(defaultVariant.price)
+        : product.price;
       onAddToCart({
         ...product,
+        price: activePrice,
         selectedLength: defaultLength,
         selectedLace: defaultLace,
+        selectedVariant: defaultVariant?.name || '',
         selectedDensity: defaultDensity,
-        cartId: `${product.id}-${defaultLength}-${defaultLace}-${defaultDensity}`
+        cartId: `${product.id}-${defaultLength}-${defaultLace}-${defaultVariant?.name || 'base'}-${defaultDensity}`
       });
       setAdded(true);
       setTimeout(() => setAdded(false), 1400);

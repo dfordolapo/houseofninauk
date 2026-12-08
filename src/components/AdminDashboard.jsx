@@ -41,6 +41,7 @@ import {
 import { getItemCustomizationSummary, saveAdminDiscounts, refreshDiscountsFromDb } from '../lib/orderOptions';
 import ProductImagePicker from './ProductImagePicker';
 import ProductVideoPicker from './ProductVideoPicker';
+import ProductVariantsEditor, { normalizeProductVariants } from './ProductVariantsEditor';
 import '../styles/admin.css';
 
 const INVENTORY_STORAGE_KEY = 'house_of_nina_admin_inventory_v3';
@@ -79,7 +80,9 @@ const emptyProductForm = (category = 'Wigs') => ({
   details: '',
   tag: '',
   lengths: '',
-  laceTypes: ''
+  laceTypes: '',
+  variantLabel: '',
+  variants: []
 });
 
 // Initial Shipping Rates (Synchronized with Official Shipping & Delivery Policy)
@@ -1317,7 +1320,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       tag: productForm.tag.trim(),
       options: {
         lengths: parseList(productForm.lengths, ','),
-        laceTypes: parseList(productForm.laceTypes, ',')
+        laceTypes: parseList(productForm.laceTypes, ','),
+        variantLabel: (productForm.variantLabel || '').trim(),
+        variants: normalizeProductVariants(productForm.variants)
       },
       rating: 5.0,
       reviewsCount: 0
@@ -1367,7 +1372,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           : parseList(editingProduct.options?.lengths || '', ','),
         laceTypes: Array.isArray(editingProduct.options?.laceTypes)
           ? editingProduct.options.laceTypes
-          : parseList(editingProduct.options?.laceTypes || '', ',')
+          : parseList(editingProduct.options?.laceTypes || '', ','),
+        variantLabel: String(editingProduct.options?.variantLabel || '').trim(),
+        variants: normalizeProductVariants(editingProduct.options?.variants || [])
       }
     };
 
@@ -4739,6 +4746,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     </div>
                   </div>
 
+                  <ProductVariantsEditor
+                    variantLabel={productForm.variantLabel}
+                    variants={productForm.variants}
+                    onChangeLabel={(variantLabel) => setProductForm(prev => ({ ...prev, variantLabel }))}
+                    onChangeVariants={(variants) => setProductForm(prev => ({ ...prev, variants }))}
+                  />
+
                   <ProductImagePicker
                     images={productForm.images}
                     category={productForm.categoryName}
@@ -4890,6 +4904,19 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       />
                     </div>
                   </div>
+
+                  <ProductVariantsEditor
+                    variantLabel={editingProduct.options?.variantLabel || ''}
+                    variants={editingProduct.options?.variants || []}
+                    onChangeLabel={(variantLabel) => setEditingProduct(prev => ({
+                      ...prev,
+                      options: { ...(prev.options || {}), variantLabel }
+                    }))}
+                    onChangeVariants={(variants) => setEditingProduct(prev => ({
+                      ...prev,
+                      options: { ...(prev.options || {}), variants }
+                    }))}
+                  />
 
                   <ProductImagePicker
                     images={editingProduct.images?.length ? editingProduct.images : (editingProduct.image ? [editingProduct.image] : [])}

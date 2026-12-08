@@ -23,6 +23,7 @@ export default function ProductDetailsModal({
 }) {
   const [selectedLength, setSelectedLength] = useState('');
   const [selectedLace, setSelectedLace] = useState('');
+  const [selectedVariant, setSelectedVariant] = useState(null);
   const [capSize, setCapSize] = useState(CAP_SIZES[1]);
   const [parting, setParting] = useState(PARTING_OPTIONS[0]);
   const [lagosHairline, setLagosHairline] = useState(false);
@@ -69,6 +70,7 @@ export default function ProductDetailsModal({
     if (product) {
       setSelectedLength(product.options?.lengths?.[0] || '');
       setSelectedLace(product.options?.laceTypes?.[0] || '');
+      setSelectedVariant(product.options?.variants?.[0] || null);
       setCapSize(CAP_SIZES[1]);
       setParting(PARTING_OPTIONS[0]);
       setLagosHairline(false);
@@ -89,6 +91,11 @@ export default function ProductDetailsModal({
   const currentImage = galleryImages[activeImageIndex] || galleryImages[0] || product.image;
 
   const isWigProduct = String(product.category || '').toLowerCase().includes('wig');
+  const variantsList = Array.isArray(product.options?.variants) ? product.options.variants.filter(v => v?.name) : [];
+  const variantLabel = product.options?.variantLabel || 'Variant';
+  const activePrice = selectedVariant?.price && Number(selectedVariant.price) > 0
+    ? Number(selectedVariant.price)
+    : product.price;
 
   const handleAdd = () => {
     const defaultDensity = product.options?.densities?.[0] || '180%';
@@ -102,14 +109,17 @@ export default function ProductDetailsModal({
     const customizationKey = customization
       ? [capSize, parting, lagosHairline ? 'lagos-yes' : 'lagos-no', trimLace ? 'trim-yes' : 'trim-no', customizationNote.trim().slice(0, 24).replace(/\s+/g, '_') || 'no-note'].join('-')
       : 'standard';
+    const variantName = selectedVariant?.name || '';
 
     onAddToCart({
       ...product,
+      price: activePrice,
       selectedLength,
       selectedLace,
+      selectedVariant: variantName,
       selectedDensity: defaultDensity,
       ...(customization ? { customization } : {}),
-      cartId: `${product.id}-${selectedLength}-${selectedLace}-${customizationKey}`
+      cartId: `${product.id}-${selectedLength}-${selectedLace}-${variantName || 'base'}-${customizationKey}`
     });
     setIsAdded(true);
     setTimeout(() => {
@@ -366,7 +376,7 @@ export default function ProductDetailsModal({
                 {product.name}
               </h2>
               <span className="product-price" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-deep-espresso)', flexShrink: 0 }}>
-                {typeof product.price === 'number' ? `£${product.price}` : product.price}
+                {typeof activePrice === 'number' ? `£${activePrice}` : activePrice}
               </span>
             </div>
 
@@ -416,6 +426,31 @@ export default function ProductDetailsModal({
                       {lace}
                     </button>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* Custom Variants Selector */}
+            {variantsList.length > 0 && (
+              <div className="quickview-selector-group" style={{ marginBottom: '12px' }}>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '5px', color: '#685C50' }}>
+                  {variantLabel}: <span style={{ color: 'var(--color-deep-espresso)' }}>{selectedVariant?.name || variantsList[0]?.name}</span>
+                </label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {variantsList.map((variant) => {
+                    const isSelected = selectedVariant?.name === variant.name;
+                    return (
+                      <button
+                        key={variant.name}
+                        type="button"
+                        className={`option-chip ${isSelected ? 'selected' : ''}`}
+                        onClick={() => setSelectedVariant(variant)}
+                        aria-pressed={isSelected}
+                      >
+                        {variant.name}{variant.price && Number(variant.price) > 0 ? ` · £${Number(variant.price)}` : ''}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

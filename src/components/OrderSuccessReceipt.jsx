@@ -636,6 +636,7 @@ export default function OrderSuccessReceipt({
                     const specs = [
                       item.selectedLength,
                       item.selectedLace,
+                      item.selectedVariant,
                       item.selectedDensity
                     ].filter(Boolean).join(' • ');
 

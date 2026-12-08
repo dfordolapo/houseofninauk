@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   Trash2, 
@@ -266,6 +266,11 @@ export default function CartDrawer({
                           {item.selectedLace && (
                             <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F7F3EE', color: '#685C50' }}>
                               {item.selectedLace}
+                            </span>
+                          )}
+                          {item.selectedVariant && (
+                            <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F7F3EE', color: '#685C50' }}>
+                              {item.selectedVariant}
                             </span>
                           )}
                           {item.selectedDensity && (
