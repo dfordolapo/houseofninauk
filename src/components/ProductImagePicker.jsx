@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, X, Star, LoaderCircle, Wand2 } from 'lucide-react';
 import { uploadProductImages, fileToOptimizedDataUrl, isSupabaseConfigured } from '../lib/supabase';
 
@@ -12,6 +12,7 @@ async function dataUrlToFile(dataUrl, filename = 'stand-cover.webp') {
 export default function ProductImagePicker({
   images = [],
   onChange,
+  onBusyChange,
   category = 'Wigs',
   productName = ''
 }) {
@@ -34,6 +35,7 @@ export default function ProductImagePicker({
     if (isSupabaseConfigured) {
       const result = await uploadProductImages([file]);
       if (result.data?.length) return result.data[0];
+      throw new Error(result.error?.message || 'Could not upload generated cover image to cloud storage.');
     }
     return fileToOptimizedDataUrl(file);
   };
@@ -76,6 +78,9 @@ export default function ProductImagePicker({
       const uploaded = [];
       let firstOptimizedDataUrl = null;
 
+      let failedCount = 0;
+      let lastUploadError = '';
+
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         try {
@@ -88,14 +93,21 @@ export default function ProductImagePicker({
               uploaded.push(result.data[0]);
               continue;
             }
+            failedCount += 1;
+            lastUploadError = result.error?.message || 'Cloud image upload failed.';
+            continue;
           }
           uploaded.push(i === 0 && firstOptimizedDataUrl ? firstOptimizedDataUrl : await fileToOptimizedDataUrl(file));
-        } catch {
-          setMessage('Some images could not be added.');
+        } catch (err) {
+          failedCount += 1;
+          lastUploadError = err?.message || 'Image upload failed.';
         }
       }
 
-      if (uploaded.length === 0) return;
+      if (uploaded.length === 0) {
+        setMessage(lastUploadError || 'Images failed to upload to cloud storage. Please try again.');
+        return;
+      }
 
       let nextImages = [...currentImages, ...uploaded];
 
@@ -103,10 +115,16 @@ export default function ProductImagePicker({
         try {
           const standCoverUrl = await generateStandCoverFromSource({ imageDataUrl: firstOptimizedDataUrl });
           nextImages = [standCoverUrl, ...nextImages];
-          setMessage('Black-stand studio Cover generated and placed first; uploaded image(s) follow.');
+          setMessage(
+            failedCount > 0
+              ? `Black-stand studio Cover ready (${failedCount} image failed to upload).`
+              : 'Black-stand studio Cover generated and placed first; uploaded image(s) follow.'
+          );
         } catch (err) {
           setMessage(err?.message || 'Uploaded images added (black-stand conversion skipped).');
         }
+      } else if (failedCount > 0) {
+        setMessage(`${uploaded.length} uploaded; ${failedCount} failed (${lastUploadError || 'try again'}).`);
       }
 
       updateImages(nextImages);
@@ -145,6 +163,10 @@ export default function ProductImagePicker({
   };
 
   const busy = isUploading || isGeneratingStand;
+
+  useEffect(() => {
+    if (onBusyChange) onBusyChange(busy);
+  }, [busy, onBusyChange]);
 
   return (
     <div className="product-image-picker">

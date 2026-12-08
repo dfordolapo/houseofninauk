@@ -739,6 +739,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   // Modals for Products
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [isImagePickerBusy, setIsImagePickerBusy] = useState(false);
+  const [isVideoPickerBusy, setIsVideoPickerBusy] = useState(false);
 
   // Modals for Categories
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
@@ -1287,8 +1290,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   // ══════════════════════════════════════════════════════════
   // PRODUCTS CRUD
   // ══════════════════════════════════════════════════════════
-  const handleCreateProduct = (e) => {
+  const handleCreateProduct = async (e) => {
     e.preventDefault();
+    if (isSavingProduct || isImagePickerBusy || isVideoPickerBusy) return;
     if (!productForm.name || !productForm.price) {
       alert('Product name and price required.');
       return;
@@ -1318,21 +1322,32 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       rating: 5.0,
       reviewsCount: 0
     };
-    restoreProduct(created.id);
-    const nextProducts = [created, ...products];
-    saveAdminInventory(nextProducts);
-    setProducts(nextProducts);
-    upsertProductInDb(created).then(({ error }) => {
-      if (error) console.warn('[House of Nina] Could not save product in cloud', error);
-    });
-    setIsAddProductOpen(false);
-    setProductForm(emptyProductForm(categoryName));
-    triggerToast(`✓ "${created.name}" created and live on site`);
+
+    setIsSavingProduct(true);
+    try {
+      const { data: savedProduct, error } = await upsertProductInDb(created);
+      if (error) {
+        console.warn('[House of Nina] Could not save product in cloud', error);
+        triggerToast(`Could not publish to live site: ${error.message || 'Please check connection and try again.'}`);
+        return;
+      }
+
+      const persisted = savedProduct ? { ...created, ...savedProduct, video: created.video || savedProduct.video } : created;
+      restoreProduct(persisted.id);
+      const nextProducts = [persisted, ...products];
+      saveAdminInventory(nextProducts);
+      setProducts(nextProducts);
+      setIsAddProductOpen(false);
+      setProductForm(emptyProductForm(categoryName));
+      triggerToast(`✓ "${persisted.name}" created and live on site`);
+    } finally {
+      setIsSavingProduct(false);
+    }
   };
 
-  const handleUpdateProduct = (e) => {
+  const handleUpdateProduct = async (e) => {
     e.preventDefault();
-    if (!editingProduct) return;
+    if (!editingProduct || isSavingProduct || isImagePickerBusy || isVideoPickerBusy) return;
     const images = editingProduct.images?.length
       ? editingProduct.images
       : (editingProduct.image ? [editingProduct.image] : []);
@@ -1346,14 +1361,25 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
         ? editingProduct.details
         : parseList(editingProduct.details)
     };
-    const nextProducts = products.map(p => p.id === updated.id ? updated : p);
-    saveAdminInventory(nextProducts);
-    setProducts(nextProducts);
-    upsertProductInDb(updated).then(({ error }) => {
-      if (error) console.warn('[House of Nina] Could not update product in cloud', error);
-    });
-    setEditingProduct(null);
-    triggerToast(`✓ "${updated.name}" updated`);
+
+    setIsSavingProduct(true);
+    try {
+      const { data: savedProduct, error } = await upsertProductInDb(updated);
+      if (error) {
+        console.warn('[House of Nina] Could not update product in cloud', error);
+        triggerToast(`Could not update on live site: ${error.message || 'Please check connection and try again.'}`);
+        return;
+      }
+
+      const persisted = savedProduct ? { ...updated, ...savedProduct, video: updated.video || savedProduct.video } : updated;
+      const nextProducts = products.map(p => p.id === persisted.id ? persisted : p);
+      saveAdminInventory(nextProducts);
+      setProducts(nextProducts);
+      setEditingProduct(null);
+      triggerToast(`✓ "${persisted.name}" updated and live on site`);
+    } finally {
+      setIsSavingProduct(false);
+    }
   };
 
   const handleDeleteProduct = (productId) => {
@@ -4716,19 +4742,31 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     images={productForm.images}
                     category={productForm.categoryName}
                     productName={productForm.name}
+                    onBusyChange={setIsImagePickerBusy}
                     onChange={(images) => setProductForm(prev => ({ ...prev, images, image: images[0] || '' }))}
                   />
 
                   <ProductVideoPicker
                     video={productForm.video || ''}
+                    onBusyChange={setIsVideoPickerBusy}
                     onChange={(video) => setProductForm(prev => ({ ...prev, video }))}
                   />
                 </div>
               </div>
 
               <div className="modalActions">
-                <button type="submit" className="modalBtnSubmit">Create Product</button>
-                <button type="button" className="modalBtnCancel" onClick={() => setIsAddProductOpen(false)}>Close</button>
+                <button
+                  type="submit"
+                  className="modalBtnSubmit"
+                  disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
+                >
+                  {isImagePickerBusy || isVideoPickerBusy
+                    ? 'Uploading Media...'
+                    : isSavingProduct
+                      ? 'Saving to Live Site...'
+                      : 'Create Product'}
+                </button>
+                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => setIsAddProductOpen(false)}>Close</button>
               </div>
             </form>
           </div>
@@ -4862,19 +4900,31 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     images={editingProduct.images?.length ? editingProduct.images : (editingProduct.image ? [editingProduct.image] : [])}
                     category={editingProduct.categoryName || editingProduct.category || 'Wigs'}
                     productName={editingProduct.name}
+                    onBusyChange={setIsImagePickerBusy}
                     onChange={(images) => setEditingProduct(prev => ({ ...prev, images, image: images[0] || '' }))}
                   />
 
                   <ProductVideoPicker
                     video={editingProduct.video || ''}
+                    onBusyChange={setIsVideoPickerBusy}
                     onChange={(video) => setEditingProduct(prev => ({ ...prev, video }))}
                   />
                 </div>
               </div>
 
               <div className="modalActions">
-                <button type="submit" className="modalBtnSubmit">Save Changes</button>
-                <button type="button" className="modalBtnCancel" onClick={() => setEditingProduct(null)}>Close</button>
+                <button
+                  type="submit"
+                  className="modalBtnSubmit"
+                  disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
+                >
+                  {isImagePickerBusy || isVideoPickerBusy
+                    ? 'Uploading Media...'
+                    : isSavingProduct
+                      ? 'Saving to Live Site...'
+                      : 'Save Changes'}
+                </button>
+                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => setEditingProduct(null)}>Close</button>
               </div>
             </form>
           </div>

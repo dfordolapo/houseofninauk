@@ -1,12 +1,16 @@
-﻿import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Video, X, LoaderCircle } from 'lucide-react';
 import { uploadProductVideo, isSupabaseConfigured } from '../lib/supabase';
 import { isWebpMedia } from '../lib/webpMedia';
 
-export default function ProductVideoPicker({ video = '', onChange }) {
+export default function ProductVideoPicker({ video = '', onChange, onBusyChange }) {
   const fileInputRef = useRef(null);
   const [isUploading, setIsUploading] = useState(false);
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (onBusyChange) onBusyChange(isUploading);
+  }, [isUploading, onBusyChange]);
 
   const handleVideoFile = async (file) => {
     if (!file || !file.type.startsWith('video/')) {
