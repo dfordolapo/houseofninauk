@@ -81,7 +81,8 @@ const emptyProductForm = (category = 'Wigs') => ({
   tag: '',
   lengths: '',
   laceTypes: '',
-  variantGroups: []
+  variantGroups: [],
+  imagePositions: {}
 });
 
 // Initial Shipping Rates (Synchronized with Official Shipping & Delivery Policy)
@@ -1338,7 +1339,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           laceTypes: parseList(productForm.laceTypes, ','),
           variantGroups: normalizedGroups,
           variantLabel: normalizedGroups[0]?.label || '',
-          variants: normalizedGroups[0]?.options || []
+          variants: normalizedGroups[0]?.options || [],
+          imagePositions: productForm.imagePositions || {}
         },
         rating: 5.0,
         reviewsCount: 0
@@ -4808,6 +4810,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <ProductImagePicker
                     images={productForm.images}
+                    imagePositions={productForm.imagePositions || {}}
+                    onChangePositions={(imagePositions) => setProductForm(prev => ({ ...prev, imagePositions }))}
                     category={productForm.categoryName}
                     productName={productForm.name}
                     laceTypes={productForm.laceTypes}
@@ -4987,6 +4991,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <ProductImagePicker
                     images={editingProduct.images?.length ? editingProduct.images : (editingProduct.image ? [editingProduct.image] : [])}
+                    imagePositions={editingProduct.options?.imagePositions || {}}
+                    onChangePositions={(imagePositions) => setEditingProduct(prev => ({
+                      ...prev,
+                      options: { ...(prev.options || {}), imagePositions }
+                    }))}
                     category={editingProduct.categoryName || editingProduct.category || 'Wigs'}
                     productName={editingProduct.name}
                     laceTypes={editingProduct.options?.laceTypes || ''}

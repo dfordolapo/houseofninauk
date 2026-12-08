@@ -10,6 +10,7 @@ function localApiPlugin() {
         const apiRoutes = {
           '/api/create-payment-intent': './api/create-payment-intent.js',
           '/api/generate-stand-image': './api/generate-stand-image.js',
+          '/api/detect-product-focus': './api/detect-product-focus.js',
           '/api/send-restock-email': './api/send-restock-email.js',
           '/api/send-order-email': './api/send-order-email.js',
           '/api/send-shipping-email': './api/send-shipping-email.js',

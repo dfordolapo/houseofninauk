@@ -12,6 +12,8 @@ async function dataUrlToFile(dataUrl, filename = 'stand-cover.webp') {
 export default function ProductImagePicker({
   images = [],
   onChange,
+  imagePositions = {},
+  onChangePositions,
   onBusyChange,
   category = 'Wigs',
   productName = '',
@@ -30,6 +32,43 @@ export default function ProductImagePicker({
 
   const updateImages = (next) => {
     if (onChange) onChange(next);
+  };
+
+  const updatePositions = (next) => {
+    if (onChangePositions) onChangePositions(next);
+  };
+
+  const detectFocusForImage = async ({ imageDataUrl, imageUrl }) => {
+    try {
+      const res = await fetch('/api/detect-product-focus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageDataUrl, imageUrl, category })
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      return data?.source === 'gemini-vision' && data?.objectPosition ? data.objectPosition : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const cycleTilePosition = (src) => {
+    const presets = ['50% 20%', '50% 50%', '50% 72%', '50% 88%'];
+    const current = imagePositions?.[src] || '';
+    const idx = presets.indexOf(current);
+    const nextPos = presets[(idx + 1) % presets.length];
+    updatePositions({ ...(imagePositions || {}), [src]: nextPos });
+  };
+
+  const getPositionLabel = (pos) => {
+    if (!pos) return 'Frame';
+    const y = parseInt(String(pos).split(/\s+/)[1], 10);
+    if (Number.isNaN(y)) return 'Frame';
+    if (y <= 32) return 'Top';
+    if (y <= 60) return 'Mid';
+    if (y <= 80) return 'Low';
+    return 'End';
   };
 
   const persistGeneratedDataUrl = async (dataUrl) => {
@@ -81,6 +120,7 @@ export default function ProductImagePicker({
     setMessage('');
     try {
       const uploaded = [];
+      const uploadedWithPreview = [];
       const referenceDataUrls = [];
 
       let failedCount = 0;
@@ -89,22 +129,23 @@ export default function ProductImagePicker({
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         try {
-          let optimizedDataUrl = null;
+          const optimizedDataUrl = await fileToOptimizedDataUrl(file);
           if (autoStandCover && referenceDataUrls.length < 4) {
-            optimizedDataUrl = await fileToOptimizedDataUrl(file);
             referenceDataUrls.push(optimizedDataUrl);
           }
           if (isSupabaseConfigured) {
             const result = await uploadProductImages([file]);
             if (result.data?.length) {
               uploaded.push(result.data[0]);
+              uploadedWithPreview.push({ url: result.data[0], dataUrl: optimizedDataUrl });
               continue;
             }
             failedCount += 1;
             lastUploadError = result.error?.message || 'Cloud image upload failed.';
             continue;
           }
-          uploaded.push(optimizedDataUrl || await fileToOptimizedDataUrl(file));
+          uploaded.push(optimizedDataUrl);
+          uploadedWithPreview.push({ url: optimizedDataUrl, dataUrl: optimizedDataUrl });
         } catch (err) {
           failedCount += 1;
           lastUploadError = err?.message || 'Image upload failed.';
@@ -114,6 +155,27 @@ export default function ProductImagePicker({
       if (uploaded.length === 0) {
         setMessage(lastUploadError || 'Images failed to upload to cloud storage. Please try again.');
         return;
+      }
+
+      // Run Gemini Vision auto-framing in parallel for uploaded real photos (never touches stick covers)
+      if (onChangePositions && uploadedWithPreview.length > 0) {
+        const detected = await Promise.all(
+          uploadedWithPreview.map(async ({ url, dataUrl }) => ({
+            url,
+            pos: await detectFocusForImage({ imageDataUrl: dataUrl })
+          }))
+        );
+        const nextPositions = { ...(imagePositions || {}) };
+        let anyDetected = false;
+        detected.forEach(({ url, pos }) => {
+          if (pos) {
+            nextPositions[url] = pos;
+            anyDetected = true;
+          }
+        });
+        if (anyDetected) {
+          updatePositions(nextPositions);
+        }
       }
 
       let nextImages = [...currentImages, ...uploaded];
@@ -246,7 +308,11 @@ export default function ProductImagePicker({
         <div className="product-image-grid">
           {currentImages.map((src, index) => (
             <div key={`${src.slice(0, 40)}-${index}`} className={`product-image-tile ${index === 0 ? 'is-cover' : ''}`}>
-              <img src={src} alt={`Product image ${index + 1}`} />
+              <img
+                src={src}
+                alt={`Product image ${index + 1}`}
+                style={imagePositions?.[src] ? { objectPosition: imagePositions[src] } : undefined}
+              />
               {index === 0 && <span className="product-image-cover-chip"><Star size={9} /> Cover</span>}
               <div className="product-image-tile-actions">
                 {index !== 0 && (
@@ -255,6 +321,15 @@ export default function ProductImagePicker({
                     const [picked] = next.splice(index, 1);
                     updateImages([picked, ...next]);
                   }}>Set cover</button>
+                )}
+                {onChangePositions && (
+                  <button
+                    type="button"
+                    title="Cycle vertical framing (Top / Mid / Low / End)"
+                    onClick={() => cycleTilePosition(src)}
+                  >
+                    ↕ {getPositionLabel(imagePositions?.[src])}
+                  </button>
                 )}
                 <button
                   type="button"

@@ -97,6 +97,9 @@ export default function ProductDetailsModal({
     : [product.image]
   ).filter(Boolean);
   const currentImage = galleryImages[activeImageIndex] || galleryImages[0] || product.image;
+  const savedImagePosition = product.options?.imagePositions?.[currentImage];
+  const resolvedImagePosition = savedImagePosition
+    || (activeImageIndex > 0 && !String(currentImage || '').startsWith('/images/') ? 'center 70%' : undefined);
 
   const isWigProduct = String(product.category || '').toLowerCase().includes('wig');
   const variantGroups = getProductVariantGroups(product.options);
@@ -228,7 +231,7 @@ export default function ProductDetailsModal({
                 src={currentImage} 
                 alt={`${product.name} (${activeImageIndex + 1} of ${galleryImages.length})`} 
                 className="quickview-img" 
-                style={activeImageIndex > 0 && !String(currentImage || '').startsWith('/images/') ? { objectPosition: 'center 70%' } : undefined}
+                style={resolvedImagePosition ? { objectPosition: resolvedImagePosition } : undefined}
                 fetchPriority="high"
                 loading="eager"
                 decoding="async"
