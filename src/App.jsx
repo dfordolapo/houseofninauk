@@ -47,8 +47,11 @@ function usePullToRefresh(enabled = true) {
     let startY = 0;
     let lastDy = 0;
     let pulling = false;
-    const threshold = 90;
-    const getScrollTop = () => Math.max(window.scrollY || 0, document.documentElement?.scrollTop || 0, document.body?.scrollTop || 0);
+    const threshold = 72;
+    const getScrollTop = () => {
+      const adminScroll = document.querySelector('.adminMainContent')?.scrollTop || 0;
+      return Math.max(window.scrollY || 0, document.documentElement?.scrollTop || 0, document.body?.scrollTop || 0, adminScroll);
+    };
     const hasOpenOverlay = () => Boolean(
       document.body.style.overflow === 'hidden' ||
       document.querySelector('.checkout-modal-backdrop.open, .modal-backdrop.open, .modalOverlay, .cart-drawer-overlay.open, .mobile-drawer.open')
@@ -56,7 +59,7 @@ function usePullToRefresh(enabled = true) {
     const onStart = (e) => {
       if (getScrollTop() > 2 || hasOpenOverlay()) { pulling = false; return; }
       const t = e.touches && e.touches[0];
-      if (!t || t.clientY > 95) { pulling = false; return; }
+      if (!t) { pulling = false; return; }
       startY = t.clientY;
       lastDy = 0;
       pulling = true;
@@ -631,6 +634,7 @@ export default function App() {
   if (isAdminOpen) {
     return (
       <div className="adminStandaloneRoot" style={{ minHeight: '100vh', background: '#FAF7F2' }}>
+        <PullToRefreshPill state={pullState} />
         <React.Suspense
           fallback={
             <div className="admin-loading-root">
