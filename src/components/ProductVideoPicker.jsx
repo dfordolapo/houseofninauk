@@ -12,6 +12,12 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
     if (onBusyChange) onBusyChange(isUploading);
   }, [isUploading, onBusyChange]);
 
+  useEffect(() => {
+    return () => {
+      if (onBusyChange) onBusyChange(false);
+    };
+  }, [onBusyChange]);
+
   const handleVideoFile = async (file) => {
     if (!file || !file.type.startsWith('video/')) {
       setMessage('Please choose an MP4 or WebM video file.');

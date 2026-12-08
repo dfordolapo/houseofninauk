@@ -6,7 +6,7 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, Menu, X, BellRing, Search,
   Plus, Trash2, Edit2, Truck, CheckCircle2, Printer, Download,
   Tag, Calendar, TrendingUp, MoreVertical, Store, ArrowRight,
-  Layers, Check, Clock, Eye, RotateCcw, Copy, MessageCircle, Mail
+  Layers, Check, Clock, Eye, RotateCcw, Copy, MessageCircle, Mail, LoaderCircle
 } from 'lucide-react';
 import { FEATURED_PRODUCTS, BRAND_INFO } from '../data/wigData';
 import {
@@ -744,6 +744,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const [isSavingProduct, setIsSavingProduct] = useState(false);
   const [isImagePickerBusy, setIsImagePickerBusy] = useState(false);
   const [isVideoPickerBusy, setIsVideoPickerBusy] = useState(false);
+  const [productModalError, setProductModalError] = useState('');
 
   // Modals for Categories
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
@@ -1294,13 +1295,22 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   // ══════════════════════════════════════════════════════════
   const handleCreateProduct = async (e) => {
     e.preventDefault();
+    setProductModalError('');
     if (isSavingProduct || isImagePickerBusy || isVideoPickerBusy) return;
-    if (!productForm.name || !productForm.price) {
-      alert('Product name and price required.');
+
+    const categoryName = productForm.categoryName || categories[0] || 'Wigs';
+    const isWigCategory = String(categoryName).toLowerCase().includes('wig');
+    const missing = [];
+    if (!String(productForm.name || '').trim()) missing.push('Product Title');
+    if (productForm.price === '' || productForm.price === null || Number.isNaN(Number(productForm.price))) missing.push('Price');
+    if (isWigCategory && !String(productForm.lengths || '').trim()) missing.push('Lengths');
+    if (isWigCategory && !String(productForm.laceTypes || '').trim()) missing.push('Lace / Material');
+    if (missing.length > 0) {
+      setProductModalError(`Please fill in: ${missing.join(', ')}.`);
       return;
     }
+
     const images = productForm.images?.length ? productForm.images : (productForm.image ? [productForm.image] : []);
-    const categoryName = productForm.categoryName || categories[0] || 'Wigs';
     const parsedStock = parseInt(productForm.stockCount, 10);
     const stockCount = Number.isNaN(parsedStock) ? 10 : Math.max(0, parsedStock);
     const created = {
@@ -1333,7 +1343,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const { data: savedProduct, error } = await upsertProductInDb(created);
       if (error) {
         console.warn('[House of Nina] Could not save product in cloud', error);
-        triggerToast(`Could not publish to live site: ${error.message || 'Please check connection and try again.'}`);
+        const errMsg = `Could not publish to live site: ${error.message || 'Please check connection and try again.'}`;
+        setProductModalError(errMsg);
+        triggerToast(errMsg);
         return;
       }
 
@@ -1352,7 +1364,25 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
   const handleUpdateProduct = async (e) => {
     e.preventDefault();
+    setProductModalError('');
     if (!editingProduct || isSavingProduct || isImagePickerBusy || isVideoPickerBusy) return;
+    const categoryName = editingProduct.categoryName || editingProduct.category || 'Wigs';
+    const isWigCategory = String(categoryName).toLowerCase().includes('wig');
+    const lengthsVal = Array.isArray(editingProduct.options?.lengths)
+      ? editingProduct.options.lengths.join(', ')
+      : String(editingProduct.options?.lengths || '');
+    const laceVal = Array.isArray(editingProduct.options?.laceTypes)
+      ? editingProduct.options.laceTypes.join(', ')
+      : String(editingProduct.options?.laceTypes || '');
+    const missing = [];
+    if (!String(editingProduct.name || '').trim()) missing.push('Product Title');
+    if (editingProduct.price === '' || editingProduct.price === null || Number.isNaN(Number(editingProduct.price))) missing.push('Price');
+    if (isWigCategory && !lengthsVal.trim()) missing.push('Lengths');
+    if (isWigCategory && !laceVal.trim()) missing.push('Lace / Material');
+    if (missing.length > 0) {
+      setProductModalError(`Please fill in: ${missing.join(', ')}.`);
+      return;
+    }
     const images = editingProduct.images?.length
       ? editingProduct.images
       : (editingProduct.image ? [editingProduct.image] : []);
@@ -1383,7 +1413,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const { data: savedProduct, error } = await upsertProductInDb(updated);
       if (error) {
         console.warn('[House of Nina] Could not update product in cloud', error);
-        triggerToast(`Could not update on live site: ${error.message || 'Please check connection and try again.'}`);
+        const errMsg = `Could not update on live site: ${error.message || 'Please check connection and try again.'}`;
+        setProductModalError(errMsg);
+        triggerToast(errMsg);
         return;
       }
 
@@ -4639,9 +4671,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: ADD PRODUCT */}
       {isAddProductOpen && (
-        <div className="modalOverlay" onClick={() => setIsAddProductOpen(false)}>
+        <div className="modalOverlay" onClick={() => { setProductModalError(''); setIsAddProductOpen(false); }}>
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
-            <form onSubmit={handleCreateProduct} className="modalFormFlex">
+            <form onSubmit={handleCreateProduct} noValidate className="modalFormFlex">
               <div className="modalScrollBody">
                 <h2 className="modalTitle">Add Product</h2>
                 <p className="modalText">Create a new hair unit or silk styling care product.</p>
@@ -4771,19 +4803,33 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
               </div>
 
+              {productModalError && (
+                <div style={{ margin: '0 0 8px', padding: '8px 12px', borderRadius: '8px', background: '#FDF2F2', border: '1px solid #F5C2C2', color: '#B42318', fontSize: '0.72rem', fontWeight: 600 }}>
+                  {productModalError}
+                </div>
+              )}
+
               <div className="modalActions">
                 <button
                   type="submit"
                   className="modalBtnSubmit"
                   disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
                 >
-                  {isImagePickerBusy || isVideoPickerBusy
-                    ? 'Uploading Media...'
-                    : isSavingProduct
-                      ? 'Saving to Live Site...'
-                      : 'Create Product'}
+                  {isImagePickerBusy || isVideoPickerBusy ? (
+                    <>
+                      <LoaderCircle size={14} className="spin-icon" />
+                      Uploading Media...
+                    </>
+                  ) : isSavingProduct ? (
+                    <>
+                      <LoaderCircle size={14} className="spin-icon" />
+                      Creating...
+                    </>
+                  ) : (
+                    'Create Product'
+                  )}
                 </button>
-                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => setIsAddProductOpen(false)}>Close</button>
+                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => { setProductModalError(''); setIsAddProductOpen(false); }}>Close</button>
               </div>
             </form>
           </div>
@@ -4792,9 +4838,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: EDIT PRODUCT */}
       {editingProduct && (
-        <div className="modalOverlay" onClick={() => setEditingProduct(null)}>
+        <div className="modalOverlay" onClick={() => { setProductModalError(''); setEditingProduct(null); }}>
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
-            <form onSubmit={handleUpdateProduct} className="modalFormFlex">
+            <form onSubmit={handleUpdateProduct} noValidate className="modalFormFlex">
               <div className="modalScrollBody">
                 <h2 className="modalTitle">Edit Product</h2>
                 <p className="modalText">Update images, description, details, price and stock.</p>
@@ -4936,19 +4982,33 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
               </div>
 
+              {productModalError && (
+                <div style={{ margin: '0 0 8px', padding: '8px 12px', borderRadius: '8px', background: '#FDF2F2', border: '1px solid #F5C2C2', color: '#B42318', fontSize: '0.72rem', fontWeight: 600 }}>
+                  {productModalError}
+                </div>
+              )}
+
               <div className="modalActions">
                 <button
                   type="submit"
                   className="modalBtnSubmit"
                   disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
                 >
-                  {isImagePickerBusy || isVideoPickerBusy
-                    ? 'Uploading Media...'
-                    : isSavingProduct
-                      ? 'Saving to Live Site...'
-                      : 'Save Changes'}
+                  {isImagePickerBusy || isVideoPickerBusy ? (
+                    <>
+                      <LoaderCircle size={14} className="spin-icon" />
+                      Uploading Media...
+                    </>
+                  ) : isSavingProduct ? (
+                    <>
+                      <LoaderCircle size={14} className="spin-icon" />
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
                 </button>
-                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => setEditingProduct(null)}>Close</button>
+                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => { setProductModalError(''); setEditingProduct(null); }}>Close</button>
               </div>
             </form>
           </div>

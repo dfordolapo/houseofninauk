@@ -186,6 +186,12 @@ export default function ProductImagePicker({
     if (onBusyChange) onBusyChange(busy);
   }, [busy, onBusyChange]);
 
+  useEffect(() => {
+    return () => {
+      if (onBusyChange) onBusyChange(false);
+    };
+  }, [onBusyChange]);
+
   return (
     <div className="product-image-picker">
       <div className="product-picker-header-row">

@@ -65,11 +65,13 @@ export default function ProductVariantsEditor({
             background: '#fff',
             fontSize: '0.68rem',
             fontWeight: 600,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
             cursor: 'pointer'
           }}
         >
           <Plus size={12} />
-          Add Variant
+          Add
         </button>
       </div>
 
