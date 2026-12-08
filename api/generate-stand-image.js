@@ -10,11 +10,26 @@
  * ============================================================================
  */
 
-const GEMINI_IMAGE_MODELS = [
+const WIG_MODELS = [
   'gemini-3-pro-image',
   'gemini-3.1-flash-image',
   'gemini-2.5-flash-image'
 ];
+
+const ACCESSORY_MODELS = [
+  'gemini-3.1-flash-image',
+  'gemini-2.5-flash-image',
+  'gemini-3-pro-image'
+];
+
+function isNonWigProduct(category = '', productName = '') {
+  const combined = `${category} ${productName}`.toLowerCase();
+  return /\b(bag|tote|pouch|scarf|scarves|silk|accessor|band|bonnet|care|comb|brush|wax|spray|serum|cap)\b/i.test(combined);
+}
+
+function selectModelsForProduct(category = '', productName = '') {
+  return isNonWigProduct(category, productName) ? ACCESSORY_MODELS : WIG_MODELS;
+}
 
 function buildStudioPrompt(category = '', productName = '', { laceTypes = '', lengths = '', referenceCount = 1 } = {}) {
   const normalized = String(category).toLowerCase();
@@ -197,8 +212,9 @@ export default async function handler(req, res) {
     let payload = null;
     let lastStatus = 502;
     let lastErrorMessage = '';
+    const modelsToTry = selectModelsForProduct(category, productName);
 
-    for (const modelName of GEMINI_IMAGE_MODELS) {
+    for (const modelName of modelsToTry) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const geminiResponse = await fetch(endpoint, {
         method: 'POST',
