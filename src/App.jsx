@@ -40,6 +40,8 @@ const SEEN_HERO_STORAGE_KEY = 'house_of_nina_seen_welcome_v1';
 
 
 function usePullToRefresh(enabled = true) {
+  const [pullState, setPullState] = useState({ distance: 0, ready: false, refreshing: false });
+
   useEffect(() => {
     if (!enabled) return;
     let startY = 0;
@@ -61,18 +63,32 @@ function usePullToRefresh(enabled = true) {
     };
     const onMove = (e) => {
       if (!pulling) return;
-      if (hasOpenOverlay() || getScrollTop() > 2) { pulling = false; return; }
+      if (hasOpenOverlay() || getScrollTop() > 2) {
+        pulling = false;
+        setPullState({ distance: 0, ready: false, refreshing: false });
+        return;
+      }
       const t = e.touches && e.touches[0];
       if (!t) return;
-      lastDy = t.clientY - startY;
+      lastDy = Math.max(0, t.clientY - startY);
+      if (lastDy > 8) {
+        setPullState({
+          distance: Math.min(110, lastDy * 0.5),
+          ready: lastDy >= threshold,
+          refreshing: false
+        });
+      }
     };
     const onEnd = () => {
       if (pulling && lastDy >= threshold && getScrollTop() <= 2 && !hasOpenOverlay()) {
         pulling = false;
-        window.location.reload();
+        setPullState({ distance: 56, ready: true, refreshing: true });
+        setTimeout(() => window.location.reload(), 240);
+        return;
       }
       pulling = false;
       lastDy = 0;
+      setPullState({ distance: 0, ready: false, refreshing: false });
     };
     window.addEventListener('touchstart', onStart, { passive: true });
     window.addEventListener('touchmove', onMove, { passive: true });
@@ -83,9 +99,64 @@ function usePullToRefresh(enabled = true) {
       window.removeEventListener('touchend', onEnd);
     };
   }, [enabled]);
+
+  return pullState;
 }
+
+function PullToRefreshPill({ state }) {
+  if (!state || (!state.refreshing && state.distance <= 8)) return null;
+  const progress = Math.min(1, state.distance / 45);
+  return (
+    <div
+      aria-live="polite"
+      style={{
+        position: 'fixed',
+        top: '14px',
+        left: '50%',
+        transform: `translate(-50%, ${Math.round(Math.min(44, state.distance * 0.55) - 6)}px)`,
+        zIndex: 99999,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '9px',
+        padding: '8px 16px',
+        borderRadius: '999px',
+        background: 'rgba(28, 22, 20, 0.94)',
+        color: '#F8F5F0',
+        border: state.ready || state.refreshing ? '1px solid #C5A059' : '1px solid rgba(197, 160, 89, 0.35)',
+        boxShadow: '0 10px 30px rgba(28, 22, 20, 0.28)',
+        fontSize: '11.5px',
+        fontWeight: 600,
+        letterSpacing: '0.04em',
+        pointerEvents: 'none',
+        opacity: Math.max(0.4, progress),
+        transition: state.refreshing ? 'all 0.2s ease' : 'border-color 0.15s ease'
+      }}
+    >
+      <span
+        style={{
+          width: '14px',
+          height: '14px',
+          borderRadius: '50%',
+          border: '2px solid rgba(197, 160, 89, 0.28)',
+          borderTopColor: '#C5A059',
+          display: 'inline-block',
+          transform: state.refreshing ? undefined : `rotate(${Math.round(state.distance * 5)}deg)`,
+          animation: state.refreshing ? 'spin 0.7s linear infinite' : undefined
+        }}
+      />
+      <span>
+        {state.refreshing
+          ? 'Refreshing House of Nina...'
+          : state.ready
+            ? 'Release to refresh'
+            : 'Pull to refresh'}
+      </span>
+    </div>
+  );
+}
+
 export default function App() {
-  usePullToRefresh(true);
+  const pullState = usePullToRefresh(true);
   const publicProducts = useCatalog();
 
   // Mobile drawer state
@@ -721,6 +792,7 @@ export default function App() {
 
   return (
     <div className={`wigverse-app ${showHero ? 'is-hero-active' : ''} ${isCollectionsPageOpen ? 'is-collections-active' : ''}`}>
+      <PullToRefreshPill state={pullState} />
       {/* SECTION 1: NAVIGATION */}
       <Header
         onOpenMobileMenu={() => setIsMobileMenuOpen(true)}

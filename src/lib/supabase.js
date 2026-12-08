@@ -553,3 +553,33 @@ export async function deleteSubscriberInDb(id) {
     return { data: null, error: err, source: 'fallback' };
   }
 }
+
+export async function fetchStoreSettingFromDb(key) {
+  if (!isSupabaseConfigured || !supabase || !key) {
+    return { data: null, error: null, source: 'local' };
+  }
+  try {
+    const { data, error } = await supabase
+      .from('store_settings')
+      .select('value')
+      .eq('key', key)
+      .maybeSingle();
+    return { data: error ? null : (data?.value ?? null), error, source: 'supabase' };
+  } catch (err) {
+    return { data: null, error: err, source: 'fallback' };
+  }
+}
+
+export async function upsertStoreSettingInDb(key, value) {
+  if (!isSupabaseConfigured || !supabase || !key) {
+    return { data: value, error: null, source: 'local' };
+  }
+  try {
+    const { error } = await supabase
+      .from('store_settings')
+      .upsert({ key, value }, { onConflict: 'key' });
+    return { data: value, error, source: 'supabase' };
+  } catch (err) {
+    return { data: null, error: err, source: 'fallback' };
+  }
+}

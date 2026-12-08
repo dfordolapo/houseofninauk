@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
-import { fetchProductsFromDb, upsertSubscriberInDb } from './supabase';
+import { fetchProductsFromDb, upsertSubscriberInDb, fetchStoreSettingFromDb, upsertStoreSettingInDb } from './supabase';
 
 export const INVENTORY_STORAGE_KEY = 'house_of_nina_admin_inventory_v3';
 const DELETED_PRODUCTS_STORAGE_KEY = 'house_of_nina_admin_deleted_products_v3';
@@ -261,11 +261,32 @@ export function getIgFeedIds() {
 
 export function saveIgFeedIds(ids) {
   try {
-    localStorage.setItem(IG_FEED_STORAGE_KEY, JSON.stringify(ids));
+    if (ids === null) {
+      localStorage.removeItem(IG_FEED_STORAGE_KEY);
+    } else {
+      localStorage.setItem(IG_FEED_STORAGE_KEY, JSON.stringify(ids));
+    }
   } catch {}
   try {
     window.dispatchEvent(new CustomEvent(IG_FEED_EVENT));
   } catch {}
+  upsertStoreSettingInDb('ig_feed_ids', ids).catch(() => {});
+}
+
+export async function refreshIgFeedFromDb() {
+  const { data, error } = await fetchStoreSettingFromDb('ig_feed_ids');
+  if (error || data === undefined) return getIgFeedIds();
+  if (Array.isArray(data)) {
+    try { localStorage.setItem(IG_FEED_STORAGE_KEY, JSON.stringify(data)); } catch {}
+    try { window.dispatchEvent(new CustomEvent(IG_FEED_EVENT)); } catch {}
+    return data;
+  }
+  if (data === null) {
+    try { localStorage.removeItem(IG_FEED_STORAGE_KEY); } catch {}
+    try { window.dispatchEvent(new CustomEvent(IG_FEED_EVENT)); } catch {}
+    return null;
+  }
+  return getIgFeedIds();
 }
 
 export function subscribeToIgFeed(listener) {
@@ -295,6 +316,15 @@ export function saveComboDeals(combos) {
   try {
     window.dispatchEvent(new CustomEvent(COMBO_DEALS_EVENT));
   } catch {}
+  upsertStoreSettingInDb('combo_deals', combos).catch(() => {});
+}
+
+export async function refreshComboDealsFromDb() {
+  const { data, error } = await fetchStoreSettingFromDb('combo_deals');
+  if (error || !Array.isArray(data)) return getComboDeals();
+  try { localStorage.setItem(COMBO_DEALS_STORAGE_KEY, JSON.stringify(data)); } catch {}
+  try { window.dispatchEvent(new CustomEvent(COMBO_DEALS_EVENT)); } catch {}
+  return data;
 }
 
 export function subscribeToComboDeals(listener) {

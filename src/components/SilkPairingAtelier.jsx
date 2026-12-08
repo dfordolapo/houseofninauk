@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Eye, Plus, Check, Heart } from 'lucide-react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
-import { useCatalog, hasQuickViewVideo, getComboDeals, subscribeToComboDeals } from '../lib/catalog';
+import { useCatalog, hasQuickViewVideo, getComboDeals, subscribeToComboDeals, refreshComboDealsFromDb } from '../lib/catalog';
 import GoldStroke from './GoldStroke';
 
 export default function SilkPairingAtelier({ 
@@ -18,6 +18,9 @@ export default function SilkPairingAtelier({
   const catalogProducts = useCatalog();
 
   useEffect(() => {
+    refreshComboDealsFromDb()
+      .then(list => setComboDeals((Array.isArray(list) ? list : []).filter(c => c.isActive !== false)))
+      .catch(() => {});
     const sync = () => setComboDeals(getComboDeals().filter(c => c.isActive !== false));
     return subscribeToComboDeals(sync);
   }, []);

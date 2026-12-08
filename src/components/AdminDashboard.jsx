@@ -31,8 +31,10 @@ import {
   restoreProduct,
   getIgFeedIds,
   saveIgFeedIds,
+  refreshIgFeedFromDb,
   getComboDeals,
-  saveComboDeals
+  saveComboDeals,
+  refreshComboDealsFromDb
 } from '../lib/catalog';
 import { getItemCustomizationSummary } from '../lib/orderOptions';
 import ProductImagePicker from './ProductImagePicker';
@@ -886,6 +888,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
   useEffect(() => {
     if (!isOpen) return;
+    refreshIgFeedFromDb().then(setIgFeedIds).catch(() => {});
+    refreshComboDealsFromDb().then(setComboDeals).catch(() => {});
     fetchProductsFromDb().then(({ data, error }) => {
       if (error || !Array.isArray(data) || data.length === 0) return;
       setProducts(prev => {
@@ -2688,8 +2692,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       style={{ fontSize: '0.72rem', padding: '5px 10px' }}
                       onClick={() => {
                         setIgFeedIds(null);
-                        try { localStorage.removeItem('house_of_nina_admin_ig_feed_v3'); } catch {}
-                        window.dispatchEvent(new CustomEvent('house_of_nina_ig_feed_updated'));
+                        saveIgFeedIds(null);
                         triggerToast('Reset Homepage IG Feed to default');
                       }}
                     >

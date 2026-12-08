@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Heart, MessageCircle, Send, MoreHorizontal, ShoppingBag, Tag, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { INSTA_POSTS } from '../data/wigData';
-import { useCatalog, getIgFeedIds, subscribeToIgFeed } from '../lib/catalog';
+import { useCatalog, getIgFeedIds, subscribeToIgFeed, refreshIgFeedFromDb } from '../lib/catalog';
 import GoldStroke from './GoldStroke';
 
 export default function StyleCategories({ onSelectCategory, onQuickView, onToggleWishlist, onOpenReviews, wishlist = [] }) {
@@ -13,6 +13,7 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
   const catalogProducts = useCatalog();
 
   useEffect(() => {
+    refreshIgFeedFromDb().then(setIgFeedIds).catch(() => {});
     return subscribeToIgFeed(() => setIgFeedIds(getIgFeedIds()));
   }, []);
 
