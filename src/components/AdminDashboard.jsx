@@ -1302,48 +1302,48 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       return;
     }
 
-    const categoryName = productForm.categoryName || categories[0] || 'Wigs';
-    const isWigCategory = String(categoryName).toLowerCase().includes('wig');
-    const missing = [];
-    if (!String(productForm.name || '').trim()) missing.push('Product Title');
-    if (productForm.price === '' || productForm.price === null || Number.isNaN(Number(productForm.price))) missing.push('Price');
-    if (isWigCategory && !String(productForm.lengths || '').trim()) missing.push('Lengths');
-    if (isWigCategory && !String(productForm.laceTypes || '').trim()) missing.push('Lace / Material');
-    if (missing.length > 0) {
-      setProductModalError(`Please fill in: ${missing.join(', ')}.`);
-      return;
-    }
-
-    const images = productForm.images?.length ? productForm.images : (productForm.image ? [productForm.image] : []);
-    const parsedStock = parseInt(productForm.stockCount, 10);
-    const stockCount = Number.isNaN(parsedStock) ? 10 : Math.max(0, parsedStock);
-    const created = {
-      id: `hn-${Date.now()}`,
-      name: productForm.name.trim(),
-      categoryName,
-      category: categoryName,
-      price: parseFloat(productForm.price) || 200,
-      stockCount,
-      inStock: stockCount > 0,
-      isActive: true,
-      images,
-      image: images[0] || DEFAULT_PRODUCT_IMAGE,
-      video: (productForm.video || '').trim(),
-      description: productForm.description.trim(),
-      details: parseList(productForm.details),
-      tag: productForm.tag.trim(),
-      options: {
-        lengths: parseList(productForm.lengths, ','),
-        laceTypes: parseList(productForm.laceTypes, ','),
-        variantLabel: (productForm.variantLabel || '').trim(),
-        variants: normalizeProductVariants(productForm.variants)
-      },
-      rating: 5.0,
-      reviewsCount: 0
-    };
-
-    setIsSavingProduct(true);
     try {
+      const categoryName = productForm.categoryName || categories[0] || 'Wigs';
+      const isWigCategory = String(categoryName).toLowerCase().includes('wig');
+      const missing = [];
+      if (!String(productForm.name || '').trim()) missing.push('Product Title');
+      if (productForm.price === '' || productForm.price === null || Number.isNaN(Number(productForm.price))) missing.push('Price');
+      if (isWigCategory && !String(productForm.lengths || '').trim()) missing.push('Lengths');
+      if (isWigCategory && !String(productForm.laceTypes || '').trim()) missing.push('Lace / Material');
+      if (missing.length > 0) {
+        setProductModalError(`Please fill in: ${missing.join(', ')}.`);
+        return;
+      }
+
+      const images = productForm.images?.length ? productForm.images : (productForm.image ? [productForm.image] : []);
+      const parsedStock = parseInt(productForm.stockCount, 10);
+      const stockCount = Number.isNaN(parsedStock) ? 10 : Math.max(0, parsedStock);
+      const created = {
+        id: `hn-${Date.now()}`,
+        name: String(productForm.name || '').trim(),
+        categoryName,
+        category: categoryName,
+        price: parseFloat(productForm.price) || 200,
+        stockCount,
+        inStock: stockCount > 0,
+        isActive: true,
+        images,
+        image: images[0] || DEFAULT_PRODUCT_IMAGE,
+        video: String(productForm.video || '').trim(),
+        description: String(productForm.description || '').trim(),
+        details: parseList(productForm.details),
+        tag: String(productForm.tag || '').trim(),
+        options: {
+          lengths: parseList(productForm.lengths, ','),
+          laceTypes: parseList(productForm.laceTypes, ','),
+          variantLabel: String(productForm.variantLabel || '').trim(),
+          variants: normalizeProductVariants(productForm.variants)
+        },
+        rating: 5.0,
+        reviewsCount: 0
+      };
+
+      setIsSavingProduct(true);
       const { data: savedProduct, error } = await upsertProductInDb(created);
       if (error) {
         console.warn('[House of Nina] Could not save product in cloud', error);
@@ -2782,7 +2782,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     type="button"
                     className="btnPrimary"
                     onClick={() => {
-                      setProductForm({ name: '', categoryName: categories[0] || 'Wigs', price: '', stockCount: 10, image: '' });
+                      setProductForm(emptyProductForm(categories[0] || 'Wigs'));
+                      setProductModalError('');
                       setIsAddProductOpen(true);
                     }}
                   >
