@@ -15,7 +15,11 @@ const GEMINI_IMAGE_MODEL = 'gemini-2.5-flash-image';
 function buildStudioPrompt(category = '', productName = '') {
   const normalized = String(category).toLowerCase();
   const nameLower = String(productName).toLowerCase();
-  const titleHint = productName ? ` (${productName})` : '';
+  const strictRule =
+    'CRITICAL FIDELITY RULE: Keep the product 100% identical to the uploaded photo. ' +
+    'Do NOT restyle, lengthen, shorten, recolor, add curls/waves/layers/bangs, or invent any logos, clasps, patterns, or details that are not in the original photo. ' +
+    'Only place the exact product onto the stand and replace the background with the studio setting. ' +
+    'Soft, even studio lighting, crisp focus, vertical 3:4 framing, no text, no watermarks, no hands, no people or mannequins.';
 
   if (
     normalized.includes('bag') ||
@@ -25,43 +29,35 @@ function buildStudioPrompt(category = '', productName = '') {
     nameLower.includes('pouch')
   ) {
     return (
-      `Transform this product photo${titleHint} into a luxury editorial studio product photograph ` +
-      `matching a minimalist boutique catalog. Hang or display this exact tote bag — preserving its exact fabric, ` +
-      `color, stitching, logo or print, and handles — neatly on a sleek, minimalist matte-black metal bag display ` +
-      `stand with a flat matte-black base, resting on a smooth warm stone/sand surface against a clean warm ` +
-      `cream-beige studio backdrop (#EFE2CB to #E7D6BA). Soft, even studio lighting, crisp focus, vertical 3:4 ` +
-      `framing, no text, no watermarks, no hands or people.`
+      'Place the exact tote bag from the uploaded photo — preserving its exact fabric, color, stitching, ' +
+      'logos, hardware, shape, and handles — hanging neatly on a sleek, minimalist matte-black metal bag display ' +
+      'stand with a flat matte-black base, resting on a smooth warm stone/sand surface against a clean warm ' +
+      `cream-beige studio backdrop (#EFE2CB to #E7D6BA). ${strictRule}`
     );
   }
 
   if (normalized.includes('scarf') || normalized.includes('silk')) {
     return (
-      `Transform this product photo${titleHint} into a luxury editorial studio product photograph ` +
-      `matching a minimalist silk boutique catalog. Drape this exact scarf — preserving its exact fabric color, ` +
-      `sheen, border, and pattern — symmetrically over a sleek, minimalist matte-black metal T-bar display stand ` +
-      `with a flat rectangular matte-black base, resting on a smooth warm stone/sand surface against a clean ` +
-      `warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). Soft, even studio lighting, crisp focus, ` +
-      `vertical 3:4 framing, no text, no watermarks, no hands or people.`
+      'Drape the exact scarf from the uploaded photo — preserving its exact fabric color, sheen, border, ' +
+      'and pattern — symmetrically over a sleek, minimalist matte-black metal T-bar display stand with a flat ' +
+      'rectangular matte-black base, resting on a smooth warm stone/sand surface against a clean warm cream-beige ' +
+      `studio backdrop (#EFE2CB to #E7D6BA). ${strictRule}`
     );
   }
 
   if (normalized.includes('accessor') || normalized.includes('band') || normalized.includes('bonnet') || normalized.includes('care')) {
     return (
-      `Transform this product photo${titleHint} into a luxury editorial studio product photograph ` +
-      `matching a minimalist hair atelier catalog. Display this exact product — preserving its exact color, ` +
-      `material, and design — cleanly on a sleek minimalist matte-black metal display stand on a smooth warm ` +
-      `stone/sand surface against a clean warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). Soft, even ` +
-      `studio lighting, crisp focus, vertical 3:4 framing, no text, no watermarks, no hands or people.`
+      'Display the exact hair accessory from the uploaded photo — preserving its exact color, material, shape, ' +
+      'and design — neatly on a sleek minimalist matte-black metal display stand on a smooth warm stone/sand surface ' +
+      `against a clean warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). ${strictRule}`
     );
   }
 
   return (
-    `Transform this product photo${titleHint} into a luxury editorial studio product photograph ` +
-    `matching a minimalist wig boutique catalog. Place this exact hair wig — preserving its exact hair color, ` +
-    `texture, length, curl or wave pattern, parting, and HD lace hairline — onto a sleek, minimalist matte-black ` +
-    `metal wig stand with a round matte-black base, resting on a smooth warm stone/sand surface against a clean ` +
-    `warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). Soft, even studio lighting, crisp focus, ` +
-    `vertical 3:4 framing, no text, no watermarks, no hands or people.`
+    'Place the exact hair wig from the uploaded photo — preserving its exact hair color, highlights, density, ' +
+    'texture, length, curl or wave pattern, parting, and lace hairline — onto a sleek, minimalist matte-black ' +
+    'metal wig stand with a round matte-black base, resting on a smooth warm stone/sand surface against a clean ' +
+    `warm cream-beige studio backdrop (#EFE2CB to #E7D6BA). ${strictRule}`
   );
 }
 
