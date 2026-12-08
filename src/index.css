@@ -6579,7 +6579,7 @@ video::-moz-media-controls {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center center;
   display: block;
 }
 
@@ -15572,7 +15572,7 @@ video::-moz-media-controls {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 20%;
+    object-position: center center;
   }
 }
 .btn-primary-editorial:active { transform: translateY(0); opacity: .92; }

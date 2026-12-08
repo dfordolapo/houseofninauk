@@ -49,6 +49,7 @@ function buildStudioPrompt(category = '', productName = '', { laceTypes = '', le
     'Do NOT redraw, restyle, lengthen, shorten, thin out, thicken, recolor, brighten, darken, smooth, add or remove curls/waves/layers/bangs, change the parting, alter the closure/frontal type, or invent any logos, clasps, patterns, stitching, or details not present in the original photo(s). ' +
     'Preserve the exact silhouette, hair fullness/volume, hair strands, texture, colour/highlights, proportions, and surface details 1:1 from the input image(s). ' +
     'ONLY remove the original background/mannequin/person/hand and composite the exact untouched product onto the matte-black stand in the studio setting. ' +
+    'FULL-FRAME COMPOSITION: Fill 85-90% of the vertical 3:4 frame with the product and stand. Keep minimal headroom (only ~5-8% empty backdrop above the top of the wig/product) so the ENTIRE hair length from crown to tips — plus the matte-black stand base — is completely visible inside the frame with zero cut-off. ' +
     'Neutral soft studio lighting that preserves true product colour, crisp focus, vertical 3:4 framing, no text, no watermarks, no hands, no people or mannequins.';
 
   if (

@@ -14,6 +14,60 @@ function replaceExtWithWebp(filename = 'upload.webp') {
   return `${base}.webp`;
 }
 
+function detectExcessTopCrop(ctx, width, height) {
+  try {
+    const maxScanY = Math.floor(height * 0.42);
+    if (maxScanY < 20) return 0;
+    const { data } = ctx.getImageData(0, 0, width, maxScanY);
+
+    // Sample top-left and top-right corners to estimate backdrop colour
+    const px = (x, y) => {
+      const idx = (y * width + x) * 4;
+      return [data[idx], data[idx + 1], data[idx + 2], data[idx + 3]];
+    };
+    const tl = px(Math.min(4, width - 1), 2);
+    const tr = px(Math.max(0, width - 5), 2);
+    const cornerDiff = Math.abs(tl[0] - tr[0]) + Math.abs(tl[1] - tr[1]) + Math.abs(tl[2] - tr[2]);
+    // Only auto-trim when the top edge is a reasonably uniform backdrop
+    if (cornerDiff > 90) return 0;
+
+    const bgR = (tl[0] + tr[0]) / 2;
+    const bgG = (tl[1] + tr[1]) / 2;
+    const bgB = (tl[2] + tr[2]) / 2;
+    const stepX = Math.max(1, Math.floor(width / 80));
+
+    let subjectStartY = 0;
+    for (let y = 0; y < maxScanY; y += 2) {
+      let nonBgCount = 0;
+      let totalSampled = 0;
+      for (let x = 0; x < width; x += stepX) {
+        const idx = (y * width + x) * 4;
+        const a = data[idx + 3];
+        totalSampled += 1;
+        if (a < 20) continue;
+        const dist =
+          Math.abs(data[idx] - bgR) +
+          Math.abs(data[idx + 1] - bgG) +
+          Math.abs(data[idx + 2] - bgB);
+        if (dist > 68) nonBgCount += 1;
+      }
+      if (nonBgCount / Math.max(1, totalSampled) > 0.04) {
+        subjectStartY = y;
+        break;
+      }
+      subjectStartY = y;
+    }
+
+    const minHeadroom = Math.round(height * 0.06);
+    const cropY = subjectStartY - minHeadroom;
+    // Only trim if there is genuinely excessive empty space (>12% of height)
+    if (cropY < Math.round(height * 0.12)) return 0;
+    return Math.min(cropY, Math.floor(height * 0.35));
+  } catch {
+    return 0;
+  }
+}
+
 export function fileToWebpFile(file, maxDimension = 1200, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -25,12 +79,23 @@ export function fileToWebpFile(file, maxDimension = 1200, quality = 0.82) {
         const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
         const width = Math.max(1, Math.round(image.width * scale));
         const height = Math.max(1, Math.round(image.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(image, 0, 0, width, height);
-        canvas.toBlob(
+        const workCanvas = document.createElement('canvas');
+        workCanvas.width = width;
+        workCanvas.height = height;
+        const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+        workCtx.drawImage(image, 0, 0, width, height);
+
+        const cropTop = detectExcessTopCrop(workCtx, width, height);
+        let outCanvas = workCanvas;
+        if (cropTop > 0 && height - cropTop > 120) {
+          outCanvas = document.createElement('canvas');
+          outCanvas.width = width;
+          outCanvas.height = height - cropTop;
+          const outCtx = outCanvas.getContext('2d');
+          outCtx.drawImage(workCanvas, 0, cropTop, width, height - cropTop, 0, 0, width, height - cropTop);
+        }
+
+        outCanvas.toBlob(
           (blob) => {
             if (!blob) {
               reject(new Error('WebP conversion failed.'));
