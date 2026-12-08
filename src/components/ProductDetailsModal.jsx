@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing } from 'lucide-react';
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
@@ -510,7 +510,7 @@ export default function ProductDetailsModal({
                   padding: '2px 0'
                 }}
               >
-                Read &amp; Write Review â†’
+                Read &amp; Write Review &rarr;
               </button>
             </div>
           </div>
