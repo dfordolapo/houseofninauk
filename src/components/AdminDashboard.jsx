@@ -79,8 +79,7 @@ const emptyProductForm = (category = 'Wigs') => ({
   details: '',
   tag: '',
   lengths: '',
-  laceTypes: '',
-  densities: ''
+  laceTypes: ''
 });
 
 // Initial Shipping Rates (Synchronized with Official Shipping & Delivery Policy)
@@ -1299,14 +1298,16 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     }
     const images = productForm.images?.length ? productForm.images : (productForm.image ? [productForm.image] : []);
     const categoryName = productForm.categoryName || categories[0] || 'Wigs';
+    const parsedStock = parseInt(productForm.stockCount, 10);
+    const stockCount = Number.isNaN(parsedStock) ? 10 : Math.max(0, parsedStock);
     const created = {
       id: `hn-${Date.now()}`,
       name: productForm.name.trim(),
       categoryName,
       category: categoryName,
       price: parseFloat(productForm.price) || 200,
-      stockCount: parseInt(productForm.stockCount) || 10,
-      inStock: true,
+      stockCount,
+      inStock: stockCount > 0,
       isActive: true,
       images,
       image: images[0] || DEFAULT_PRODUCT_IMAGE,
@@ -1316,8 +1317,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       tag: productForm.tag.trim(),
       options: {
         lengths: parseList(productForm.lengths, ','),
-        laceTypes: parseList(productForm.laceTypes, ','),
-        densities: parseList(productForm.densities, ',')
+        laceTypes: parseList(productForm.laceTypes, ',')
       },
       rating: 5.0,
       reviewsCount: 0
@@ -4632,7 +4632,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                 <div className="product-admin-form">
                   <div className="product-admin-field">
-                    <label>Product Title</label>
+                    <label>Product Title *</label>
                     <input
                       type="text"
                       value={productForm.name}
@@ -4644,7 +4644,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Category</label>
+                      <label>Category *</label>
                       <select
                         value={productForm.categoryName}
                         onChange={(e) => setProductForm({ ...productForm, categoryName: e.target.value })}
@@ -4653,7 +4653,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       </select>
                     </div>
                     <div className="product-admin-field">
-                      <label>Price (£ GBP)</label>
+                      <label>Price (£ GBP) *</label>
                       <input
                         type="number"
                         step="0.01"
@@ -4668,7 +4668,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Stock Quantity</label>
+                      <label>Stock Quantity <span>(optional)</span></label>
                       <input
                         type="number"
                         min="0"
@@ -4677,7 +4677,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       />
                     </div>
                     <div className="product-admin-field">
-                      <label>Badge / Tag</label>
+                      <label>Badge / Tag <span>(optional)</span></label>
                       <input
                         type="text"
                         value={productForm.tag}
@@ -4688,7 +4688,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
 
                   <div className="product-admin-field">
-                    <label>Product Description</label>
+                    <label>Product Description <span>(optional)</span></label>
                     <textarea
                       rows={3}
                       value={productForm.description}
@@ -4698,7 +4698,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
 
                   <div className="product-admin-field">
-                    <label>Details <span>(one per line)</span></label>
+                    <label>Details <span>(optional, one per line)</span></label>
                     <textarea
                       rows={3}
                       value={productForm.details}
@@ -4709,7 +4709,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Lengths <span>(comma separated)</span></label>
+                      <label>Lengths <span>(optional, comma separated)</span></label>
                       <input
                         type="text"
                         value={productForm.lengths}
@@ -4718,7 +4718,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       />
                     </div>
                     <div className="product-admin-field">
-                      <label>Lace / Material</label>
+                      <label>Lace / Material <span>(optional)</span></label>
                       <input
                         type="text"
                         value={productForm.laceTypes}
@@ -4726,16 +4726,6 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         placeholder="Lace options (e.g. 13x4 HD Frontal)"
                       />
                     </div>
-                  </div>
-
-                  <div className="product-admin-field">
-                    <label>Densities / Variants <span>(comma separated)</span></label>
-                    <input
-                      type="text"
-                      value={productForm.densities}
-                      onChange={(e) => setProductForm({ ...productForm, densities: e.target.value })}
-                      placeholder="Density options (e.g. 180%, 200%)"
-                    />
                   </div>
 
                   <ProductImagePicker
@@ -4784,7 +4774,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                 <div className="product-admin-form">
                   <div className="product-admin-field">
-                    <label>Product Title</label>
+                    <label>Product Title *</label>
                     <input
                       type="text"
                       value={editingProduct.name}
@@ -4795,7 +4785,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Category</label>
+                      <label>Category *</label>
                       <select
                         value={editingProduct.categoryName || editingProduct.category || 'Wigs'}
                         onChange={(e) => setEditingProduct({
@@ -4808,7 +4798,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       </select>
                     </div>
                     <div className="product-admin-field">
-                      <label>Price (£ GBP)</label>
+                      <label>Price (£ GBP) *</label>
                       <input
                         type="number"
                         step="0.01"
@@ -4822,7 +4812,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Stock Quantity</label>
+                      <label>Stock Quantity <span>(optional)</span></label>
                       <input
                         type="number"
                         min="0"
@@ -4831,7 +4821,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       />
                     </div>
                     <div className="product-admin-field">
-                      <label>Badge / Tag</label>
+                      <label>Badge / Tag <span>(optional)</span></label>
                       <input
                         type="text"
                         value={editingProduct.tag || ''}
@@ -4842,7 +4832,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
 
                   <div className="product-admin-field">
-                    <label>Product Description</label>
+                    <label>Product Description <span>(optional)</span></label>
                     <textarea
                       rows={3}
                       value={editingProduct.description || ''}
@@ -4851,7 +4841,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
 
                   <div className="product-admin-field">
-                    <label>Details <span>(one per line)</span></label>
+                    <label>Details <span>(optional, one per line)</span></label>
                     <textarea
                       rows={3}
                       value={Array.isArray(editingProduct.details) ? editingProduct.details.join('\n') : (editingProduct.details || '')}
@@ -4861,7 +4851,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
-                      <label>Lengths <span>(comma separated)</span></label>
+                      <label>Lengths <span>(optional, comma separated)</span></label>
                       <input
                         type="text"
                         value={(editingProduct.options?.lengths || []).join(', ')}
@@ -4872,7 +4862,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       />
                     </div>
                     <div className="product-admin-field">
-                      <label>Lace / Material</label>
+                      <label>Lace / Material <span>(optional)</span></label>
                       <input
                         type="text"
                         value={(editingProduct.options?.laceTypes || []).join(', ')}
@@ -4882,18 +4872,6 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         })}
                       />
                     </div>
-                  </div>
-
-                  <div className="product-admin-field">
-                    <label>Densities / Variants <span>(comma separated)</span></label>
-                    <input
-                      type="text"
-                      value={(editingProduct.options?.densities || []).join(', ')}
-                      onChange={(e) => setEditingProduct({
-                        ...editingProduct,
-                        options: { ...(editingProduct.options || {}), densities: parseList(e.target.value, ',') }
-                      })}
-                    />
                   </div>
 
                   <ProductImagePicker
