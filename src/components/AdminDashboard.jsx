@@ -1357,6 +1357,10 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       setIsAddProductOpen(false);
       setProductForm(emptyProductForm(categoryName));
       triggerToast(`✓ "${persisted.name}" created and live on site`);
+    } catch (err) {
+      const errMsg = err?.message || 'Unexpected error creating product.';
+      setProductModalError(errMsg);
+      triggerToast(errMsg);
     } finally {
       setIsSavingProduct(false);
     }
@@ -1425,6 +1429,10 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       setProducts(nextProducts);
       setEditingProduct(null);
       triggerToast(`✓ "${persisted.name}" updated and live on site`);
+    } catch (err) {
+      const errMsg = err?.message || 'Unexpected error updating product.';
+      setProductModalError(errMsg);
+      triggerToast(errMsg);
     } finally {
       setIsSavingProduct(false);
     }
@@ -4811,7 +4819,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
               <div className="modalActions">
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={handleCreateProduct}
                   className="modalBtnSubmit"
                   disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
                 >
@@ -4990,7 +4999,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
               <div className="modalActions">
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={handleUpdateProduct}
                   className="modalBtnSubmit"
                   disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
                 >
