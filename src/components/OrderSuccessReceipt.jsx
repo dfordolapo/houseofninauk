@@ -265,6 +265,8 @@ export default function OrderSuccessReceipt({
 
   const deliveryMethod = activeOrder?.deliveryMethod || 'Royal Mail 48 Tracked (Free)';
   const paymentMethod = activeOrder?.paymentMethod || 'Stripe Verified Card (•••• 4892)';
+  const paymentStatus = String(activeOrder?.paymentStatus || '').toLowerCase();
+  const isAwaitingBankTransfer = paymentStatus.includes('awaiting');
   const customerName = activeOrder?.customer?.fullName || 'Valued Client';
   const customerEmail = activeOrder?.customer?.email || 'client@houseofnina.co.uk';
   const customerAddress = activeOrder?.customer?.address
@@ -569,7 +571,7 @@ export default function OrderSuccessReceipt({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                   <span className="order-details-status-pill">
                     <Check size={11} strokeWidth={2.5} />
-                    <span>Payment Confirmed • Processing</span>
+                    <span>{isAwaitingBankTransfer ? 'Awaiting Bank Transfer ? Order Reserved' : 'Payment Confirmed ? Processing'}</span>
                   </span>
                 </div>
                 <h2 style={{
@@ -757,7 +759,7 @@ export default function OrderSuccessReceipt({
                 )}
 
                 <div className="order-details-summary-row order-details-summary-total">
-                  <span>Total Paid</span>
+                  <span>{isAwaitingBankTransfer ? 'Total Due (Bank Transfer)' : 'Total Paid'}</span>
                   <span>{currencySymbol}{total}</span>
                 </div>
               </div>

@@ -831,7 +831,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           shippingCost: Number(o.shipping_fee || 0),
           total: Number(o.total_amount || 0),
           status: (o.fulfillment_status || 'confirmed').toLowerCase(),
-          paymentStatus: o.payment_status === 'paid' ? 'Paid' : 'Pending',
+          paymentStatus: o.payment_status === 'paid' ? 'Paid' : (o.payment_status === 'awaiting_bank_transfer' ? 'Awaiting Bank Transfer' : (o.payment_status || 'Pending')),
           paymentMethod: o.payment_method || 'Card',
           trackingNumber: o.tracking_number || '',
           notes: o.notes || ''
@@ -1119,7 +1119,20 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const handleMarkOrderRecovered = (orderId) => {
     handleAdvanceLifeline(orderId, 'confirmed');
     setRecoveryOrderTarget(null);
-    triggerToast(`✓ Order moved to Confirmed lifeline!`);
+    triggerToast('Order moved to Confirmed lifeline.');
+  };
+
+  const handleMarkBankTransferPaid = (orderId) => {
+    const confirmPaid = window.confirm('Confirm you have received this bank transfer? This will mark the order as paid.');
+    if (!confirmPaid) return;
+    setOrders(prev => prev.map(o => {
+      if (o.id === orderId || o.orderNumber === orderId) {
+        updateOrderInDb(o.orderNumber || o.id, { payment_status: 'paid', fulfillment_status: 'Confirmed' }).catch(err => console.warn('Supabase payment sync error:', err));
+        return { ...o, paymentStatus: 'Paid', status: o.status === 'pending_payment' ? 'confirmed' : o.status, fulfillmentStatus: o.status === 'pending_payment' ? 'Confirmed' : (o.fulfillmentStatus || 'Confirmed') };
+      }
+      return o;
+    }));
+    triggerToast('Payment marked as received (bank transfer).');
   };
 
   const isAnyModalOpen = Boolean(
@@ -2354,7 +2367,21 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                     <Edit2 size={14} />
                                     <span>Edit Order Details</span>
                                   </button>
-                                  {order.status === 'confirmed' && (
+                                  {(order.status === 'confirmed' && String(order.paymentStatus || '').toLowerCase().includes('awaiting')) && (
+                                    <button
+                                      type="button"
+                                      className="kebabItem"
+                                      onClick={() => {
+                                        handleMarkBankTransferPaid(order.id);
+                                        setOpenKebabId(null);
+                                        setKebabCoords(null);
+                                      }}
+                                    >
+                                      <CheckCircle size={14} />
+                                      <span>Mark Bank Transfer as Paid</span>
+                                    </button>
+                                  )}
+                                  {order.status === 'confirmed' && !String(order.paymentStatus || '').toLowerCase().includes('awaiting') && (
                                     <button
                                       type="button"
                                       className="kebabItem"

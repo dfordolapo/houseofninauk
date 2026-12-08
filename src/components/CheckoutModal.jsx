@@ -2066,7 +2066,7 @@ export default function CheckoutModal({
     });
   };
 
-  const completeSuccessfulOrder = (chosenPayment, stripePaymentIntentId = null) => {
+  const completeSuccessfulOrder = (chosenPayment, stripePaymentIntentId = null, opts = {}) => {
     const randomOrderNum = Math.floor(1000 + Math.random() * 9000);
     const now = new Date();
     const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) +
@@ -2087,7 +2087,7 @@ export default function CheckoutModal({
     } else if (chosenPayment === 'klarna') {
       paymentLabel = 'Klarna Pay in 3';
     } else if (chosenPayment === 'bank') {
-      paymentLabel = `Direct Bank Wire (${bankWireData.senderBank || 'Bank Wire'} - ${bankWireData.accountHolder || formData.fullName || 'Client'})`;
+      paymentLabel = `Manual Bank Wire (${bankWireData.senderBank || 'Bank Wire'} - ${bankWireData.accountHolder || formData.fullName || 'Client'})`;
     } else {
       paymentLabel = (chosenPayment || 'PAYMENT').toUpperCase();
     }
@@ -2104,10 +2104,11 @@ export default function CheckoutModal({
       orderId: assignedOrderNumber,
       createdAt: now.toISOString(),
       date: dateStr,
-      status: 'confirmed',
-      fulfillmentStatus: 'Confirmed',
-      paymentStatus: 'Paid',
+      status: opts.orderStatus || 'confirmed',
+      fulfillmentStatus: opts.fulfillmentStatus || 'Confirmed',
+      paymentStatus: opts.paymentStatus || 'Paid',
       stripePaymentIntentId: stripePaymentIntentId || null,
+      paymentReference: opts.paymentReference || null,
       customer: {
         fullName: formData.fullName || "",
         email: formData.email || "",
@@ -2186,6 +2187,7 @@ export default function CheckoutModal({
       }
 
       // Sync order to Supabase cloud PostgreSQL table
+      const isAwaitingWire = String(newOrder.paymentStatus || '').toLowerCase().includes('awaiting');
       createOrderInDb({
         reference: newOrder.orderNumber,
         client_name: newOrder.customer?.fullName || 'Client',
@@ -2198,8 +2200,8 @@ export default function CheckoutModal({
         total_amount: newOrder.total,
         currency: 'GBP',
         payment_method: paymentLabel,
-        payment_status: 'paid',
-        fulfillment_status: 'Confirmed',
+        payment_status: isAwaitingWire ? 'awaiting_bank_transfer' : 'paid',
+        fulfillment_status: isAwaitingWire ? 'Awaiting Payment' : 'Confirmed',
         stripe_payment_intent_id: stripePaymentIntentId || null,
         notes: newOrder.notes
       }).catch(err => console.warn('Supabase sync notice:', err));
@@ -2657,14 +2659,30 @@ export default function CheckoutModal({
       return;
     }
 
-    // Non-card methods: block fake confirmation until real provider confirmation is wired.
+    // Manual bank wire: place order as pending payment (admin confirms after funds clear)
+    if (chosenPayment === 'bank') {
+      if (!bankWireData.confirmedSent) {
+        setPaymentError({ code: 'bank_transfer_not_confirmed', title: 'Confirm Transfer', message: 'Please confirm you have sent (or will send) the bank transfer.', actionableAdvice: 'Tick the confirmation box after making the transfer. Your order will be placed as awaiting payment.' });
+        setStepError('Please confirm your bank transfer to place the order.');
+        return;
+      }
+      completeSuccessfulOrder('bank', null, {
+        paymentStatus: 'Awaiting Bank Transfer',
+        orderStatus: 'pending_payment',
+        fulfillmentStatus: 'Awaiting Payment',
+        paymentReference: (formData.bankRef || bankWireData.accountHolder || '').trim() || null
+      });
+      return;
+    }
+
+    // Other non-Stripe-confirmed custom methods remain blocked (use Stripe-confirmed methods)
     setIsSubmitting(false);
     setPaymentState('failed');
     setPaymentError({
       code: 'payment_not_confirmed',
       title: 'Payment Not Confirmed',
-      message: `${chosenPayment === 'bank' ? 'Bank transfer' : (chosenPayment || 'This payment method')} has not been confirmed by the payment provider.`,
-      actionableAdvice: 'Please pay by card (Stripe secure checkout) for immediate confirmed payment. Other methods will be enabled only after live confirmation is connected. No order was placed.'
+      message: `${(chosenPayment || 'This payment method')} is not confirmed by Stripe in this checkout flow.`,
+      actionableAdvice: 'Please use a Stripe-confirmed method (Card, Apple Pay, Google Pay, Klarna). No order was placed.'
     });
     setStepError('Payment was not confirmed. No order was placed.');
   };
