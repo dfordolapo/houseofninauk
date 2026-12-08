@@ -13,7 +13,7 @@ import {
   Truck
 } from 'lucide-react';
 import { BRAND_INFO } from '../data/wigData';
-import { getItemCustomizationSummary, validateDiscountCode } from '../lib/orderOptions';
+import { getItemCustomizationSummary, validateDiscountCode, refreshDiscountsFromDb, DISCOUNTS_EVENT } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
 
 export default function CartDrawer({ 
@@ -33,7 +33,16 @@ export default function CartDrawer({
   const [showOrderNote, setShowOrderNote] = useState(false);
   const [orderNote, setOrderNote] = useState('');
   const [savePromptItem, setSavePromptItem] = useState(null); // item pending save decision
+  const [, setDiscountTick] = useState(0);
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    refreshDiscountsFromDb().then(() => setDiscountTick(t => t + 1)).catch(() => {});
+    const onUpdate = () => setDiscountTick(t => t + 1);
+    window.addEventListener(DISCOUNTS_EVENT, onUpdate);
+    return () => window.removeEventListener(DISCOUNTS_EVENT, onUpdate);
+  }, [isOpen]);
 
   const subtotal = cartItems.reduce((acc, item) => acc + (item.price * (item.quantity || 1)), 0);
   const appliedPromo = appliedCode ? validateDiscountCode(appliedCode, subtotal) : null;

@@ -23,7 +23,9 @@ import {
   upsertSubscriberInDb,
   deleteSubscriberInDb,
   uploadProductImages,
-  fileToOptimizedDataUrl
+  fileToOptimizedDataUrl,
+  fetchStoreSettingFromDb,
+  upsertStoreSettingInDb
 } from '../lib/supabase';
 import {
   saveAdminInventory,
@@ -36,7 +38,7 @@ import {
   saveComboDeals,
   refreshComboDealsFromDb
 } from '../lib/catalog';
-import { getItemCustomizationSummary } from '../lib/orderOptions';
+import { getItemCustomizationSummary, saveAdminDiscounts, refreshDiscountsFromDb } from '../lib/orderOptions';
 import ProductImagePicker from './ProductImagePicker';
 import ProductVideoPicker from './ProductVideoPicker';
 import '../styles/admin.css';
@@ -890,6 +892,12 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     if (!isOpen) return;
     refreshIgFeedFromDb().then(setIgFeedIds).catch(() => {});
     refreshComboDealsFromDb().then(setComboDeals).catch(() => {});
+    refreshDiscountsFromDb().then(list => {
+      if (Array.isArray(list) && list.length > 0) setDiscounts(list);
+    }).catch(() => {});
+    fetchStoreSettingFromDb('courier_partners').then(({ data, error }) => {
+      if (!error && Array.isArray(data) && data.length > 0) setCourierPartners(data);
+    }).catch(() => {});
     fetchProductsFromDb().then(({ data, error }) => {
       if (error || !Array.isArray(data) || data.length === 0) return;
       setProducts(prev => {
@@ -904,8 +912,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     try { localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories)); } catch {}
   }, [categories]);
 
+  const didMountDiscountsRef = useRef(false);
   useEffect(() => {
-    try { localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(discounts)); } catch {}
+    if (!didMountDiscountsRef.current) {
+      didMountDiscountsRef.current = true;
+      return;
+    }
+    saveAdminDiscounts(discounts);
   }, [discounts]);
 
   useEffect(() => {
@@ -1604,6 +1617,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     }
     const next = [...courierPartners, name];
     setCourierPartners(next);
+    upsertStoreSettingInDb('courier_partners', next).catch(() => {});
     setDispatchCourier(name);
     setNewCourierName('');
     triggerToast(`✓ Courier partner "${name}" added`);
@@ -1616,6 +1630,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     }
     const next = courierPartners.filter(c => c !== name);
     setCourierPartners(next);
+    upsertStoreSettingInDb('courier_partners', next).catch(() => {});
     if (dispatchCourier === name) {
       setDispatchCourier(next[0] || '');
     }

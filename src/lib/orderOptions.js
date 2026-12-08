@@ -1,8 +1,11 @@
+import { fetchStoreSettingFromDb, upsertStoreSettingInDb } from './supabase';
+
 export const CAP_SIZES = ['Small (21")', 'Medium (22")', 'Large (23")', 'Custom'];
 
 export const PARTING_OPTIONS = ['Middle Part', 'Left Part', 'Right Part', 'Free Part', 'C Part'];
 
 const DISCOUNTS_STORAGE_KEY = 'house_of_nina_admin_discounts_v3';
+export const DISCOUNTS_EVENT = 'house_of_nina_discounts_updated';
 
 const FALLBACK_DISCOUNTS = [
   {
@@ -62,6 +65,28 @@ export function getAvailableDiscounts() {
   } catch {}
 
   return [...byCode.values()];
+}
+
+export function saveAdminDiscounts(discounts) {
+  try {
+    localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(discounts));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(DISCOUNTS_EVENT));
+  } catch {}
+  upsertStoreSettingInDb('discount_codes', discounts).catch(() => {});
+}
+
+export async function refreshDiscountsFromDb() {
+  const { data, error } = await fetchStoreSettingFromDb('discount_codes');
+  if (error || !Array.isArray(data)) return getAvailableDiscounts();
+  try {
+    localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(data));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(DISCOUNTS_EVENT));
+  } catch {}
+  return data;
 }
 
 export function validateDiscountCode(rawCode, subtotal = 0) {
