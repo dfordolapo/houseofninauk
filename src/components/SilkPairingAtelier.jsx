@@ -13,6 +13,7 @@ export default function SilkPairingAtelier({
   const [selectedWigIndex, setSelectedWigIndex] = useState(0);
   const [selectedScarfIndex, setSelectedScarfIndex] = useState(0);
   const [activeComboId, setActiveComboId] = useState(null);
+  const [userInteracted, setUserInteracted] = useState(false);
   const [comboDeals, setComboDeals] = useState(() => getComboDeals().filter(c => c.isActive !== false));
   const [isAdded, setIsAdded] = useState(false);
   const catalogProducts = useCatalog();
@@ -28,11 +29,25 @@ export default function SilkPairingAtelier({
   useEffect(() => {
     if (activeComboId === 'custom') return;
     if (comboDeals.length > 0 && (!activeComboId || !comboDeals.some(c => c.id === activeComboId))) {
-      setActiveComboId(comboDeals[0].id);
+      const randomIdx = Math.floor(Math.random() * comboDeals.length);
+      setActiveComboId(comboDeals[randomIdx].id);
     } else if (comboDeals.length === 0 && activeComboId) {
       setActiveComboId(null);
     }
   }, [comboDeals, activeComboId]);
+
+  // Auto-shuffle combo deals every 6s until the user picks one manually
+  useEffect(() => {
+    if (userInteracted || comboDeals.length <= 1 || activeComboId === 'custom') return;
+    const timer = setInterval(() => {
+      setActiveComboId(prev => {
+        const idx = comboDeals.findIndex(c => c.id === prev);
+        const nextIdx = (idx + 1) % comboDeals.length;
+        return comboDeals[nextIdx]?.id || prev;
+      });
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [comboDeals, userInteracted, activeComboId]);
 
   const wigs = catalogProducts.filter(p => p.category === 'Wigs');
   const scarves = catalogProducts.filter(p => p.category === 'Scarves');
@@ -65,7 +80,13 @@ export default function SilkPairingAtelier({
   const isWigWishlisted = wishlist.some(item => item.id === activeWig.id);
   const isScarfWishlisted = wishlist.some(item => item.id === activeScarf.id);
 
-  const discountPct = activeCombo ? Math.max(0, Math.min(90, Number(activeCombo.discountPercent) || 10)) : 10;
+  const matchedCombo = activeCombo || comboDeals.find(c => {
+    const p1 = resolveProduct(c.primaryProductId, c.primaryProductName);
+    const p2 = resolveProduct(c.secondaryProductId, c.secondaryProductName);
+    return p1?.id === activeWig.id && p2?.id === activeScarf.id;
+  }) || null;
+
+  const discountPct = matchedCombo ? Math.max(0, Math.min(90, Number(matchedCombo.discountPercent) || 10)) : 10;
   const bundleTotal = activeWig.price + activeScarf.price;
   const bundleDiscounted = Math.round(bundleTotal * (1 - discountPct / 100));
 
@@ -74,9 +95,9 @@ export default function SilkPairingAtelier({
       onAddToCart({
         ...activeWig,
         id: `${activeWig.id}-${activeScarf.id}-paired`,
-        name: activeCombo?.title
-          ? `${activeCombo.title}: ${activeWig.name} + ${activeScarf.name}`
-          : `${activeWig.name} + ${activeScarf.name} (Signature Pair)`,
+        name: matchedCombo?.title
+          ? `${matchedCombo.title}: ${activeWig.name} + ${activeScarf.name}`
+          : `${activeWig.name} + ${activeScarf.name} (Custom Set)`,
         price: bundleDiscounted
       });
       setIsAdded(true);
@@ -102,7 +123,7 @@ export default function SilkPairingAtelier({
                 <button
                   key={deal.id}
                   type="button"
-                  onClick={() => setActiveComboId(deal.id)}
+                  onClick={() => { setUserInteracted(true); setActiveComboId(deal.id); }}
                   style={{
                     padding: '6px 14px',
                     borderRadius: '999px',
@@ -183,7 +204,7 @@ export default function SilkPairingAtelier({
                   key={wig.id}
                   type="button"
                   className={`pairing-thumb-btn ${activeWig.id === wig.id ? 'active' : ''}`}
-                  onClick={() => { setActiveComboId('custom'); setSelectedWigIndex(idx); }}
+                  onClick={() => { setUserInteracted(true); setActiveComboId('custom'); setSelectedWigIndex(idx); }}
                   aria-label={`Select ${wig.name}`}
                 >
                   <img src={wig.image} alt="" />
@@ -257,7 +278,7 @@ export default function SilkPairingAtelier({
                   key={scarf.id}
                   type="button"
                   className={`pairing-thumb-btn ${activeScarf.id === scarf.id ? 'active' : ''}`}
-                  onClick={() => { setActiveComboId('custom'); setSelectedScarfIndex(idx); }}
+                  onClick={() => { setUserInteracted(true); setActiveComboId('custom'); setSelectedScarfIndex(idx); }}
                   aria-label={`Select ${scarf.name}`}
                 >
                   <img src={scarf.image} alt="" />
