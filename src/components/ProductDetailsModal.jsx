@@ -228,6 +228,7 @@ export default function ProductDetailsModal({
                 src={currentImage} 
                 alt={`${product.name} (${activeImageIndex + 1} of ${galleryImages.length})`} 
                 className="quickview-img" 
+                style={activeImageIndex > 0 && !String(currentImage || '').startsWith('/images/') ? { objectPosition: 'center 70%' } : undefined}
                 fetchPriority="high"
                 loading="eager"
                 decoding="async"
