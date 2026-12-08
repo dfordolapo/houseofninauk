@@ -1384,7 +1384,11 @@ export default function CheckoutModal({
 
   // Stripe native wallet (Apple Pay / Google Pay) via Payment Request
   const paymentRequestRef = useRef(null);
+  const latestCheckoutRef = useRef({ formData, cartItems, selectedShippingOption, selectedCountryCode });
+  latestCheckoutRef.current = { formData, cartItems, selectedShippingOption, selectedCountryCode };
+
   useEffect(() => {
+    if (!isOpen) return;
     let isMounted = true;
     const stripe = (window.Stripe && stripeKey && !String(stripeKey).includes('your_publishable_key'))
       ? (stripeInstanceRef.current || (stripeInstanceRef.current = window.Stripe(stripeKey)))
@@ -1404,21 +1408,41 @@ export default function CheckoutModal({
         setDeviceWallets(result ? { applePay: Boolean(result.applePay), googlePay: Boolean(result.googlePay) } : { applePay: false, googlePay: false });
       }).catch(() => {});
       pr.on('paymentmethod', async (ev) => {
-        setIsSubmitting(true); setPaymentState('processing'); setPaymentError(null); setAuthStatus('Authorizing wallet payment with Stripe...');
+        const snap = latestCheckoutRef.current;
+        setIsSubmitting(true); setPaymentState('processing'); setPaymentError(null); setAuthStatus('Authorizing wallet payment...');
         try {
           const orderRef = `HN-${Math.floor(1000 + Math.random() * 9000)}`;
-          const piResponse = await fetch('/api/create-payment-intent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cartItems, shippingOption: selectedShippingOption || {}, customer: { name: ev.payerName || formData.fullName || '', email: ev.payerEmail || formData.email || '', phone: ev.payerPhone || formData.phone || '', address: { line1: formData.address || '', postalCode: formData.postalCode || '', country: selectedCountryCode || 'GB' } }, orderReference: orderRef, currency: formData.currency || 'GBP' }) });
+          const piResponse = await fetch('/api/create-payment-intent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              cartItems: snap.cartItems,
+              shippingOption: snap.selectedShippingOption || {},
+              customer: {
+                name: ev.payerName || snap.formData.fullName || '',
+                email: ev.payerEmail || snap.formData.email || '',
+                phone: ev.payerPhone || snap.formData.phone || '',
+                address: {
+                  line1: snap.formData.address || '',
+                  postalCode: snap.formData.postalCode || '',
+                  country: snap.selectedCountryCode || 'GB'
+                }
+              },
+              orderReference: orderRef,
+              currency: snap.formData.currency || 'GBP'
+            })
+          });
           const piData = await piResponse.json();
-          if (!piResponse.ok || !piData?.clientSecret) throw new Error(piData?.error || 'Failed to initialize payment.');
+          if (!piResponse.ok || !piData?.clientSecret) throw new Error('We could not start your payment. Please try again.');
           const { error, paymentIntent } = await stripe.confirmCardPayment(piData.clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: true });
-          if (error) { ev.complete('fail'); setIsSubmitting(false); setPaymentState('declined'); setPaymentError({ code: error.code || 'wallet_declined', title: 'Payment Not Completed', message: error.message || 'Wallet payment could not be completed.', actionableAdvice: 'Please try again or use card. No order was placed.' }); return; }
+          if (error) { ev.complete('fail'); setIsSubmitting(false); setPaymentState('declined'); setPaymentError({ code: error.code || 'wallet_declined', title: 'Payment Did Not Go Through', message: error.message || 'Your payment could not be completed and no money was taken.', actionableAdvice: 'Please try again or pay by card.' }); return; }
           if (paymentIntent?.status === 'succeeded') { ev.complete('success'); completeSuccessfulOrder(ev.paymentMethod?.card?.wallet?.type || 'wallet', paymentIntent.id); return; }
-          ev.complete('fail'); setIsSubmitting(false); setPaymentState(paymentIntent?.status === 'processing' ? 'processing' : 'failed'); setPaymentError({ code: paymentIntent?.status || 'not_confirmed', title: paymentIntent?.status === 'processing' ? 'Payment Processing' : 'Payment Not Confirmed', message: paymentIntent?.status === 'processing' ? 'Payment is processing.' : 'Payment was not confirmed. No order was placed.', actionableAdvice: 'Please wait for confirmation or try another method.' });
-        } catch (err) { try { ev.complete('fail'); } catch {} setIsSubmitting(false); setPaymentState('network_error'); setPaymentError({ code: 'wallet_error', title: 'Payment Error', message: err?.message || 'Payment could not be completed.', actionableAdvice: 'Please try again. No order was placed.' }); }
+          ev.complete('fail'); setIsSubmitting(false); setPaymentState(paymentIntent?.status === 'processing' ? 'processing' : 'failed'); setPaymentError({ code: paymentIntent?.status || 'not_confirmed', title: paymentIntent?.status === 'processing' ? 'Payment Still Processing' : 'Payment Did Not Go Through', message: paymentIntent?.status === 'processing' ? 'Your payment is still being confirmed.' : 'Your payment did not go through and no order was placed.', actionableAdvice: 'Please wait for confirmation or try another payment method.' });
+        } catch (err) { try { ev.complete('fail'); } catch {} setIsSubmitting(false); setPaymentState('network_error'); setPaymentError({ code: 'wallet_error', title: 'Connection Issue', message: 'We could not complete your payment right now. No money was taken.', actionableAdvice: 'Please try again.' }); }
       });
     } catch (e) {}
     return () => { isMounted = false; paymentRequestRef.current = null; };
-  }, [selectedCountryCode, formData.currency, total, stripeKey, cartItems, formData.email, formData.fullName, formData.phone, formData.address, formData.postalCode, formData.city, selectedShippingOption]);
+  }, [isOpen, selectedCountryCode, formData.currency, total, stripeKey]);
 
     // Handle Stripe return redirect (Revolut Pay, Klarna, iDEAL, Bancontact, EPS, etc.)
     useEffect(() => {
