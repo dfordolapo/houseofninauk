@@ -7,16 +7,16 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link id="pwa-manifest" rel="manifest" href="/manifest.webmanifest" />
     <script>
       (function () {
         var p = window.location.pathname || '';
         var h = window.location.hash || '';
         var s = window.location.search || '';
-        if (p === '/admin' || p.indexOf('/admin/') === 0 || h === '#admin' || h === '#/admin' || s.indexOf('admin=true') !== -1) {
-          var el = document.getElementById('pwa-manifest');
-          if (el) el.setAttribute('href', '/admin-manifest.webmanifest');
-        }
+        var isAdmin = p === '/admin' || p.indexOf('/admin/') === 0 || h === '#admin' || h === '#/admin' || s.indexOf('admin=true') !== -1;
+        var link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = isAdmin ? '/admin-manifest.webmanifest' : '/manifest.webmanifest';
+        document.head.appendChild(link);
       })();
     </script>
     <meta name="theme-color" content="#1C1614" />
