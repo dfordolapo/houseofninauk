@@ -48,8 +48,8 @@ const PRODUCTS_MAP = {
 };
 
 const DEFAULT_METADATA = {
-  title: 'House of Nina | Luxury Raw Hair & HD Lace Wigs UK',
-  description: 'Shop 100% luxury raw human hair wigs in the UK. Pre-plucked HD lace, glueless ready-to-wear units, custom colour & silk hair care. Fast UK delivery.',
+  title: 'House of Nina | Luxury Wigs & Silk Scarves UK',
+  description: 'Shop raw hair wigs, signature ready-to-wear units, HD lace, silk scarves & hair accessories in the UK. Curated for effortless wear. Fast UK & worldwide delivery.',
   image: 'https://houseofnina.co.uk/images/og-preview.jpg?v=20261209',
   url: 'https://houseofnina.co.uk/'
 };
