@@ -1,0 +1,23 @@
+{
+  "name": "House of Nina",
+  "short_name": "House of Nina",
+  "description": "Shop 100% luxury raw human hair wigs in the UK. Pre-plucked HD lace, glueless ready-to-wear units, custom colour & silk hair care.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1C1614",
+  "theme_color": "#1C1614",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
