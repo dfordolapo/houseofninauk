@@ -5,60 +5,53 @@ const CRAWLER_USER_AGENTS = /bot|crawl|spider|whatsapp|facebookexternalhit|twitt
 const PRODUCTS_MAP = {
   'hn-01': {
     name: 'The Victoria Glass Bob',
-    price: '£10',
     tag: 'Signature Wig',
-    description: 'Handcrafted blunt glass bob with pre-plucked hairline and invisible HD lace. Designed in the UK.',
-    image: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=1200&h=630&q=85'
+    description: 'Handcrafted blunt glass bob with pre-plucked hairline and invisible HD lace.',
+    image: 'https://houseofnina.co.uk/images/products/product-victoria-bob.jpg'
   },
   'hn-02': {
     name: 'The Silk Bone Straight 26"',
-    price: '£10',
     tag: 'Bestseller Wig',
-    description: 'Ultra-silky raw straight hair that stays bone flat with minimal heat. Full 200% density from root to tip.',
-    image: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=1200&h=630&q=85'
+    description: 'Ultra-silky raw straight hair that stays bone flat with minimal heat.',
+    image: 'https://houseofnina.co.uk/images/products/product-bone-straight.jpg'
   },
   'hn-03': {
     name: 'The Soft Body Wave Unit',
-    price: '£10',
     tag: 'Everyday Luxury',
     description: 'Classic loose wave with full body and natural movement. Undetectable Swiss HD frontal.',
-    image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&h=630&q=85'
+    image: 'https://houseofnina.co.uk/images/products/product-body-wave.jpg'
   },
   'hn-04': {
     name: 'The Mulberry Silk Edge Scarf',
-    price: '£10',
     tag: 'Pure Silk',
     description: '100% pure Mulberry silk scarf to melt lace edges, preserve wig styles, and prevent frizz overnight.',
-    image: 'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=1200&h=630&q=85'
+    image: 'https://houseofnina.co.uk/images/products/product-silk-edge-scarf.jpg'
   },
   'hn-05': {
     name: 'The Signature Monogram Headscarf',
-    price: '£10',
     tag: 'Pure Silk',
     description: 'Versatile luxury silk square scarf for headwraps, wig protection, and effortless styling.',
-    image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1200&h=630&q=85'
+    image: 'https://houseofnina.co.uk/images/products/product-monogram-headscarf.jpg'
   },
   'hn-06': {
     name: 'HD Lace Melt Elastic Band & Edge Brush',
-    price: '£10',
     tag: 'Essential Add-on',
     description: 'Custom velvet-lined elastic melt band paired with dual-sided edge styling brush for flawless invisible installs.',
-    image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&h=630&q=85'
+    image: 'https://houseofnina.co.uk/images/products/product-lace-melt-band.jpg'
   },
   'hn-07': {
     name: 'Pure Mulberry Silk Sleeping Bonnet',
-    price: '£10',
     tag: 'Essential Add-on',
     description: 'Reversible double-lined 100% Mulberry silk bonnet to seal in hydration, eliminate friction, and prolong wig longevity.',
-    image: 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=1200&h=630&q=85'
+    image: 'https://houseofnina.co.uk/images/products/product-silk-bonnet.jpg'
   }
 };
 
 const DEFAULT_METADATA = {
-  title: 'House of Nina | Welcome to our House',
-  description: 'House of Nina – A Nigerian-owned luxury hair studio serving the UK. Explore bone straight, body wave, deep curls, and custom coloured raw wigs.',
-  image: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=1200&h=630&q=85',
-  url: 'https://houseofnina.co.uk'
+  title: 'House of Nina | Luxury Raw Hair & HD Lace Wigs UK',
+  description: 'Shop 100% luxury raw human hair wigs in the UK. Pre-plucked HD lace, glueless ready-to-wear units, custom colour & silk hair care. Fast UK delivery.',
+  image: 'https://houseofnina.co.uk/images/og-preview.jpg?v=20261209',
+  url: 'https://houseofnina.co.uk/'
 };
 
 export default function middleware(request) {
@@ -75,11 +68,11 @@ export default function middleware(request) {
   const product = productId ? PRODUCTS_MAP[productId.toLowerCase()] : null;
 
   const title = product 
-    ? `${product.name} (${product.price}) | House of Nina UK` 
+    ? `${product.name} | House of Nina UK` 
     : DEFAULT_METADATA.title;
 
   const description = product 
-    ? `${product.description} Available now with complimentary UK shipping.` 
+    ? `${product.description} Available now with fast UK delivery.` 
     : DEFAULT_METADATA.description;
 
   const image = product ? product.image : DEFAULT_METADATA.image;
@@ -98,9 +91,11 @@ export default function middleware(request) {
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta property="og:image" content="${image}">
+  <meta property="og:image:secure_url" content="${image}">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:site_name" content="House of Nina UK">
+  <meta property="og:site_name" content="House of Nina">
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
@@ -123,7 +118,7 @@ export default function middleware(request) {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600, s-maxage=86400'
+      'Cache-Control': 'public, max-age=300, s-maxage=300'
     }
   });
 }
