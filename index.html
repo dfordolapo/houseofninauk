@@ -26,6 +26,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>House of Nina | Luxury Wigs &amp; Silk Scarves UK</title>
     <meta name="description" content="Shop raw hair wigs, signature ready-to-wear units, HD lace, silk scarves &amp; hair accessories in the UK. Curated for effortless wear. Fast UK &amp; worldwide delivery." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="https://houseofnina.co.uk/" />
 
     <!-- Open Graph / WhatsApp / iMessage / Instagram / Facebook -->
@@ -47,14 +48,47 @@
     <meta name="twitter:description" content="Shop raw hair wigs, signature ready-to-wear units, HD lace, silk scarves &amp; hair accessories in the UK. Curated for effortless wear. Fast UK &amp; worldwide delivery." />
     <meta name="twitter:image" content="https://houseofnina.co.uk/images/og-preview.jpg?v=20261209" />
 
-    <!-- Google Search Brand Logo & Organization Structured Data -->
+    <!-- Google Search Structured Data (Organization, OnlineStore & WebSite) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "House of Nina",
-        "url": "https://houseofnina.co.uk/",
-        "logo": "https://houseofnina.co.uk/icon-512x512.png"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://houseofnina.co.uk/#organization",
+            "name": "House of Nina",
+            "url": "https://houseofnina.co.uk/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://houseofnina.co.uk/icon-512x512.png",
+              "width": 512,
+              "height": 512
+            },
+            "image": "https://houseofnina.co.uk/images/og-preview.jpg?v=20261209",
+            "email": "orders@houseofnina.co.uk"
+          },
+          {
+            "@type": "OnlineStore",
+            "@id": "https://houseofnina.co.uk/#store",
+            "name": "House of Nina",
+            "url": "https://houseofnina.co.uk/",
+            "description": "Shop raw hair wigs, signature ready-to-wear units, HD lace, silk scarves & hair accessories in the UK. Curated for effortless wear. Fast UK & worldwide delivery.",
+            "image": "https://houseofnina.co.uk/images/og-preview.jpg?v=20261209",
+            "logo": "https://houseofnina.co.uk/icon-512x512.png",
+            "priceRange": "££-£££",
+            "currenciesAccepted": "GBP, USD, EUR",
+            "areaServed": ["GB", "Worldwide"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://houseofnina.co.uk/#website",
+            "name": "House of Nina",
+            "url": "https://houseofnina.co.uk/",
+            "publisher": {
+              "@id": "https://houseofnina.co.uk/#organization"
+            }
+          }
+        ]
       }
     </script>
     
