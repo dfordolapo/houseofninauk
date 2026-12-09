@@ -7,7 +7,18 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link id="pwa-manifest" rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      (function () {
+        var p = window.location.pathname || '';
+        var h = window.location.hash || '';
+        var s = window.location.search || '';
+        if (p === '/admin' || p.indexOf('/admin/') === 0 || h === '#admin' || h === '#/admin' || s.indexOf('admin=true') !== -1) {
+          var el = document.getElementById('pwa-manifest');
+          if (el) el.setAttribute('href', '/admin-manifest.webmanifest');
+        }
+      })();
+    </script>
     <meta name="theme-color" content="#1C1614" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

@@ -1,0 +1,25 @@
+{
+  "name": "House of Nina Admin",
+  "short_name": "HN Admin",
+  "description": "House of Nina Admin Portal — manage orders, products, reviews, and store settings.",
+  "id": "/admin",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1C1614",
+  "theme_color": "#1C1614",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
