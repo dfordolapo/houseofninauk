@@ -62,6 +62,17 @@ function buildPairingHeaderCopy(primary, secondary, matchedCombo, discountPct) {
     };
   }
 
+  if (pType === 'bag' && (sType === 'scarf' || sType === 'care' || sType === 'item')) {
+    return {
+      lead: 'Elevate Your Everyday ',
+      highlight: 'Carryall',
+      tail: '',
+      subheading:
+        customTagline ||
+        `Pair your signature tote with matching silk and hair essentials. Enjoy ${discountPct}% off this pairing.`
+    };
+  }
+
   return {
     lead: 'Complete Your ',
     highlight: 'Routine',
@@ -70,6 +81,17 @@ function buildPairingHeaderCopy(primary, secondary, matchedCombo, discountPct) {
       customTagline ||
       `Thoughtful finishing touches designed to work better together. Enjoy ${discountPct}% off this pairing.`
   };
+}
+
+function shuffleOnce(items, seed) {
+  const arr = [...items];
+  let s = seed;
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    const j = Math.floor((s / 4294967296) * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 export default function SilkPairingAtelier({ 
@@ -84,6 +106,8 @@ export default function SilkPairingAtelier({
   const [userInteracted, setUserInteracted] = useState(false);
   const [comboDeals, setComboDeals] = useState(() => getComboDeals().filter(c => c.isActive !== false));
   const [isAdded, setIsAdded] = useState(false);
+  const [loadSeed] = useState(() => Math.floor(Math.random() * 1000000) + 1);
+  const [preferTotePairing] = useState(() => Math.random() < 0.35);
   const catalogProducts = useCatalog();
 
   useEffect(() => {
@@ -120,8 +144,28 @@ export default function SilkPairingAtelier({
   const resolveProduct = (id, name) =>
     catalogProducts.find(p => p.id === id || (name && p.name?.toLowerCase() === name.toLowerCase()));
 
-  const leftOptions = [];
-  const rightOptions = [];
+  const wigs = shuffleOnce(
+    catalogProducts.filter(p => classifyPairingProduct(p) === 'wig'),
+    loadSeed
+  );
+  const totes = shuffleOnce(
+    catalogProducts.filter(p => classifyPairingProduct(p) === 'bag'),
+    loadSeed + 17
+  );
+  const accessoriesAndScarves = shuffleOnce(
+    catalogProducts.filter(p => {
+      const t = classifyPairingProduct(p);
+      return t === 'scarf' || t === 'care' || t === 'item';
+    }),
+    loadSeed + 31
+  );
+
+  // Sometimes lead with Totes + Accessories when tote bags exist; otherwise Hair + Accessories/Scarves
+  const useToteMode = preferTotePairing && totes.length > 0 && accessoriesAndScarves.length > 0;
+  const leftOptions = [...(useToteMode ? totes : wigs)];
+  const rightOptions = [...(accessoriesAndScarves.length > 0 ? accessoriesAndScarves : [...totes, ...wigs])];
+
+  // Also include any Admin-curated combo products
   comboDeals.forEach(deal => {
     const p1 = resolveProduct(deal.primaryProductId, deal.primaryProductName);
     const p2 = resolveProduct(deal.secondaryProductId, deal.secondaryProductName);
@@ -129,15 +173,8 @@ export default function SilkPairingAtelier({
     if (p2 && !rightOptions.some(item => item.id === p2.id)) rightOptions.push(p2);
   });
 
-  // Only fall back to default catalog items if Admin has not created any combo deals yet
-  if (leftOptions.length === 0) {
-    const wigs = catalogProducts.filter(p => String(p?.category || p?.categoryName || '').toLowerCase().includes('wig'));
-    leftOptions.push(...(wigs.length > 0 ? wigs : catalogProducts.slice(0, 3)));
-  }
-  if (rightOptions.length === 0) {
-    const scarves = catalogProducts.filter(p => String(p?.category || p?.categoryName || '').toLowerCase().includes('scarf'));
-    rightOptions.push(...(scarves.length > 0 ? scarves : catalogProducts.slice(0, 3)));
-  }
+  if (leftOptions.length === 0) leftOptions.push(...catalogProducts.slice(0, 4));
+  if (rightOptions.length === 0) rightOptions.push(...catalogProducts.slice(0, 4));
 
   const activeCombo = activeComboId && activeComboId !== 'custom'
     ? (comboDeals.find(c => c.id === activeComboId) || null)
