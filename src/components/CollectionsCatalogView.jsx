@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getProductVariantGroups } from './ProductVariantsEditor';
+import { getProductVariantGroups, isProductCustomizable } from './ProductVariantsEditor';
 import { 
   SlidersHorizontal, 
   ChevronDown, 
@@ -188,6 +188,10 @@ export default function CollectionsCatalogView({
 
   const handleQuickAdd = (product, e) => {
     e.stopPropagation();
+    if (isProductCustomizable(product) && onOpenDetails) {
+      onOpenDetails(product);
+      return;
+    }
     if (onAddToCart) {
       const defaultLength = product.options?.lengths?.[0] || '';
       const defaultLace = product.options?.laceTypes?.[0] || '';
@@ -721,8 +725,8 @@ export default function CollectionsCatalogView({
                           type="button" 
                           className={`product-action-circle-btn ${addedId === product.id ? 'added' : ''}`}
                           onClick={(e) => handleQuickAdd(product, e)}
-                          aria-label={`Quick add ${product.name} to bag`}
-                          title="Quick Add to Bag"
+                          aria-label={isProductCustomizable(product) ? `Customize ${product.name}` : `Add ${product.name} to bag`}
+                          title={isProductCustomizable(product) ? 'Select Options & Customize' : 'Add to Bag'}
                         >
                           {addedId === product.id ? (
                             <Check size={15} strokeWidth={2.4} color="#2E7D32" />

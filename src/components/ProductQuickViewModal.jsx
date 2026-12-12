@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Play, Pause, Volume2, VolumeX, ArrowRight, Eye, Heart, ShoppingBag, Check } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
 import { isWebpMedia } from '../lib/webpMedia';
-import { getProductVariantGroups } from './ProductVariantsEditor';
+import { getProductVariantGroups, isProductCustomizable } from './ProductVariantsEditor';
 
 /**
  * ============================================================================
@@ -29,6 +29,10 @@ export default function ProductQuickViewModal({
 
   const handleQuickAdd = (e) => {
     e.stopPropagation();
+    if (isProductCustomizable(product) && onOpenDetails) {
+      onOpenDetails(product);
+      return;
+    }
     if (onAddToCart && product) {
       const defaultLength = product.options?.lengths?.[0] || '';
       const defaultLace = product.options?.laceTypes?.[0] || '';

@@ -45,6 +45,16 @@ export function getProductVariantGroups(options = {}) {
   return [];
 }
 
+export function isProductCustomizable(product) {
+  if (!product) return false;
+  const cat = String(product.category || product.categoryName || '').toLowerCase();
+  if (cat.includes('wig')) return true;
+  if ((product.options?.lengths?.length || 0) > 1) return true;
+  if ((product.options?.laceTypes?.length || 0) > 1) return true;
+  const groups = getProductVariantGroups(product.options);
+  return groups.some((g) => (g.options?.length || 0) > 1);
+}
+
 export default function ProductVariantsEditor({
   variantGroups = [],
   onChangeGroups
