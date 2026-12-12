@@ -14,63 +14,61 @@ function classifyPairingProduct(product) {
 }
 
 function buildPairingHeaderCopy(primary, secondary, matchedCombo, discountPct) {
-  const pName = primary?.name || 'Your Unit';
-  const sName = secondary?.name || 'Pure Silk';
   const pType = classifyPairingProduct(primary);
   const sType = classifyPairingProduct(secondary);
-
-  if (matchedCombo?.title) {
-    return {
-      lead: `${matchedCombo.title}: `,
-      highlight: `${pName} + ${sName}`,
-      tail: '',
-      subheading:
-        matchedCombo.tagline ||
-        `Curated together for effortless wear — pair ${pName} with ${sName} and save ${discountPct}% as a set.`
-    };
-  }
+  const customTagline = String(matchedCombo?.tagline || '').trim();
 
   if (pType === 'wig' && sType === 'scarf') {
     return {
-      lead: `Style ${pName} with `,
-      highlight: sName,
+      lead: 'Protect Your Crown in ',
+      highlight: 'Pure Silk',
       tail: '',
-      subheading: `Preserve your HD lace melt, lock in sleek shine, and finish ${pName} with ${sName}. Save ${discountPct}% when paired together.`
+      subheading:
+        customTagline ||
+        `Zero frizz, melted edges, and lasting softness from day to night. Enjoy ${discountPct}% off this pairing.`
     };
   }
 
   if (pType === 'wig' && sType === 'bag') {
     return {
-      lead: `Carry `,
-      highlight: pName,
-      tail: ` with ${sName}`,
-      subheading: `From studio to street — bundle ${pName} with ${sName} for an effortless everyday luxury set. Save ${discountPct}% together.`
+      lead: 'Your Complete ',
+      highlight: 'Go-To Set',
+      tail: '',
+      subheading:
+        customTagline ||
+        `Step out polished with a signature unit and matching carry essential. Enjoy ${discountPct}% off this pairing.`
     };
   }
 
   if (pType === 'wig' && sType === 'care') {
     return {
-      lead: `Protect `,
-      highlight: pName,
-      tail: ` with ${sName}`,
-      subheading: `Keep your hairline flawless, seal in hydration, and extend unit longevity with ${sName}. Save ${discountPct}% when styled together.`
+      lead: 'Made to Last ',
+      highlight: 'Longer',
+      tail: '',
+      subheading:
+        customTagline ||
+        `Everything you need to keep your lace seamless and hair hydrated. Enjoy ${discountPct}% off this pairing.`
     };
   }
 
   if (pType === 'wig' && sType === 'wig') {
     return {
-      lead: 'Double the Presence: ',
-      highlight: pName,
-      tail: ` & ${sName}`,
-      subheading: `Switch seamlessly from day to evening with two signature House of Nina units bundled together. Save ${discountPct}% on this duo.`
+      lead: 'Twice the Style, ',
+      highlight: 'Better Value',
+      tail: '',
+      subheading:
+        customTagline ||
+        `Build your rotation with two ready-to-wear units in one order. Enjoy ${discountPct}% off this pairing.`
     };
   }
 
   return {
-    lead: `Pair ${pName} with `,
-    highlight: sName,
+    lead: 'Complete Your ',
+    highlight: 'Routine',
     tail: '',
-    subheading: `Curated House of Nina essentials designed to elevate your look together. Save ${discountPct}% when bundled.`
+    subheading:
+      customTagline ||
+      `Thoughtful finishing touches designed to work better together. Enjoy ${discountPct}% off this pairing.`
   };
 }
 
