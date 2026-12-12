@@ -4,6 +4,76 @@ import { FEATURED_PRODUCTS } from '../data/wigData';
 import { useCatalog, hasQuickViewVideo, getComboDeals, subscribeToComboDeals, refreshComboDealsFromDb } from '../lib/catalog';
 import GoldStroke from './GoldStroke';
 
+function classifyPairingProduct(product) {
+  const combined = `${product?.category || ''} ${product?.categoryName || ''} ${product?.name || ''}`.toLowerCase();
+  if (/\b(tote|bag|pouch)\b/.test(combined)) return 'bag';
+  if (/\b(scarf|scarves|headscarf|silk)\b/.test(combined) && !/\b(bonnet|wig)\b/.test(combined)) return 'scarf';
+  if (/\b(bonnet|band|brush|care|melt|wax|spray|serum|comb|accessor)\b/.test(combined)) return 'care';
+  if (/\b(wig|bob|straight|wave|curl|frontal|closure|unit)\b/.test(combined)) return 'wig';
+  return 'item';
+}
+
+function buildPairingHeaderCopy(primary, secondary, matchedCombo, discountPct) {
+  const pName = primary?.name || 'Your Unit';
+  const sName = secondary?.name || 'Pure Silk';
+  const pType = classifyPairingProduct(primary);
+  const sType = classifyPairingProduct(secondary);
+
+  if (matchedCombo?.title) {
+    return {
+      lead: `${matchedCombo.title}: `,
+      highlight: `${pName} + ${sName}`,
+      tail: '',
+      subheading:
+        matchedCombo.tagline ||
+        `Curated together for effortless wear — pair ${pName} with ${sName} and save ${discountPct}% as a set.`
+    };
+  }
+
+  if (pType === 'wig' && sType === 'scarf') {
+    return {
+      lead: `Style ${pName} with `,
+      highlight: sName,
+      tail: '',
+      subheading: `Preserve your HD lace melt, lock in sleek shine, and finish ${pName} with ${sName}. Save ${discountPct}% when paired together.`
+    };
+  }
+
+  if (pType === 'wig' && sType === 'bag') {
+    return {
+      lead: `Carry `,
+      highlight: pName,
+      tail: ` with ${sName}`,
+      subheading: `From studio to street — bundle ${pName} with ${sName} for an effortless everyday luxury set. Save ${discountPct}% together.`
+    };
+  }
+
+  if (pType === 'wig' && sType === 'care') {
+    return {
+      lead: `Protect `,
+      highlight: pName,
+      tail: ` with ${sName}`,
+      subheading: `Keep your hairline flawless, seal in hydration, and extend unit longevity with ${sName}. Save ${discountPct}% when styled together.`
+    };
+  }
+
+  if (pType === 'wig' && sType === 'wig') {
+    return {
+      lead: 'Double the Presence: ',
+      highlight: pName,
+      tail: ` & ${sName}`,
+      subheading: `Switch seamlessly from day to evening with two signature House of Nina units bundled together. Save ${discountPct}% on this duo.`
+    };
+  }
+
+  return {
+    lead: `Pair ${pName} with `,
+    highlight: sName,
+    tail: '',
+    subheading: `Curated House of Nina essentials designed to elevate your look together. Save ${discountPct}% when bundled.`
+  };
+}
+
 export default function SilkPairingAtelier({ 
   onQuickView, 
   onAddToCart,
@@ -49,14 +119,15 @@ export default function SilkPairingAtelier({
     return () => clearInterval(timer);
   }, [comboDeals, userInteracted, activeComboId]);
 
-  const wigs = catalogProducts.filter(p => p.category === 'Wigs');
-  const scarves = catalogProducts.filter(p => p.category === 'Scarves');
+  const isWigItem = (p) => String(p?.category || p?.categoryName || '').toLowerCase().includes('wig');
+  const wigs = catalogProducts.filter(isWigItem);
+  const companions = catalogProducts.filter(p => !isWigItem(p));
 
   const resolveProduct = (id, name) =>
     catalogProducts.find(p => p.id === id || (name && p.name?.toLowerCase() === name.toLowerCase()));
 
   const leftOptions = [...wigs];
-  const rightOptions = [...scarves];
+  const rightOptions = companions.length > 0 ? [...companions] : [...wigs];
   comboDeals.forEach(deal => {
     const p1 = resolveProduct(deal.primaryProductId, deal.primaryProductName);
     const p2 = resolveProduct(deal.secondaryProductId, deal.secondaryProductName);
@@ -89,6 +160,7 @@ export default function SilkPairingAtelier({
   const discountPct = matchedCombo ? Math.max(0, Math.min(90, Number(matchedCombo.discountPercent) || 10)) : 10;
   const bundleTotal = activeWig.price + activeScarf.price;
   const bundleDiscounted = Math.round(bundleTotal * (1 - discountPct / 100));
+  const pairingCopy = buildPairingHeaderCopy(activeWig, activeScarf, matchedCombo, discountPct);
 
   const handleBundleAdd = () => {
     if (onAddToCart) {
@@ -112,10 +184,12 @@ export default function SilkPairingAtelier({
         {/* Header */}
         <header className="section-header text-center">
           <h2 className="section-heading">
-            Pair Your Unit with 100% Pure <GoldStroke>Mulberry Silk</GoldStroke>
+            {pairingCopy.lead}
+            <GoldStroke>{pairingCopy.highlight}</GoldStroke>
+            {pairingCopy.tail}
           </h2>
           <p className="section-subheading" style={{ maxWidth: '580px', margin: '0 auto' }}>
-            {activeCombo?.tagline || `Preserve your HD lace melt, lock in overnight moisture, and prevent friction frizz. Save ${discountPct}% when styled together.`}
+            {pairingCopy.subheading}
           </p>
           {comboDeals.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginTop: '14px' }}>

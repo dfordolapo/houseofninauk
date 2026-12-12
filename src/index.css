@@ -15576,6 +15576,10 @@ video::-moz-media-controls {
   }
 }
 .btn-primary-editorial:active { transform: translateY(0); opacity: .92; }
+.custom-cap-size-input::placeholder {
+  font-size: 10.5px;
+  color: #8C8074;
+}
 .btn-primary-editorial:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 .checkout-express-btn:active { transform: translateY(0); opacity: .92; }
 .checkout-express-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }

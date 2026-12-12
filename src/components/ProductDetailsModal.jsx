@@ -27,6 +27,7 @@ export default function ProductDetailsModal({
   const [selectedVariants, setSelectedVariants] = useState({});
   const [lastPricedGroup, setLastPricedGroup] = useState('');
   const [capSize, setCapSize] = useState(CAP_SIZES[1]);
+  const [customCapSize, setCustomCapSize] = useState('');
   const [parting, setParting] = useState(PARTING_OPTIONS[0]);
   const [lagosHairline, setLagosHairline] = useState(false);
   const [trimLace, setTrimLace] = useState(false);
@@ -80,6 +81,7 @@ export default function ProductDetailsModal({
       setSelectedVariants(initialMap);
       setLastPricedGroup('');
       setCapSize(CAP_SIZES[1]);
+      setCustomCapSize('');
       setParting(PARTING_OPTIONS[0]);
       setLagosHairline(false);
       setTrimLace(false);
@@ -114,15 +116,20 @@ export default function ProductDetailsModal({
 
   const handleAdd = () => {
     const defaultDensity = product.options?.densities?.[0] || '180%';
+    const resolvedCapSize =
+      capSize === 'Custom' && customCapSize.trim()
+        ? `Custom (${customCapSize.trim()})`
+        : capSize;
     const customization = isWigProduct ? {
-      capSize,
+      capSize: resolvedCapSize,
+      ...(capSize === 'Custom' && customCapSize.trim() ? { customCapSize: customCapSize.trim() } : {}),
       parting,
       lagosHairline: lagosHairline ? 'Yes' : 'No',
       trimLace: trimLace ? 'Yes' : 'No',
       note: customizationNote.trim()
     } : null;
     const customizationKey = customization
-      ? [capSize, parting, lagosHairline ? 'lagos-yes' : 'lagos-no', trimLace ? 'trim-yes' : 'trim-no', customizationNote.trim().slice(0, 24).replace(/\s+/g, '_') || 'no-note'].join('-')
+      ? [resolvedCapSize.slice(0, 28).replace(/\s+/g, '_'), parting, lagosHairline ? 'lagos-yes' : 'lagos-no', trimLace ? 'trim-yes' : 'trim-no', customizationNote.trim().slice(0, 24).replace(/\s+/g, '_') || 'no-note'].join('-')
       : 'standard';
     const variantName = variantGroups
       .map((group) => (selectedVariants[group.label] || group.options[0])?.name)
@@ -500,13 +507,37 @@ export default function ProductDetailsModal({
                         key={size}
                         type="button"
                         className={`option-chip ${capSize === size ? 'selected' : ''}`}
-                        onClick={() => setCapSize(size)}
+                        onClick={() => {
+                          setCapSize(size);
+                          if (size !== 'Custom') setCustomCapSize('');
+                        }}
                         aria-pressed={capSize === size}
                       >
                         {size}
                       </button>
                     ))}
                   </div>
+                  {capSize === 'Custom' && (
+                    <input
+                      type="text"
+                      className="custom-cap-size-input"
+                      value={customCapSize}
+                      onChange={(e) => setCustomCapSize(e.target.value)}
+                      placeholder='Enter custom cap size / measurements (e.g. 21.5" head, 12.5" ear-to-ear)'
+                      style={{
+                        width: '100%',
+                        marginTop: '8px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--color-border-light)',
+                        background: '#FAF8F5',
+                        color: 'var(--color-deep-espresso)',
+                        fontSize: '12px',
+                        boxSizing: 'border-box',
+                        outline: 'none'
+                      }}
+                    />
+                  )}
                 </div>
 
                 <div className="quickview-selector-group" style={{ marginBottom: '10px' }}>
