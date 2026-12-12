@@ -117,21 +117,27 @@ export default function SilkPairingAtelier({
     return () => clearInterval(timer);
   }, [comboDeals, userInteracted, activeComboId]);
 
-  const isWigItem = (p) => String(p?.category || p?.categoryName || '').toLowerCase().includes('wig');
-  const wigs = catalogProducts.filter(isWigItem);
-  const companions = catalogProducts.filter(p => !isWigItem(p));
-
   const resolveProduct = (id, name) =>
     catalogProducts.find(p => p.id === id || (name && p.name?.toLowerCase() === name.toLowerCase()));
 
-  const leftOptions = [...wigs];
-  const rightOptions = companions.length > 0 ? [...companions] : [...wigs];
+  const leftOptions = [];
+  const rightOptions = [];
   comboDeals.forEach(deal => {
     const p1 = resolveProduct(deal.primaryProductId, deal.primaryProductName);
     const p2 = resolveProduct(deal.secondaryProductId, deal.secondaryProductName);
     if (p1 && !leftOptions.some(item => item.id === p1.id)) leftOptions.push(p1);
     if (p2 && !rightOptions.some(item => item.id === p2.id)) rightOptions.push(p2);
   });
+
+  // Only fall back to default catalog items if Admin has not created any combo deals yet
+  if (leftOptions.length === 0) {
+    const wigs = catalogProducts.filter(p => String(p?.category || p?.categoryName || '').toLowerCase().includes('wig'));
+    leftOptions.push(...(wigs.length > 0 ? wigs : catalogProducts.slice(0, 3)));
+  }
+  if (rightOptions.length === 0) {
+    const scarves = catalogProducts.filter(p => String(p?.category || p?.categoryName || '').toLowerCase().includes('scarf'));
+    rightOptions.push(...(scarves.length > 0 ? scarves : catalogProducts.slice(0, 3)));
+  }
 
   const activeCombo = activeComboId && activeComboId !== 'custom'
     ? (comboDeals.find(c => c.id === activeComboId) || null)
