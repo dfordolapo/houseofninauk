@@ -228,10 +228,10 @@ export default function CartDrawer({
                       src={item.image} 
                       alt={item.name} 
                       style={{ 
-                        width: '74px', 
-                        height: '92px', 
+                        width: '56px', 
+                        height: '68px', 
                         objectFit: 'cover', 
-                        borderRadius: '10px', 
+                        borderRadius: '8px', 
                         flexShrink: 0,
                         backgroundColor: '#F5EFE6'
                       }}
@@ -282,44 +282,10 @@ export default function CartDrawer({
                             <Trash2 size={16} />
                           </button>
                         </div>
-
-                        {/* Specs Tag */}
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
-                          {item.selectedLength && (
-                            <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F7F3EE', color: '#685C50' }}>
-                              {item.selectedLength}
-                            </span>
-                          )}
-                          {item.selectedLace && (
-                            <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F7F3EE', color: '#685C50' }}>
-                              {item.selectedLace}
-                            </span>
-                          )}
-                          {item.selectedVariant && (
-                            <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F7F3EE', color: '#685C50' }}>
-                              {item.selectedVariant}
-                            </span>
-                          )}
-                          {item.selectedDensity && (
-                            <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F7F3EE', color: '#685C50' }}>
-                              {item.selectedDensity}
-                            </span>
-                          )}
-                          {getItemCustomizationSummary(item) && (
-                            <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F3EDE3', color: '#685C50', flexBasis: '100%', lineHeight: 1.4 }}>
-                              {getItemCustomizationSummary(item)}
-                            </span>
-                          )}
-                          {item.customization?.note && (
-                            <span style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#F3EDE3', color: '#685C50', flexBasis: '100%', lineHeight: 1.4 }}>
-                              Note: {item.customization.note}
-                            </span>
-                          )}
-                        </div>
                       </div>
 
                       {/* Quantity Stepper & Price Row */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
                         {/* Tactile Quantity Stepper */}
                         <div style={{ 
                           display: 'inline-flex', 
