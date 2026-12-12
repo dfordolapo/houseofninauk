@@ -2220,7 +2220,9 @@ export default function CheckoutModal({
       discount,
       promoCode: checkoutData.promoCode || null,
       orderNote: checkoutData.orderNote || null,
+      selectedGift: checkoutData.selectedGift || null,
       notes: [
+        checkoutData.selectedGift ? `Complimentary Gift: ${checkoutData.selectedGift}` : '',
         checkoutData.orderNote ? `Client note: ${checkoutData.orderNote}` : '',
         cartItems.map(item => getItemCustomizationText(item)).filter(Boolean).join(' | ')
       ].filter(Boolean).join(' | ') || null,
@@ -5374,6 +5376,16 @@ export default function CheckoutModal({
                   ))}
                 </div>
 
+                {checkoutData.selectedGift && (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-deep-espresso)', marginBottom: '10px', padding: '8px 10px', borderRadius: '8px', backgroundColor: '#FAF7F1', border: '1px solid rgba(197, 160, 89, 0.3)' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <Gift size={13} color="var(--color-gold-dark)" />
+                      <span><strong>Complimentary Gift:</strong> {checkoutData.selectedGift}</span>
+                    </span>
+                    <span style={{ fontSize: '10px', fontWeight: 700, color: '#1E7E34' }}>FREE</span>
+                  </div>
+                )}
+
                 {checkoutData.orderNote && (
                   <div style={{ fontSize: '10.5px', color: '#685C50', lineHeight: 1.4, marginBottom: '12px', padding: '8px 10px', borderRadius: '8px', backgroundColor: '#FAF7F2' }}>
                     <strong>Your note:</strong> {checkoutData.orderNote}
@@ -5554,6 +5566,13 @@ export default function CheckoutModal({
                     </div>
                   ))}
                 </div>
+
+                  {checkoutData.selectedGift && (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--color-deep-espresso)', padding: '6px 8px', borderRadius: '6px', backgroundColor: '#FAF7F1' }}>
+                      <span><strong>Complimentary Gift:</strong> {checkoutData.selectedGift}</span>
+                      <span style={{ fontWeight: 700, color: '#1E7E34' }}>FREE</span>
+                    </div>
+                  )}
 
                   {checkoutData.orderNote && (
                     <div style={{ fontSize: '10px', color: '#685C50', lineHeight: 1.4 }}>

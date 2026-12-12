@@ -126,3 +126,46 @@ export function validateDiscountCode(rawCode, subtotal = 0) {
     label: isFixed ? `£${value.toFixed(2)} off` : `${value}% off`
   };
 }
+
+export const GIFTS_STORAGE_KEY = 'house_of_nina_complimentary_gifts_v1';
+export const GIFTS_EVENT = 'house_of_nina_gifts_updated';
+
+export const DEFAULT_COMPLIMENTARY_GIFTS = [
+  { id: 'gift-comb', name: 'Comb', isActive: true },
+  { id: 'gift-hair-brush', name: 'Hair Brush', isActive: true },
+  { id: 'gift-pen', name: 'Pen', isActive: true },
+  { id: 'gift-wig-cap', name: 'Wig Cap', isActive: true }
+];
+
+export function getComplimentaryGifts() {
+  try {
+    const raw = localStorage.getItem(GIFTS_STORAGE_KEY);
+    if (!raw) return DEFAULT_COMPLIMENTARY_GIFTS;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+  } catch {}
+  return DEFAULT_COMPLIMENTARY_GIFTS;
+}
+
+export function saveComplimentaryGifts(gifts) {
+  const clean = Array.isArray(gifts) ? gifts : [];
+  try {
+    localStorage.setItem(GIFTS_STORAGE_KEY, JSON.stringify(clean));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(GIFTS_EVENT));
+  } catch {}
+  upsertStoreSettingInDb('complimentary_gifts', clean).catch(() => {});
+}
+
+export async function refreshComplimentaryGiftsFromDb() {
+  const { data, error } = await fetchStoreSettingFromDb('complimentary_gifts');
+  if (error || !Array.isArray(data)) return getComplimentaryGifts();
+  try {
+    localStorage.setItem(GIFTS_STORAGE_KEY, JSON.stringify(data));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(GIFTS_EVENT));
+  } catch {}
+  return data;
+}

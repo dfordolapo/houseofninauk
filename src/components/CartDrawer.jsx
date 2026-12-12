@@ -10,10 +10,19 @@ import {
   Plus, 
   Minus, 
   Tag,
-  Truck
+  Truck,
+  Gift
 } from 'lucide-react';
 import { BRAND_INFO } from '../data/wigData';
-import { getItemCustomizationSummary, validateDiscountCode, refreshDiscountsFromDb, DISCOUNTS_EVENT } from '../lib/orderOptions';
+import {
+  getItemCustomizationSummary,
+  validateDiscountCode,
+  refreshDiscountsFromDb,
+  DISCOUNTS_EVENT,
+  getComplimentaryGifts,
+  refreshComplimentaryGiftsFromDb,
+  GIFTS_EVENT
+} from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
 
 export default function CartDrawer({ 
@@ -33,15 +42,33 @@ export default function CartDrawer({
   const [showOrderNote, setShowOrderNote] = useState(false);
   const [orderNote, setOrderNote] = useState('');
   const [savePromptItem, setSavePromptItem] = useState(null); // item pending save decision
+  const [availableGifts, setAvailableGifts] = useState(() => getComplimentaryGifts().filter(g => g.isActive !== false));
+  const [selectedGift, setSelectedGift] = useState(() => getComplimentaryGifts().find(g => g.isActive !== false)?.name || '');
   const [, setDiscountTick] = useState(0);
   useScrollLock(isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
     refreshDiscountsFromDb().then(() => setDiscountTick(t => t + 1)).catch(() => {});
+    refreshComplimentaryGiftsFromDb()
+      .then((list) => {
+        const active = (Array.isArray(list) ? list : []).filter(g => g.isActive !== false);
+        setAvailableGifts(active);
+        setSelectedGift(prev => (active.some(g => g.name === prev) ? prev : (active[0]?.name || '')));
+      })
+      .catch(() => {});
     const onUpdate = () => setDiscountTick(t => t + 1);
+    const onGiftsUpdate = () => {
+      const active = getComplimentaryGifts().filter(g => g.isActive !== false);
+      setAvailableGifts(active);
+      setSelectedGift(prev => (active.some(g => g.name === prev) ? prev : (active[0]?.name || '')));
+    };
     window.addEventListener(DISCOUNTS_EVENT, onUpdate);
-    return () => window.removeEventListener(DISCOUNTS_EVENT, onUpdate);
+    window.addEventListener(GIFTS_EVENT, onGiftsUpdate);
+    return () => {
+      window.removeEventListener(DISCOUNTS_EVENT, onUpdate);
+      window.removeEventListener(GIFTS_EVENT, onGiftsUpdate);
+    };
   }, [isOpen]);
 
   const subtotal = cartItems.reduce((acc, item) => acc + (item.price * (item.quantity || 1)), 0);
@@ -443,6 +470,57 @@ export default function CartDrawer({
               )}
             </div>
           )}
+
+          {/* Complimentary Gift Selector — Included Free With Every Order */}
+          {cartItems.length > 0 && availableGifts.length > 0 && (
+            <div style={{
+              marginTop: '12px',
+              padding: '12px',
+              borderRadius: '10px',
+              border: '1px solid rgba(197, 160, 89, 0.35)',
+              backgroundColor: '#FAF7F1'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', gap: '8px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, color: 'var(--color-deep-espresso)' }}>
+                  <Gift size={13} color="var(--color-gold-dark)" />
+                  Choose Your Complimentary Gift
+                </span>
+                <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#1E7E34', background: '#EAF6EC', padding: '2px 7px', borderRadius: '999px' }}>
+                  Free
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {availableGifts.map((gift) => {
+                  const isPicked = selectedGift === gift.name;
+                  return (
+                    <button
+                      key={gift.id}
+                      type="button"
+                      onClick={() => setSelectedGift(gift.name)}
+                      aria-pressed={isPicked}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '5px 10px',
+                        borderRadius: '999px',
+                        border: isPicked ? '1.5px solid var(--color-deep-espresso)' : '1px solid var(--color-border)',
+                        backgroundColor: isPicked ? 'var(--color-deep-espresso)' : '#FFFFFF',
+                        color: isPicked ? '#F8F5F0' : 'var(--color-deep-espresso)',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      {isPicked && <Check size={11} strokeWidth={2.5} />}
+                      <span>{gift.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* FOOTER & CHECKOUT CTA */}
@@ -547,7 +625,8 @@ export default function CartDrawer({
                   onProceedToCheckout({
                     discountAmount,
                     promoCode: appliedCode,
-                    orderNote
+                    orderNote,
+                    selectedGift: availableGifts.length > 0 ? selectedGift : null
                   });
                 }
               }}

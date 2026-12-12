@@ -38,7 +38,14 @@ import {
   saveComboDeals,
   refreshComboDealsFromDb
 } from '../lib/catalog';
-import { getItemCustomizationSummary, saveAdminDiscounts, refreshDiscountsFromDb } from '../lib/orderOptions';
+import {
+  getItemCustomizationSummary,
+  saveAdminDiscounts,
+  refreshDiscountsFromDb,
+  getComplimentaryGifts,
+  saveComplimentaryGifts,
+  refreshComplimentaryGiftsFromDb
+} from '../lib/orderOptions';
 import ProductImagePicker from './ProductImagePicker';
 import ProductVideoPicker from './ProductVideoPicker';
 import ProductVariantsEditor, { normalizeVariantGroups, getProductVariantGroups } from './ProductVariantsEditor';
@@ -785,6 +792,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const [newCourierName, setNewCourierName] = useState('');
   const [igFeedIds, setIgFeedIds] = useState(() => getIgFeedIds());
   const [comboDeals, setComboDeals] = useState(() => getComboDeals());
+  const [complimentaryGifts, setComplimentaryGifts] = useState(() => getComplimentaryGifts());
+  const [newGiftName, setNewGiftName] = useState('');
   const [comboForm, setComboForm] = useState({
     title: '',
     primaryProductId: '',
@@ -900,6 +909,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     refreshComboDealsFromDb().then(setComboDeals).catch(() => {});
     refreshDiscountsFromDb().then(list => {
       if (Array.isArray(list) && list.length > 0) setDiscounts(list);
+    }).catch(() => {});
+    refreshComplimentaryGiftsFromDb().then(list => {
+      if (Array.isArray(list) && list.length > 0) setComplimentaryGifts(list);
     }).catch(() => {});
     fetchStoreSettingFromDb('courier_partners').then(({ data, error }) => {
       if (!error && Array.isArray(data) && data.length > 0) setCourierPartners(data);
@@ -2851,6 +2863,129 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         <span>{isSelected ? '✓' : '+'}</span>
                         <span>{prod.name}</span>
                       </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Complimentary Order Gifts Manager */}
+              <div style={{ marginBottom: '18px', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--color-border)', background: '#FFFFFF' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                  <div>
+                    <strong style={{ fontSize: '0.88rem', color: 'var(--color-primary)' }}>Complimentary Order Gifts</strong>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: 'var(--color-text-secondary)' }}>
+                      Every order lets customers choose 1 free gift in the Cart. Click a gift to toggle active/hidden.
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      value={newGiftName}
+                      onChange={(e) => setNewGiftName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const trimmed = newGiftName.trim();
+                          if (!trimmed) return;
+                          const next = [...complimentaryGifts, { id: `gift-${Date.now()}`, name: trimmed, isActive: true }];
+                          setComplimentaryGifts(next);
+                          saveComplimentaryGifts(next);
+                          setNewGiftName('');
+                          triggerToast(`✓ Added gift "${trimmed}"`);
+                        }
+                      }}
+                      placeholder="New gift (e.g. Satin Pouch)"
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--color-border)',
+                        fontSize: '0.74rem',
+                        minWidth: '150px'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btnPrimary"
+                      style={{ padding: '6px 12px', minHeight: '30px', fontSize: '0.72rem' }}
+                      onClick={() => {
+                        const trimmed = newGiftName.trim();
+                        if (!trimmed) return;
+                        const next = [...complimentaryGifts, { id: `gift-${Date.now()}`, name: trimmed, isActive: true }];
+                        setComplimentaryGifts(next);
+                        saveComplimentaryGifts(next);
+                        setNewGiftName('');
+                        triggerToast(`✓ Added gift "${trimmed}"`);
+                      }}
+                    >
+                      <Plus size={12} /> Add
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {complimentaryGifts.map(gift => {
+                    const isActive = gift.isActive !== false;
+                    return (
+                      <div
+                        key={gift.id}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '5px 10px',
+                          borderRadius: '999px',
+                          border: isActive ? '1.5px solid var(--color-primary)' : '1px dashed var(--color-border)',
+                          background: isActive ? 'var(--color-primary)' : '#F8F7F4',
+                          color: isActive ? '#FFFFFF' : 'var(--color-text-secondary)',
+                          fontSize: '0.74rem',
+                          fontWeight: 600
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = complimentaryGifts.map(g => g.id === gift.id ? { ...g, isActive: !isActive } : g);
+                            setComplimentaryGifts(next);
+                            saveComplimentaryGifts(next);
+                            triggerToast(isActive ? `Paused gift "${gift.name}"` : `Activated gift "${gift.name}"`);
+                          }}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'inherit',
+                            font: 'inherit',
+                            cursor: 'pointer',
+                            padding: 0,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px'
+                          }}
+                        >
+                          <span>{isActive ? '✓' : '○'}</span>
+                          <span>{gift.name}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remove gift ${gift.name}`}
+                          onClick={() => {
+                            const next = complimentaryGifts.filter(g => g.id !== gift.id);
+                            setComplimentaryGifts(next);
+                            saveComplimentaryGifts(next);
+                            triggerToast(`Removed gift "${gift.name}"`);
+                          }}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'inherit',
+                            opacity: 0.75,
+                            cursor: 'pointer',
+                            padding: '0 2px',
+                            display: 'inline-flex',
+                            alignItems: 'center'
+                          }}
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
