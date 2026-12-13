@@ -31,7 +31,7 @@ export default async function handler(req, res) {
   }
 
   const {
-    orderNumber = 'HON-ORDER',
+    orderNumber = 'HN-ORDER',
     clientName = 'Valued Client',
     email,
     trackingNumber = '',
@@ -45,10 +45,28 @@ export default async function handler(req, res) {
 
   // Generate Courier Tracking Link
   let trackingUrl = `https://houseofnina.co.uk`;
-  if (courier.toLowerCase().includes('royal mail') && trackingNumber) {
-    trackingUrl = `https://www.royalmail.com/track-your-item#/tracking-results/${encodeURIComponent(trackingNumber)}`;
-  } else if (courier.toLowerCase().includes('dhl') && trackingNumber) {
-    trackingUrl = `https://www.dhl.com/gb-en/home/tracking/tracking-express.html?submit=1&tracking-id=${encodeURIComponent(trackingNumber)}`;
+  const lowerCourier = String(courier || '').toLowerCase();
+  const encodedTracking = trackingNumber ? encodeURIComponent(String(trackingNumber).trim()) : '';
+  if (encodedTracking) {
+    if (lowerCourier.includes('royal mail')) {
+      trackingUrl = `https://www.royalmail.com/track-your-item#/tracking-results/${encodedTracking}`;
+    } else if (lowerCourier.includes('dhl')) {
+      trackingUrl = `https://www.dhl.com/gb-en/home/tracking/tracking-express.html?submit=1&tracking-id=${encodedTracking}`;
+    } else if (lowerCourier.includes('dpd')) {
+      trackingUrl = `https://track.dpd.co.uk/parcels/${encodedTracking}`;
+    } else if (lowerCourier.includes('evri') || lowerCourier.includes('hermes')) {
+      trackingUrl = `https://www.evri.com/track/parcel/${encodedTracking}`;
+    } else if (lowerCourier.includes('ups')) {
+      trackingUrl = `https://www.ups.com/track?tracknum=${encodedTracking}`;
+    } else if (lowerCourier.includes('fedex')) {
+      trackingUrl = `https://www.fedex.com/fedextrack/?trknbr=${encodedTracking}`;
+    } else if (lowerCourier.includes('parcelforce')) {
+      trackingUrl = `https://www.parcelforce.com/track-trace?trackNumber=${encodedTracking}`;
+    } else if (lowerCourier.includes('yodel')) {
+      trackingUrl = `https://www.yodel.co.uk/tracking/${encodedTracking}`;
+    } else {
+      trackingUrl = `https://www.17track.net/en/track?nums=${encodedTracking}`;
+    }
   }
 
   const firstName = String(clientName || 'lovely').trim().split(' ')[0] || 'lovely';
@@ -72,8 +90,10 @@ export default async function handler(req, res) {
     </p>
 
     <div style="background-color:#FAF7F2;border-radius:10px;padding:18px 20px;margin:20px 0;">
-      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:4px;">Tracking Reference</div>
-      <div style="font-size:17px;font-weight:700;color:#1C1614;font-family:'Courier New',Courier,monospace;letter-spacing:0.05em;margin-bottom:14px;">${trackingNumber || 'In Transit'}</div>
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:4px;">Delivery Company</div>
+      <div style="font-size:15px;font-weight:700;color:#1C1614;margin-bottom:14px;">${courier}</div>
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:4px;">Tracking Number</div>
+      <div style="font-size:17px;font-weight:700;color:#1C1614;font-family:'Courier New',Courier,monospace;letter-spacing:0.05em;margin-bottom:16px;">${trackingNumber || 'In Transit'}</div>
       <a href="${trackingUrl}" target="_blank" style="display:inline-block;background-color:#1C1614;color:#FAF7F2 !important;padding:11px 22px;font-size:13px;font-weight:600;text-decoration:none;border-radius:999px;">Track Your Parcel</a>
     </div>
 

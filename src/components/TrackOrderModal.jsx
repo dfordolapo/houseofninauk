@@ -37,6 +37,21 @@ function formatItemSummary(items) {
   return items.length > 1 ? `${base} (+${items.length - 1} more)` : base;
 }
 
+function getCourierTrackingUrl(courier, trackingNumber) {
+  const code = encodeURIComponent(String(trackingNumber || '').trim());
+  const c = String(courier || '').toLowerCase();
+  if (!code) return '';
+  if (c.includes('dhl')) return `https://www.dhl.com/gb-en/home/tracking/tracking-express.html?submit=1&tracking-id=${code}`;
+  if (c.includes('dpd')) return `https://track.dpd.co.uk/parcels/${code}`;
+  if (c.includes('evri') || c.includes('hermes')) return `https://www.evri.com/track/parcel/${code}`;
+  if (c.includes('ups')) return `https://www.ups.com/track?tracknum=${code}`;
+  if (c.includes('fedex')) return `https://www.fedex.com/fedextrack/?trknbr=${code}`;
+  if (c.includes('parcelforce')) return `https://www.parcelforce.com/track-trace?trackNumber=${code}`;
+  if (c.includes('yodel')) return `https://www.yodel.co.uk/tracking/${code}`;
+  if (c.includes('royal mail')) return `https://www.royalmail.com/track-your-item#/tracking-results/${code}`;
+  return `https://www.17track.net/en/track?nums=${code}`;
+}
+
 export default function TrackOrderModal({ isOpen, onClose }) {
   const [orderQuery, setOrderQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
@@ -79,7 +94,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
             status: normalizeStatus(data.fulfillment_status),
             itemTitle: formatItemSummary(data.cart_items),
             trackingNumber: data.tracking_number || '',
-            courierName: data.shipping_method || data.courier || '',
+            courierName: data.courier || data.shipping_method || '',
             paymentStatus: data.payment_status || '',
             createdAt: data.created_at || ''
           });
@@ -107,7 +122,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
             status: normalizeStatus(match.status || match.fulfillment_status),
             itemTitle: formatItemSummary(match.items || match.cart_items),
             trackingNumber: match.trackingNumber || match.tracking_number || '',
-            courierName: match.shippingMethod || match.courier || '',
+            courierName: match.courier || match.shippingMethod || match.deliveryMethod || '',
             paymentStatus: match.paymentStatus || match.payment_status || '',
             createdAt: match.date || match.createdAt || ''
           });
@@ -141,10 +156,6 @@ export default function TrackOrderModal({ isOpen, onClose }) {
         {/* HEADER */}
         <div className="track-header">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
-              <span className="section-label" style={{ margin: 0 }}>Order Dispatch</span>
-              <span style={{ fontSize: '11px', color: '#8C8074' }}>• Live Order Status</span>
-            </div>
             <h2 className="track-title">Track Your Order</h2>
           </div>
 
@@ -211,7 +222,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                 Live Order Status
               </h3>
               <p style={{ fontSize: '12.5px', color: '#7A6E62', maxWidth: '320px', margin: '0 auto', lineHeight: 1.5 }}>
-                Check your confirmation email to view its live status and dispatch details.
+                Enter the order reference from your confirmation email to see live progress and dispatch details.
               </p>
             </div>
           )}
@@ -330,10 +341,13 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                       <strong className="track-step-title">Dispatched</strong>
                       <span className="track-step-desc">
                         {activeOrder.trackingNumber
-                          ? <>Tracking: <strong>{activeOrder.trackingNumber}</strong></>
+                          ? <>
+                              {activeOrder.courierName ? <>{activeOrder.courierName} • </> : null}
+                              Tracking: <strong>{activeOrder.trackingNumber}</strong>
+                            </>
                           : stepIndex >= 3
-                            ? 'Handed over to courier.'
-                            : 'Tracking number will appear once dispatched.'}
+                            ? (activeOrder.courierName ? `Handed over to ${activeOrder.courierName}.` : 'Handed over to courier.')
+                            : 'Delivery company and tracking number will appear once dispatched.'}
                       </span>
                     </div>
                   </div>
@@ -353,27 +367,43 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                 </div>
               )}
 
-              {/* Real Tracking Reference Box (only shown when Admin has entered a tracking number) */}
-              {activeOrder.trackingNumber && (
-                <div className="track-courier-card">
-                  <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C8074', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '2px' }}>
-                      Tracking Number
-                    </span>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-deep-espresso)' }}>
-                      {activeOrder.trackingNumber}
-                    </div>
+              {/* Real Dispatch & Tracking Details Box (prefilled from Admin dispatch data) */}
+              {(activeOrder.trackingNumber || activeOrder.courierName) && (
+                <div className="track-courier-card" style={{ alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 1 180px' }}>
+                    {activeOrder.courierName && (
+                      <div>
+                        <span style={{ fontSize: '10px', color: '#8C8074', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '2px' }}>
+                          Delivery Company
+                        </span>
+                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-deep-espresso)' }}>
+                          {activeOrder.courierName}
+                        </div>
+                      </div>
+                    )}
+                    {activeOrder.trackingNumber && (
+                      <div>
+                        <span style={{ fontSize: '10px', color: '#8C8074', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '2px' }}>
+                          Tracking Number
+                        </span>
+                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-deep-espresso)', fontFamily: 'monospace' }}>
+                          {activeOrder.trackingNumber}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <a
-                    href={`https://www.royalmail.com/track-your-item#/tracking-results/${encodeURIComponent(activeOrder.trackingNumber)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-outline-editorial track-courier-btn"
-                  >
-                    <span>Track Parcel</span>
-                    <ExternalLink size={12} />
-                  </a>
+                  {activeOrder.trackingNumber && (
+                    <a
+                      href={getCourierTrackingUrl(activeOrder.courierName, activeOrder.trackingNumber)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-outline-editorial track-courier-btn"
+                    >
+                      <span>Track Parcel</span>
+                      <ExternalLink size={12} />
+                    </a>
+                  )}
                 </div>
               )}
             </div>

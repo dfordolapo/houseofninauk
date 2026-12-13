@@ -1247,26 +1247,44 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   // ══════════════════════════════════════════════════════════
   // ORDER LIFELINE ADVANCEMENT (confirmed -> processing -> shipped -> delivered)
   // ══════════════════════════════════════════════════════════
-  const handleAdvanceLifeline = (orderId, targetStatus = null, tracking = '') => {
+  const handleAdvanceLifeline = (orderId, targetStatus = null, tracking = '', courierOverride = '') => {
+    const existingOrder = orders.find(o => o.id === orderId || o.orderNumber === orderId);
+    if (!existingOrder) return;
+
+    let resolvedStatus = targetStatus;
+    if (!resolvedStatus) {
+      if (existingOrder.status === 'confirmed') resolvedStatus = 'processing';
+      else if (existingOrder.status === 'processing') resolvedStatus = 'shipped';
+      else if (existingOrder.status === 'shipped') resolvedStatus = 'delivered';
+      else resolvedStatus = existingOrder.status;
+    }
+
+    const cleanTracking = String(tracking || existingOrder.trackingNumber || '').trim();
+    const chosenCourier = String(courierOverride || dispatchCourier || existingOrder.courier || '').trim();
+
+    if (resolvedStatus === 'shipped') {
+      if (!chosenCourier) {
+        triggerToast('Please select a delivery company before dispatching.');
+        return;
+      }
+      if (!cleanTracking) {
+        triggerToast('Please enter a tracking number before dispatching.');
+        return;
+      }
+    }
+
     setOrders(prev => prev.map(o => {
       if (o.id === orderId || o.orderNumber === orderId) {
-        let nextStatus = targetStatus;
-        if (!nextStatus) {
-          if (o.status === 'confirmed') nextStatus = 'processing';
-          else if (o.status === 'processing') nextStatus = 'shipped';
-          else if (o.status === 'shipped') nextStatus = 'delivered';
-          else nextStatus = o.status;
-        }
-
-        // Sync lifeline advancement to Supabase cloud table
-        const capitalizedStatus = nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1).toLowerCase();
+        // Sync lifeline advancement + courier + tracking to Supabase cloud table
+        const capitalizedStatus = resolvedStatus.charAt(0).toUpperCase() + resolvedStatus.slice(1).toLowerCase();
         updateOrderInDb(o.orderNumber || o.id, {
           fulfillment_status: capitalizedStatus,
-          tracking_number: tracking || o.trackingNumber || null
+          tracking_number: cleanTracking || null,
+          ...(chosenCourier ? { shipping_method: chosenCourier } : {})
         }).catch(err => console.warn('Supabase status sync error:', err));
 
-        // Trigger customer email notification when order is dispatched
-        if (nextStatus === 'shipped' && o.customer?.email) {
+        // Trigger customer dispatch confirmation email when order is marked as dispatched
+        if (resolvedStatus === 'shipped' && o.customer?.email) {
           fetch('/api/send-shipping-email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1274,8 +1292,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               orderNumber: o.orderNumber || o.id,
               clientName: o.customer.fullName || 'Valued Client',
               email: o.customer.email,
-              trackingNumber: tracking || o.trackingNumber,
-              courier: dispatchCourier || o.courier || 'Royal Mail Special Delivery',
+              trackingNumber: cleanTracking,
+              courier: chosenCourier,
               items: o.items || []
             })
           })
@@ -1286,16 +1304,17 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
         return {
           ...o,
-          status: nextStatus,
-          trackingNumber: tracking || o.trackingNumber,
-          courier: dispatchCourier || o.courier
+          status: resolvedStatus,
+          trackingNumber: cleanTracking || o.trackingNumber,
+          courier: chosenCourier || o.courier
         };
       }
       return o;
     }));
     setOpenKebabId(null);
     setIsDispatchModalOpen(false);
-    triggerToast(targetStatus === 'shipped' ? `Order marked as shipped & tracking email sent!` : `Order updated to: ${targetStatus || 'advanced'}`);
+    setDispatchTrackingNum('');
+    triggerToast(resolvedStatus === 'shipped' ? `Order marked as dispatched & confirmation email sent!` : `Order updated to: ${resolvedStatus || 'advanced'}`);
   };
 
   const handleDeleteOrder = (orderId) => {
@@ -1309,9 +1328,62 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const handleSaveOrderEdit = (e) => {
     e.preventDefault();
     if (!editingOrder) return;
-    setOrders(prev => prev.map(o => o.id === editingOrder.id ? editingOrder : o));
+
+    const prevOrder = orders.find(o => o.id === editingOrder.id);
+    const cleanTracking = String(editingOrder.trackingNumber || '').trim();
+    const chosenCourier = String(editingOrder.courier || '').trim();
+
+    if (editingOrder.status === 'shipped') {
+      if (!chosenCourier) {
+        triggerToast('Please select a delivery company before marking as Dispatched.');
+        return;
+      }
+      if (!cleanTracking) {
+        triggerToast('Please enter a tracking number before marking as Dispatched.');
+        return;
+      }
+    }
+
+    const updatedOrder = {
+      ...editingOrder,
+      trackingNumber: cleanTracking,
+      courier: chosenCourier || editingOrder.courier
+    };
+
+    setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o));
+
+    const capitalizedStatus = updatedOrder.status.charAt(0).toUpperCase() + updatedOrder.status.slice(1).toLowerCase();
+    updateOrderInDb(updatedOrder.orderNumber || updatedOrder.id, {
+      fulfillment_status: capitalizedStatus,
+      tracking_number: cleanTracking || null,
+      ...(chosenCourier ? { shipping_method: chosenCourier } : {})
+    }).catch(err => console.warn('Supabase order edit sync error:', err));
+
+    const justDispatched = updatedOrder.status === 'shipped' && prevOrder?.status !== 'shipped';
+    if (justDispatched && updatedOrder.customer?.email) {
+      fetch('/api/send-shipping-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderNumber: updatedOrder.orderNumber || updatedOrder.id,
+          clientName: updatedOrder.customer.fullName || 'Valued Client',
+          email: updatedOrder.customer.email,
+          trackingNumber: cleanTracking,
+          courier: chosenCourier,
+          items: updatedOrder.items || []
+        })
+      })
+        .then(res => res.json())
+        .then(data => console.log('[House of Nina] Dispatch email status:', data))
+        .catch(err => console.warn('[House of Nina] Dispatch email error:', err));
+    }
+
     setEditingOrder(null);
-    triggerToast(`Order ${editingOrder.orderNumber} updated`);
+    triggerToast(
+      justDispatched
+        ? `Order ${updatedOrder.orderNumber} marked as dispatched & confirmation email sent!`
+        : `Order ${updatedOrder.orderNumber} updated`
+    );
   };
 
   // ══════════════════════════════════════════════════════════
@@ -2271,7 +2343,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                 className="btnPrimary"
                                 onClick={() => {
                                   setDispatchOrderTarget(o);
-                                  setDispatchTrackingNum(`RM-${Math.floor(10000000 + Math.random() * 90000000)}-GB`);
+                                  setDispatchTrackingNum('');
                                   setIsDispatchModalOpen(true);
                                 }}
                                 style={{ fontSize: '0.74rem', padding: '4px 10px', minHeight: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', fontWeight: 600 }}
@@ -2358,7 +2430,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                             className="btnPrimary adminCardActionBtn"
                             onClick={() => {
                               setDispatchOrderTarget(o);
-                              setDispatchTrackingNum(`RM-${Math.floor(10000000 + Math.random() * 90000000)}-GB`);
+                              setDispatchTrackingNum('');
                               setIsDispatchModalOpen(true);
                             }}
                             aria-label={`Ship order ${o.orderNumber}`}
@@ -2532,7 +2604,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                     className="btnPrimary"
                                     onClick={() => {
                                       setDispatchOrderTarget(order);
-                                      setDispatchTrackingNum(`RM-${Math.floor(10000000 + Math.random() * 90000000)}-GB`);
+                                      setDispatchTrackingNum('');
                                       setIsDispatchModalOpen(true);
                                     }}
                                     style={{ fontSize: '0.74rem', padding: '4px 10px', minHeight: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', fontWeight: 600 }}
@@ -2647,7 +2719,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                       className="kebabItem"
                                       onClick={() => {
                                         setDispatchOrderTarget(order);
-                                        setDispatchTrackingNum(`RM-${Math.floor(10000000 + Math.random() * 90000000)}-GB`);
+                                        setDispatchTrackingNum('');
                                         setIsDispatchModalOpen(true);
                                         setOpenKebabId(null);
                                         setKebabCoords(null);
@@ -2779,7 +2851,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                 className="btnPrimary adminCardActionBtn"
                                 onClick={() => {
                                   setDispatchOrderTarget(order);
-                                  setDispatchTrackingNum(`RM-${Math.floor(10000000 + Math.random() * 90000000)}-GB`);
+                                  setDispatchTrackingNum('');
                                   setIsDispatchModalOpen(true);
                                 }}
                                 aria-label={`Ship order ${order.orderNumber}`}
@@ -5359,18 +5431,19 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left', marginBottom: '18px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Courier Partner</label>
+                <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Delivery Company *</label>
                 <AdminSelect
                   value={dispatchCourier}
                   onChange={(val) => setDispatchCourier(val)}
                   options={courierPartners}
+                  placeholder="Select delivery company"
                 />
                 <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
                   <input
                     type="text"
                     value={newCourierName}
                     onChange={(e) => setNewCourierName(e.target.value)}
-                    placeholder="Add courier partner"
+                    placeholder="Add delivery company"
                     style={{ flex: 1, padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
                   />
                   <button
@@ -5384,16 +5457,17 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Tracking Number</label>
+                <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Tracking Number *</label>
                 <input 
                   type="text" 
                   value={dispatchTrackingNum}
                   onChange={(e) => setDispatchTrackingNum(e.target.value)}
-                  placeholder="Tracking number"
+                  placeholder="Enter tracking number"
+                  required
                   style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem', fontFamily: 'monospace' }}
                 />
                 <div style={{ fontSize: '0.62rem', color: 'var(--color-espresso-muted)', marginTop: '4px' }}>
-                  ✉️ An automated dispatch email with this tracking code will be sent to <strong>{dispatchOrderTarget.customer?.email || 'the customer'}</strong>.
+                  ✉️ Both the delivery company and tracking number are required and will be sent in the dispatch confirmation email to <strong>{dispatchOrderTarget.customer?.email || 'the customer'}</strong>.
                 </div>
               </div>
               </div>
@@ -5403,7 +5477,12 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <button 
                 type="button" 
                 className="modalBtnSubmit"
-                onClick={() => handleAdvanceLifeline(dispatchOrderTarget.id, 'shipped', dispatchTrackingNum)}
+                disabled={!String(dispatchCourier || '').trim() || !String(dispatchTrackingNum || '').trim()}
+                style={{
+                  opacity: (!String(dispatchCourier || '').trim() || !String(dispatchTrackingNum || '').trim()) ? 0.55 : 1,
+                  cursor: (!String(dispatchCourier || '').trim() || !String(dispatchTrackingNum || '').trim()) ? 'not-allowed' : 'pointer'
+                }}
+                onClick={() => handleAdvanceLifeline(dispatchOrderTarget.id, 'shipped', dispatchTrackingNum, dispatchCourier)}
               >
                 Confirm Dispatch
               </button>
@@ -5501,21 +5580,46 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     options={[
                       { value: 'confirmed', label: 'Confirmed' },
                       { value: 'processing', label: 'Processing' },
-                      { value: 'shipped', label: 'Shipped' },
+                      { value: 'shipped', label: 'Dispatched' },
                       { value: 'delivered', label: 'Delivered' },
                       { value: 'abandoned', label: 'Abandoned' }
                     ]}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Tracking Number</label>
-                  <input 
-                    type="text" 
-                    value={editingOrder.trackingNumber || ''}
-                    onChange={(e) => setEditingOrder({ ...editingOrder, trackingNumber: e.target.value })}
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--color-border)', borderRadius: '8px', fontSize: '0.88rem', fontFamily: 'monospace' }}
+                  <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>
+                    Delivery Company {editingOrder.status === 'shipped' ? '*' : ''}
+                  </label>
+                  <AdminSelect
+                    value={editingOrder.courier || ''}
+                    onChange={(val) => setEditingOrder({ ...editingOrder, courier: val })}
+                    placeholder="Select delivery company"
+                    options={
+                      editingOrder.courier && !courierPartners.includes(editingOrder.courier)
+                        ? [editingOrder.courier, ...courierPartners]
+                        : courierPartners
+                    }
                   />
                 </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>
+                  Tracking Number {editingOrder.status === 'shipped' ? '*' : ''}
+                </label>
+                <input 
+                  type="text" 
+                  value={editingOrder.trackingNumber || ''}
+                  onChange={(e) => setEditingOrder({ ...editingOrder, trackingNumber: e.target.value })}
+                  placeholder="Enter tracking number"
+                  required={editingOrder.status === 'shipped'}
+                  style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--color-border)', borderRadius: '8px', fontSize: '0.88rem', fontFamily: 'monospace' }}
+                />
+                {editingOrder.status === 'shipped' && (
+                  <div style={{ fontSize: '0.64rem', color: 'var(--color-espresso-muted)', marginTop: '4px' }}>
+                    ✉️ Delivery company and tracking number are required and will be emailed to the customer on dispatch.
+                  </div>
+                )}
               </div>
 
               </div>
@@ -5538,8 +5642,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <div className="modalScrollBody">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: '10px', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
               <div>
-                <h2 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: '1.3rem' }}>{viewOrderDetails.orderNumber}</h2>
-                <span style={{ fontSize: '0.68rem', color: 'var(--color-text-secondary)' }}>
+                <h2 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: '1.1rem' }}>{viewOrderDetails.orderNumber}</h2>
+                <span style={{ fontSize: '0.66rem', color: 'var(--color-text-secondary)' }}>
                   Placed on {new Date(viewOrderDetails.createdAt).toLocaleString('en-GB')}
                 </span>
               </div>
@@ -5580,9 +5684,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               })}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '16px', fontSize: '0.85rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '14px', fontSize: '0.73rem', lineHeight: 1.5 }}>
               <div>
-                <strong style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: '0.72rem', textTransform: 'uppercase' }}>Recipient Shipping</strong>
+                <strong style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: '0.64rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '3px' }}>Recipient Shipping</strong>
                 <div>{viewOrderDetails.customer.fullName}</div>
                 <div>{viewOrderDetails.customer.address}</div>
                 <div>{viewOrderDetails.customer.city}, {viewOrderDetails.customer.postalCode}</div>
@@ -5591,53 +5695,53 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               </div>
 
               <div>
-                <strong style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: '0.72rem', textTransform: 'uppercase' }}>Fulfillment &amp; Method</strong>
+                <strong style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: '0.64rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '3px' }}>Fulfillment &amp; Method</strong>
                 <div>Status: <span className={`badge ${viewOrderDetails.status}`}>{viewOrderDetails.status}</span></div>
-                <div style={{ marginTop: '2px' }}>Courier: {viewOrderDetails.courier || viewOrderDetails.deliveryMethod}</div>
+                <div style={{ marginTop: '3px' }}>Courier: {viewOrderDetails.courier || viewOrderDetails.deliveryMethod}</div>
                 <div>Payment: {viewOrderDetails.paymentMethod}</div>
                 {viewOrderDetails.trackingNumber && (
-                  <div style={{ marginTop: '2px', fontWeight: 600 }}>Tracking: {viewOrderDetails.trackingNumber}</div>
+                  <div style={{ marginTop: '3px', fontWeight: 600 }}>Tracking: {viewOrderDetails.trackingNumber}</div>
                 )}
               </div>
             </div>
 
             {(viewOrderDetails.orderNote || viewOrderDetails.notes) && (
-              <div style={{ marginBottom: '14px', padding: '10px 12px', borderRadius: '8px', backgroundColor: '#FAF7F2', fontSize: '0.82rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                <strong style={{ display: 'block', color: 'var(--color-primary)', marginBottom: '2px' }}>Client Instructions</strong>
+              <div style={{ marginBottom: '12px', padding: '9px 11px', borderRadius: '8px', backgroundColor: '#FAF7F2', fontSize: '0.72rem', color: 'var(--color-text-secondary)', lineHeight: 1.45 }}>
+                <strong style={{ display: 'block', color: 'var(--color-primary)', marginBottom: '2px', fontSize: '0.68rem' }}>Client Instructions</strong>
                 {viewOrderDetails.orderNote || viewOrderDetails.notes}
               </div>
             )}
 
-            <div className="tableContainer" style={{ marginBottom: '14px' }}>
-              <table className="table" style={{ whiteSpace: 'normal' }}>
+            <div className="tableContainer" style={{ marginBottom: '12px' }}>
+              <table className="table" style={{ whiteSpace: 'normal', fontSize: '0.73rem' }}>
                 <thead>
                   <tr>
-                    <th>Item Description</th>
-                    <th style={{ width: '48px', textAlign: 'center' }}>Qty</th>
-                    <th style={{ textAlign: 'right', width: '70px' }}>Total</th>
+                    <th style={{ fontSize: '0.66rem' }}>Item Description</th>
+                    <th style={{ width: '48px', textAlign: 'center', fontSize: '0.66rem' }}>Qty</th>
+                    <th style={{ textAlign: 'right', width: '70px', fontSize: '0.66rem' }}>Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {viewOrderDetails.items.map((it, idx) => (
                     <tr key={idx}>
-                      <td>
+                      <td style={{ fontSize: '0.73rem' }}>
                         <strong>{it.name}</strong>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary)' }}>
+                        <div style={{ fontSize: '0.67rem', color: 'var(--color-text-secondary)' }}>
                           {it.selectedLength} • {it.selectedLace}
                         </div>
                         {getItemCustomizationSummary(it) && (
-                          <div style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.67rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                             {getItemCustomizationSummary(it)}
                           </div>
                         )}
                         {it.customization?.note && (
-                          <div style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.67rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                             Note: {it.customization.note}
                           </div>
                         )}
                       </td>
-                      <td style={{ textAlign: 'center' }}>{it.quantity}</td>
-                      <td style={{ textAlign: 'right', fontWeight: 600 }}>£{(it.price * it.quantity).toFixed(2)}</td>
+                      <td style={{ textAlign: 'center', fontSize: '0.73rem' }}>{it.quantity}</td>
+                      <td style={{ textAlign: 'right', fontWeight: 600, fontSize: '0.73rem' }}>£{(it.price * it.quantity).toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -5646,8 +5750,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--color-border-light)', paddingTop: '10px' }}>
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>Total: </span>
-                <strong style={{ fontSize: '1.15rem', color: 'var(--color-primary)' }}>£{Number(viewOrderDetails.total).toFixed(2)}</strong>
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Total: </span>
+                <strong style={{ fontSize: '0.96rem', color: 'var(--color-primary)' }}>£{Number(viewOrderDetails.total).toFixed(2)}</strong>
               </div>
             </div>
 
@@ -5658,41 +5762,44 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 <button
                   type="button"
                   className="modalBtnSubmit"
+                  style={{ whiteSpace: 'nowrap' }}
                   onClick={() => {
                     handleAdvanceLifeline(viewOrderDetails.id, 'processing');
                     setViewOrderDetails({ ...viewOrderDetails, status: 'processing' });
                   }}
                 >
-                  Advance to Processing
+                  Process
                 </button>
               )}
               {viewOrderDetails.status === 'processing' && (
                 <button
                   type="button"
                   className="modalBtnSubmit"
+                  style={{ whiteSpace: 'nowrap' }}
                   onClick={() => {
                     setDispatchOrderTarget(viewOrderDetails);
-                    setDispatchTrackingNum(`RM-${Math.floor(10000000 + Math.random() * 90000000)}-GB`);
+                    setDispatchTrackingNum('');
                     setIsDispatchModalOpen(true);
                     setViewOrderDetails(null);
                   }}
                 >
-                  Ship &amp; Assign Tracking
+                  Ship
                 </button>
               )}
               {viewOrderDetails.status === 'shipped' && (
                 <button
                   type="button"
                   className="modalBtnSubmit"
+                  style={{ whiteSpace: 'nowrap' }}
                   onClick={() => {
                     handleAdvanceLifeline(viewOrderDetails.id, 'delivered');
                     setViewOrderDetails({ ...viewOrderDetails, status: 'delivered' });
                   }}
                 >
-                  Mark as Delivered
+                  Deliver
                 </button>
               )}
-              <button type="button" className="modalBtnCancel" onClick={() => setViewOrderDetails(null)}>Close</button>
+              <button type="button" className="modalBtnCancel" style={{ whiteSpace: 'nowrap' }} onClick={() => setViewOrderDetails(null)}>Close</button>
             </div>
           </div>
         </div>
