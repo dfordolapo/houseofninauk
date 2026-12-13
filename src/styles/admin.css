@@ -2603,6 +2603,16 @@ label.adminSettingsHeading,
   color: var(--color-text);
   background: #FFFFFF;
   resize: vertical;
+  box-sizing: border-box;
+}
+
+.product-admin-field select {
+  background: #FAF8F5;
+}
+
+select option {
+  background-color: #FAF8F5;
+  color: #1C1614;
 }
 
 .product-image-dropzone {

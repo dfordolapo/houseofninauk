@@ -1,113 +1,156 @@
-import React, { useState } from 'react';
-import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink, AlertCircle, Package } from 'lucide-react';
 import { lookupOrderByReference } from '../lib/supabase';
 import { useScrollLock } from '../lib/scrollLock';
 
+function normalizeStatus(rawStatus) {
+  const s = String(rawStatus || 'confirmed').trim().toLowerCase();
+  if (s.includes('deliver')) return 'delivered';
+  if (s.includes('ship') || s.includes('dispatch') || s.includes('transit')) return 'shipped';
+  if (s.includes('process') || s.includes('prepar') || s.includes('pack') || s.includes('craft')) return 'processing';
+  if (s.includes('cancel') || s.includes('refund')) return 'cancelled';
+  if (s.includes('pend') || s.includes('await')) return 'pending';
+  return 'confirmed';
+}
+
+function getStatusMeta(status) {
+  switch (status) {
+    case 'delivered':
+      return { label: 'Delivered', color: '#2E7D32', stepIndex: 4 };
+    case 'shipped':
+      return { label: 'Dispatched', color: '#B08D57', stepIndex: 3 };
+    case 'processing':
+      return { label: 'Preparing Order', color: '#B08D57', stepIndex: 2 };
+    case 'cancelled':
+      return { label: 'Cancelled', color: '#B42318', stepIndex: 0 };
+    case 'pending':
+      return { label: 'Awaiting Confirmation', color: '#8C8074', stepIndex: 1 };
+    default:
+      return { label: 'Confirmed', color: '#2E7D32', stepIndex: 1 };
+  }
+}
+
+function formatItemSummary(items) {
+  if (!Array.isArray(items) || items.length === 0) return 'House of Nina Order';
+  const first = items[0];
+  const base = first?.name || first?.productName || 'House of Nina Item';
+  return items.length > 1 ? `${base} (+${items.length - 1} more)` : base;
+}
+
 export default function TrackOrderModal({ isOpen, onClose }) {
-  const [orderQuery, setOrderQuery] = useState('HN-8492');
-  const [hasSearched, setHasSearched] = useState(true);
-  const [isFound, setIsFound] = useState(true);
-  const [activeOrder, setActiveOrder] = useState({
-    orderNumber: 'HN-8492',
-    status: 'shipped',
-    itemTitle: 'The Victoria Glass Bob • 12" Swiss HD Lace',
-    trackingNumber: 'RM-UK-8492100'
-  });
+  const [orderQuery, setOrderQuery] = useState('');
+  const [hasSearched, setHasSearched] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [activeOrder, setActiveOrder] = useState(null);
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setErrorMessage('');
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleSearch = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     const raw = orderQuery.trim();
-    if (!raw) return;
-
-    setHasSearched(true);
-
-    // 1. Check Supabase cloud database
-    try {
-      const { data, error } = await lookupOrderByReference(raw);
-      if (data && !error) {
-        const firstItem = Array.isArray(data.cart_items) && data.cart_items[0];
-        const itemTitle = firstItem ? `${firstItem.name || 'Custom Wig'}${firstItem.selectedLength ? ` • ${firstItem.selectedLength}` : ''}` : 'Bespoke Order';
-        setActiveOrder({
-          orderNumber: data.reference,
-          status: (data.fulfillment_status || 'confirmed').toLowerCase(),
-          itemTitle,
-          trackingNumber: data.tracking_number || ''
-        });
-        setIsFound(true);
-        return;
-      }
-    } catch (err) {
-      console.warn('Supabase lookup notice:', err);
+    if (!raw) {
+      setErrorMessage('Please enter your order number (e.g. HON-12345).');
+      setActiveOrder(null);
+      setHasSearched(false);
+      return;
     }
 
-    // 2. Check Admin & Client local storage (Admin queue holds latest fulfillment & tracking updates)
-    try {
-      const adminOrders = JSON.parse(localStorage.getItem('house_of_nina_admin_orders_v3') || '[]');
-      const clientOrders = JSON.parse(localStorage.getItem('house_of_nina_client_orders') || '[]');
-      const combined = [...(Array.isArray(adminOrders) ? adminOrders : []), ...(Array.isArray(clientOrders) ? clientOrders : [])];
-      const match = combined.find(o => 
-        (o.orderNumber && o.orderNumber.toUpperCase() === raw.toUpperCase()) ||
-        (o.id && o.id.toUpperCase() === raw.toUpperCase())
-      );
-      if (match) {
-        const firstItem = Array.isArray(match.items) && match.items[0];
-        setActiveOrder({
-          orderNumber: match.orderNumber || match.id,
-          status: (match.status || 'confirmed').toLowerCase(),
-          itemTitle: firstItem ? `${firstItem.name || 'Custom Wig'}${firstItem.selectedLength ? ` • ${firstItem.selectedLength}` : ''}` : 'Bespoke Order',
-          trackingNumber: match.trackingNumber || ''
-        });
-        setIsFound(true);
-        return;
-      }
-    } catch {}
+    setIsSearching(true);
+    setHasSearched(true);
+    setErrorMessage('');
+    setActiveOrder(null);
 
-    // 3. Fallback demo order check (HN-8492)
-    const q = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (q === 'HN8492' || q === '8492' || (q.startsWith('HN') && q.length >= 6)) {
-      setActiveOrder({
-        orderNumber: raw.toUpperCase(),
-        status: 'shipped',
-        itemTitle: 'The Victoria Glass Bob • 12" Swiss HD Lace',
-        trackingNumber: 'RM-UK-8492100'
-      });
-      setIsFound(true);
-    } else {
-      setIsFound(false);
+    const normalizedQuery = raw.replace(/^#/, '').trim().toUpperCase();
+
+    try {
+      // 1. Check authoritative Supabase cloud orders table
+      try {
+        const { data, error } = await lookupOrderByReference(normalizedQuery);
+        if (data && !error) {
+          setActiveOrder({
+            orderNumber: data.reference,
+            status: normalizeStatus(data.fulfillment_status),
+            itemTitle: formatItemSummary(data.cart_items),
+            trackingNumber: data.tracking_number || '',
+            courierName: data.shipping_method || data.courier || '',
+            paymentStatus: data.payment_status || '',
+            createdAt: data.created_at || ''
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn('[House of Nina] Order lookup notice:', err);
+      }
+
+      // 2. Check Admin & Client local storage (strict exact reference match only)
+      try {
+        const adminOrders = JSON.parse(localStorage.getItem('house_of_nina_admin_orders_v3') || '[]');
+        const clientOrders = JSON.parse(localStorage.getItem('house_of_nina_client_orders') || '[]');
+        const combined = [
+          ...(Array.isArray(adminOrders) ? adminOrders : []),
+          ...(Array.isArray(clientOrders) ? clientOrders : [])
+        ];
+        const match = combined.find((o) => {
+          const ref = String(o?.orderNumber || o?.reference || o?.id || '').replace(/^#/, '').trim().toUpperCase();
+          return ref && ref === normalizedQuery;
+        });
+        if (match) {
+          setActiveOrder({
+            orderNumber: match.orderNumber || match.reference || match.id,
+            status: normalizeStatus(match.status || match.fulfillment_status),
+            itemTitle: formatItemSummary(match.items || match.cart_items),
+            trackingNumber: match.trackingNumber || match.tracking_number || '',
+            courierName: match.shippingMethod || match.courier || '',
+            paymentStatus: match.paymentStatus || match.payment_status || '',
+            createdAt: match.date || match.createdAt || ''
+          });
+          return;
+        }
+      } catch {}
+
+      // 3. No matching real order found
+      setErrorMessage(`No order found with reference "${raw}". Please check your order number from your confirmation email and try again.`);
+    } finally {
+      setIsSearching(false);
     }
   };
 
+  const statusMeta = activeOrder ? getStatusMeta(activeOrder.status) : null;
+  const stepIndex = statusMeta?.stepIndex ?? 0;
+
   return (
-    <div 
-      className={`modal-backdrop ${isOpen ? 'open' : ''}`} 
+    <div
+      className={`modal-backdrop ${isOpen ? 'open' : ''}`}
       onClick={onClose}
       style={{ zIndex: 9999 }}
     >
-      <div 
-        className="modal-dialog track-dialog" 
+      <div
+        className="modal-dialog track-dialog"
         onClick={(e) => e.stopPropagation()}
-        role="dialog" 
-        aria-modal="true" 
-        aria-label="Track Your Order Concierge"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Track Your Order"
       >
         {/* HEADER */}
         <div className="track-header">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
               <span className="section-label" style={{ margin: 0 }}>Order Dispatch</span>
-              <span style={{ fontSize: '11px', color: '#8C8074' }}>• Realtime Tracking</span>
+              <span style={{ fontSize: '11px', color: '#8C8074' }}>• Live Order Status</span>
             </div>
-            <h2 className="track-title">
-              Track Your Order
-            </h2>
+            <h2 className="track-title">Track Your Order</h2>
           </div>
 
-          <button 
-            type="button" 
-            className="modal-close-btn" 
+          <button
+            type="button"
+            className="modal-close-btn"
             onClick={onClose}
             aria-label="Close Tracking Modal"
             style={{ position: 'static', margin: 0, width: '36px', height: '36px' }}
@@ -120,183 +163,219 @@ export default function TrackOrderModal({ isOpen, onClose }) {
         <div className="track-search-bar">
           <form onSubmit={handleSearch} className="track-search-form">
             <div className="track-search-input-wrap">
-              <Search 
-                size={15} 
-                color="#8C8074" 
-                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }} 
+              <Search
+                size={15}
+                color="#8C8074"
+                style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }}
               />
               <input
                 type="text"
                 value={orderQuery}
-                onChange={(e) => setOrderQuery(e.target.value)}
-                placeholder="Order number or email (e.g. HN-1234)"
+                onChange={(e) => {
+                  setOrderQuery(e.target.value);
+                  if (errorMessage) setErrorMessage('');
+                }}
+                placeholder="Enter order reference (e.g. HON-12345)"
                 className="track-search-input"
               />
             </div>
             <button
               type="submit"
+              disabled={isSearching}
               className="btn-primary-editorial track-search-btn"
             >
-              Track Order
+              {isSearching ? 'Checking...' : 'Track Order'}
             </button>
           </form>
         </div>
 
         {/* TRACKING PROGRESS CONTENT */}
         <div className="track-body">
-          {/* EMPTY / NOT FOUND STATE */}
-          {hasSearched && !isFound && (
-            <div style={{ textAlign: 'center', padding: '44px 20px', color: 'var(--color-espresso-muted)' }}>
+          {/* INITIAL STATE BEFORE SEARCH */}
+          {!hasSearched && !errorMessage && !activeOrder && (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-espresso-muted)' }}>
               <div style={{
-                width: '60px',
-                height: '60px',
+                width: '56px',
+                height: '56px',
                 borderRadius: '50%',
                 backgroundColor: 'rgba(235, 219, 197, 0.45)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                margin: '0 auto 16px auto',
+                margin: '0 auto 14px auto',
                 color: '#8C8074'
               }}>
-                <Search size={26} strokeWidth={1.5} />
+                <Package size={24} strokeWidth={1.6} />
               </div>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: 'var(--color-deep-espresso)', marginBottom: '8px' }}>
-                Order Not Found
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '6px' }}>
+                Enter Your Order Reference
               </h3>
-              <p style={{ fontSize: '13px', color: '#7A6E62', maxWidth: '320px', margin: '0 auto 18px', lineHeight: 1.5 }}>
-                We could not find an order with that reference. Please check the number and try again.
+              <p style={{ fontSize: '12.5px', color: '#7A6E62', maxWidth: '320px', margin: '0 auto', lineHeight: 1.5 }}>
+                Type the order reference from your House of Nina confirmation email to view its live status and dispatch details.
               </p>
-              <button
-                type="button"
-                className="btn-outline-editorial"
-                onClick={() => {
-                  setOrderQuery('HN-8492');
-                  setIsFound(true);
-                }}
-                style={{ fontSize: '11.5px', padding: '8px 18px' }}
-              >
-                Try sample order: HN-8492
-              </button>
             </div>
           )}
 
-          {hasSearched && isFound && (
+          {/* INVALID / NOT FOUND ERROR STATE */}
+          {errorMessage && !isSearching && (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-espresso-muted)' }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                backgroundColor: '#FDF2F2',
+                border: '1px solid #F5C2C2',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 14px auto',
+                color: '#B42318'
+              }}>
+                <AlertCircle size={24} strokeWidth={1.7} />
+              </div>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '8px' }}>
+                Order Not Found
+              </h3>
+              <p style={{ fontSize: '12.5px', color: '#B42318', maxWidth: '340px', margin: '0 auto', lineHeight: 1.5 }}>
+                {errorMessage}
+              </p>
+            </div>
+          )}
+
+          {/* LIVE ORDER RESULT */}
+          {activeOrder && !isSearching && (
             <div>
               {/* Order Meta Box */}
               <div className="track-order-card">
                 <div className="track-order-card-header">
                   <div>
                     <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8C8074', fontWeight: 600, display: 'block' }}>
-                      Active Order
+                      Order Reference
                     </span>
-                    <h3 className="track-order-card-id">
-                      #{activeOrder.orderNumber || orderQuery.toUpperCase() || 'HN-8492'}
-                    </h3>
+                    <h3 className="track-order-card-id">#{activeOrder.orderNumber}</h3>
                   </div>
 
                   <span className="track-order-status-badge">
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#28A745' }} />
-                    {activeOrder.status === 'delivered' ? 'Delivered' : activeOrder.status === 'shipped' ? 'Dispatched' : activeOrder.status === 'processing' ? 'Handcrafting' : 'Confirmed'}
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: statusMeta.color }} />
+                    {statusMeta.label}
                   </span>
                 </div>
 
-                <div className="track-order-card-desc">
-                  {activeOrder.itemTitle || 'House of Nina Bespoke Unit'}
-                </div>
+                <div className="track-order-card-desc">{activeOrder.itemTitle}</div>
 
-                <div className="track-order-card-est">
-                  <Clock size={12} color="#8C8074" />
-                  <span>Est. Arrival: Next Working Day (Royal Mail by 1pm)</span>
-                </div>
+                {activeOrder.courierName && (
+                  <div className="track-order-card-est">
+                    <Clock size={12} color="#8C8074" />
+                    <span>Delivery: {activeOrder.courierName}</span>
+                  </div>
+                )}
               </div>
 
-              {/* TIMELINE STEPS */}
-              <div className="track-timeline">
-                {/* Connecting Vertical Line */}
-                <div className="track-timeline-line" />
+              {activeOrder.status === 'cancelled' ? (
+                <div style={{ padding: '14px', borderRadius: '10px', background: '#FDF2F2', border: '1px solid #F5C2C2', color: '#B42318', fontSize: '12.5px', lineHeight: 1.5 }}>
+                  This order has been marked as <strong>Cancelled</strong>. Please contact us if you need assistance.
+                </div>
+              ) : (
+                <div className="track-timeline">
+                  <div className="track-timeline-line" />
 
-                {/* Step 1: Confirmed */}
-                <div className="track-timeline-step">
-                  <div className="track-step-dot" style={{ backgroundColor: '#2E7D32' }}>
-                    <CheckCircle2 size={13} />
+                  {/* Step 1: Order Placed / Confirmed */}
+                  <div className="track-timeline-step" style={{ opacity: stepIndex >= 1 ? 1 : 0.45 }}>
+                    <div className="track-step-dot" style={{ backgroundColor: stepIndex >= 1 ? '#2E7D32' : '#E0D6C8', color: stepIndex >= 1 ? '#FFFFFF' : '#8C8074' }}>
+                      <CheckCircle2 size={13} />
+                    </div>
+                    <div>
+                      <strong className="track-step-title">
+                        {activeOrder.status === 'pending' ? 'Order Received (Pending Confirmation)' : 'Order Confirmed'}
+                      </strong>
+                      <span className="track-step-desc">
+                        Your order has been logged in our system.
+                      </span>
+                    </div>
                   </div>
+
+                  {/* Step 2: Preparing / Processing */}
+                  <div className="track-timeline-step" style={{ opacity: stepIndex >= 2 ? 1 : 0.45 }}>
+                    <div
+                      className="track-step-dot"
+                      style={{
+                        backgroundColor: stepIndex > 2 ? '#2E7D32' : stepIndex === 2 ? '#C7A46A' : '#E0D6C8',
+                        color: stepIndex >= 2 ? '#FFFFFF' : '#8C8074',
+                        boxShadow: stepIndex === 2 ? '0 0 0 3px rgba(199, 164, 106, 0.25)' : 'none'
+                      }}
+                    >
+                      <CheckCircle2 size={13} />
+                    </div>
+                    <div>
+                      <strong className="track-step-title">Preparing &amp; Quality Check</strong>
+                      <span className="track-step-desc">
+                        {stepIndex >= 2 ? 'Your unit is being prepared and inspected for dispatch.' : 'Pending preparation in studio.'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Step 3: Dispatched */}
+                  <div className="track-timeline-step" style={{ opacity: stepIndex >= 3 ? 1 : 0.45 }}>
+                    <div
+                      className="track-step-dot"
+                      style={{
+                        backgroundColor: stepIndex > 3 ? '#2E7D32' : stepIndex === 3 ? '#C7A46A' : '#E0D6C8',
+                        color: stepIndex >= 3 ? '#FFFFFF' : '#8C8074',
+                        boxShadow: stepIndex === 3 ? '0 0 0 3px rgba(199, 164, 106, 0.25)' : 'none'
+                      }}
+                    >
+                      <Truck size={12} />
+                    </div>
+                    <div>
+                      <strong className="track-step-title">Dispatched</strong>
+                      <span className="track-step-desc">
+                        {activeOrder.trackingNumber
+                          ? <>Tracking: <strong>{activeOrder.trackingNumber}</strong></>
+                          : stepIndex >= 3
+                            ? 'Handed over to courier.'
+                            : 'Tracking number will appear once dispatched.'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Step 4: Delivered */}
+                  <div className="track-timeline-step" style={{ opacity: stepIndex >= 4 ? 1 : 0.45 }}>
+                    <div className="track-step-dot" style={{ backgroundColor: stepIndex >= 4 ? '#2E7D32' : '#E0D6C8', color: stepIndex >= 4 ? '#FFFFFF' : '#8C8074' }}>
+                      <MapPin size={12} />
+                    </div>
+                    <div>
+                      <strong className="track-step-title">Delivered</strong>
+                      <span className="track-step-desc">
+                        {stepIndex >= 4 ? 'Order delivered.' : 'Awaiting delivery confirmation.'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Real Tracking Reference Box (only shown when Admin has entered a tracking number) */}
+              {activeOrder.trackingNumber && (
+                <div className="track-courier-card">
                   <div>
-                    <strong className="track-step-title">
-                      Order Placed &amp; Payment Verified
-                    </strong>
-                    <span className="track-step-desc">
-                      Payment authorized via secure checkout. Order entered queue.
+                    <span style={{ fontSize: '10.5px', color: '#8C8074', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '2px' }}>
+                      Tracking Number
                     </span>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-deep-espresso)' }}>
+                      {activeOrder.trackingNumber}
+                    </div>
                   </div>
-                </div>
 
-                {/* Step 2: Customization & Hand-Styling */}
-                <div className="track-timeline-step">
-                  <div className="track-step-dot" style={{ backgroundColor: '#2E7D32' }}>
-                    <CheckCircle2 size={13} />
-                  </div>
-                  <div>
-                    <strong className="track-step-title">
-                      London Studio Hand-Plucking &amp; Styling
-                    </strong>
-                    <span className="track-step-desc">
-                      Knots bleached, hairline plucked, and raw hair steam-treated.
-                    </span>
-                  </div>
+                  <a
+                    href={`https://www.royalmail.com/track-your-item#/tracking-results/${encodeURIComponent(activeOrder.trackingNumber)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-outline-editorial track-courier-btn"
+                  >
+                    <span>Track Parcel</span>
+                    <ExternalLink size={12} />
+                  </a>
                 </div>
-
-                {/* Step 3: Dispatched */}
-                <div className="track-timeline-step">
-                  <div className="track-step-dot" style={{ backgroundColor: '#C7A46A', boxShadow: '0 0 0 3px rgba(199, 164, 106, 0.25)' }}>
-                    <Truck size={12} />
-                  </div>
-                  <div>
-                    <strong className="track-step-title">
-                      Dispatched with Royal Mail Special Delivery
-                    </strong>
-                    <span className="track-step-desc">
-                      Tracking: <strong>GB729481029UK</strong> • Handed over to courier.
-                    </span>
-                  </div>
-                </div>
-
-                {/* Step 4: Final Delivery */}
-                <div className="track-timeline-step" style={{ opacity: 0.55 }}>
-                  <div className="track-step-dot" style={{ backgroundColor: '#E0D6C8', color: '#8C8074' }}>
-                    <MapPin size={12} />
-                  </div>
-                  <div>
-                    <strong className="track-step-title">
-                      Delivered &amp; Signed
-                    </strong>
-                    <span className="track-step-desc">
-                      Expected by 1:00 PM next business day.
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Courier Tracking Action Box */}
-              <div className="track-courier-card">
-                <div>
-                  <span style={{ fontSize: '10.5px', color: '#8C8074', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '2px' }}>
-                    Courier Reference
-                  </span>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-deep-espresso)' }}>
-                    Royal Mail Special Delivery (1pm)
-                  </div>
-                </div>
-
-                <a 
-                  href="https://www.royalmail.com/track-your-item" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="btn-outline-editorial track-courier-btn"
-                >
-                  <span>Open Royal Mail Portal</span>
-                  <ExternalLink size={12} />
-                </a>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -305,24 +384,32 @@ export default function TrackOrderModal({ isOpen, onClose }) {
         <div className="track-footer">
           <div className="track-footer-help">
             <span>Need assistance?</span>
-            <a 
-              href="mailto:houseofnina2026@gmail.com" 
+            <a
+              href="mailto:orders@houseofnina.co.uk"
               style={{ color: 'var(--color-deep-espresso)', fontWeight: 600, textDecoration: 'none' }}
             >
-              houseofnina2026@gmail.com
+              orders@houseofnina.co.uk
             </a>
           </div>
 
           <button
             type="button"
-            className="btn-primary-editorial"
             onClick={onClose}
+            style={{
+              padding: '7px 14px',
+              background: 'none',
+              border: '1px solid var(--color-border-light)',
+              borderRadius: '8px',
+              fontSize: '12px',
+              fontWeight: 600,
+              color: 'var(--color-deep-espresso)',
+              cursor: 'pointer'
+            }}
           >
-            Close Tracker
+            Close
           </button>
         </div>
       </div>
     </div>
   );
 }
-

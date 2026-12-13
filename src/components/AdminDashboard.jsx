@@ -49,6 +49,7 @@ import {
 import ProductImagePicker from './ProductImagePicker';
 import ProductVideoPicker from './ProductVideoPicker';
 import ProductVariantsEditor, { normalizeVariantGroups, getProductVariantGroups } from './ProductVariantsEditor';
+import AdminSelect from './AdminSelect';
 import '../styles/admin.css';
 
 const INVENTORY_STORAGE_KEY = 'house_of_nina_admin_inventory_v3';
@@ -4840,12 +4841,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
                       <label>Category *</label>
-                      <select
+                      <AdminSelect
                         value={productForm.categoryName}
-                        onChange={(e) => setProductForm({ ...productForm, categoryName: e.target.value })}
-                      >
-                        {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                      </select>
+                        options={categories}
+                        onChange={(val) => setProductForm({ ...productForm, categoryName: val })}
+                      />
                     </div>
                     <div className="product-admin-field">
                       <label>Price (£ GBP) *</label>
@@ -4974,16 +4974,15 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   <div className="adminFormRowGrid">
                     <div className="product-admin-field">
                       <label>Category *</label>
-                      <select
+                      <AdminSelect
                         value={editingProduct.categoryName || editingProduct.category || 'Wigs'}
-                        onChange={(e) => setEditingProduct({
+                        options={categories}
+                        onChange={(val) => setEditingProduct({
                           ...editingProduct,
-                          categoryName: e.target.value,
-                          category: e.target.value
+                          categoryName: val,
+                          category: val
                         })}
-                      >
-                        {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                      </select>
+                      />
                     </div>
                     <div className="product-admin-field">
                       <label>Price (£ GBP) *</label>

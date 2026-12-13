@@ -180,17 +180,17 @@ export default function ProductVariantsEditor({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '3px',
-              padding: '4px 9px',
+              padding: '3px 8px',
               borderRadius: '999px',
               border: '1px solid var(--color-border)',
-              background: '#fff',
-              fontSize: '0.66rem',
+              background: '#FAF8F5',
+              fontSize: '0.62rem',
               fontWeight: 600,
               whiteSpace: 'nowrap',
               cursor: 'pointer'
             }}
           >
-            <Plus size={11} />
+            <Plus size={10} />
             {preset.label}
           </button>
         ))}
@@ -201,17 +201,17 @@ export default function ProductVariantsEditor({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '3px',
-            padding: '4px 9px',
+            padding: '3px 8px',
             borderRadius: '999px',
             border: '1px dashed var(--color-border)',
             background: '#FAF8F5',
-            fontSize: '0.66rem',
+            fontSize: '0.62rem',
             fontWeight: 600,
             whiteSpace: 'nowrap',
             cursor: 'pointer'
           }}
         >
-          <Plus size={11} />
+          <Plus size={10} />
           Custom
         </button>
       </div>
@@ -237,7 +237,7 @@ export default function ProductVariantsEditor({
                   value={group?.label || ''}
                   onChange={(e) => handleUpdateGroupLabel(groupIdx, e.target.value)}
                   placeholder="Variant type (e.g. Length, Colour, Style)"
-                  style={{ flex: 1, minWidth: 0 }}
+                  style={{ flex: 1, minWidth: 0, fontSize: '0.66rem', padding: '5px 8px', background: '#FFFFFF' }}
                 />
                 <button
                   type="button"
@@ -246,18 +246,18 @@ export default function ProductVariantsEditor({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '3px',
-                    padding: '4px 8px',
+                    padding: '4px 7px',
                     borderRadius: '7px',
                     border: '1px solid var(--color-border)',
                     background: '#fff',
-                    fontSize: '0.66rem',
+                    fontSize: '0.62rem',
                     fontWeight: 600,
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
                     cursor: 'pointer'
                   }}
                 >
-                  <Plus size={11} />
+                  <Plus size={10} />
                   Option
                 </button>
                 <button
@@ -268,8 +268,8 @@ export default function ProductVariantsEditor({
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: '28px',
-                    height: '28px',
+                    width: '26px',
+                    height: '26px',
                     borderRadius: '7px',
                     border: '1px solid var(--color-border)',
                     background: '#fff',
@@ -277,17 +277,18 @@ export default function ProductVariantsEditor({
                     cursor: 'pointer'
                   }}
                 >
-                  <X size={13} />
+                  <X size={12} />
                 </button>
               </div>
 
               {(group?.options || []).map((opt, optIdx) => (
-                <div key={optIdx} style={{ display: 'grid', gridTemplateColumns: '1fr 112px auto', gap: '6px', alignItems: 'center' }}>
+                <div key={optIdx} style={{ display: 'grid', gridTemplateColumns: '1fr 98px auto', gap: '6px', alignItems: 'center' }}>
                   <input
                     type="text"
                     value={opt?.name || ''}
                     onChange={(e) => handleUpdateOption(groupIdx, optIdx, 'name', e.target.value)}
                     placeholder='Option (e.g. 16", Honey Blonde)'
+                    style={{ fontSize: '0.66rem', padding: '5px 8px', background: '#FFFFFF' }}
                   />
                   <input
                     type="number"
@@ -296,6 +297,7 @@ export default function ProductVariantsEditor({
                     value={opt?.price ?? ''}
                     onChange={(e) => handleUpdateOption(groupIdx, optIdx, 'price', e.target.value)}
                     placeholder="£ Price (opt.)"
+                    style={{ fontSize: '0.66rem', padding: '5px 7px', background: '#FFFFFF' }}
                   />
                   <button
                     type="button"
@@ -305,15 +307,15 @@ export default function ProductVariantsEditor({
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      width: '28px',
-                      height: '28px',
+                      width: '26px',
+                      height: '26px',
                       borderRadius: '7px',
                       border: '1px solid var(--color-border)',
                       background: '#fff',
                       cursor: 'pointer'
                     }}
                   >
-                    <X size={13} />
+                    <X size={12} />
                   </button>
                 </div>
               ))}
