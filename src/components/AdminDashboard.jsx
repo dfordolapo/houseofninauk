@@ -1320,7 +1320,6 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const missing = [];
       if (!String(productForm.name || '').trim()) missing.push('Product Title');
       if (productForm.price === '' || productForm.price === null || Number.isNaN(Number(productForm.price))) missing.push('Price');
-      if (isWigCategory && !String(productForm.lengths || '').trim()) missing.push('Lengths');
       if (isWigCategory && !String(productForm.laceTypes || '').trim()) missing.push('Lace / Material');
       if (missing.length > 0) {
         setProductModalError(`Please fill in: ${missing.join(', ')}.`);
@@ -1395,16 +1394,12 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     }
     const categoryName = editingProduct.categoryName || editingProduct.category || 'Wigs';
     const isWigCategory = String(categoryName).toLowerCase().includes('wig');
-    const lengthsVal = Array.isArray(editingProduct.options?.lengths)
-      ? editingProduct.options.lengths.join(', ')
-      : String(editingProduct.options?.lengths || '');
     const laceVal = Array.isArray(editingProduct.options?.laceTypes)
       ? editingProduct.options.laceTypes.join(', ')
       : String(editingProduct.options?.laceTypes || '');
     const missing = [];
     if (!String(editingProduct.name || '').trim()) missing.push('Product Title');
     if (editingProduct.price === '' || editingProduct.price === null || Number.isNaN(Number(editingProduct.price))) missing.push('Price');
-    if (isWigCategory && !lengthsVal.trim()) missing.push('Lengths');
     if (isWigCategory && !laceVal.trim()) missing.push('Lace / Material');
     if (missing.length > 0) {
       setProductModalError(`Please fill in: ${missing.join(', ')}.`);
@@ -4915,27 +4910,15 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     />
                   </div>
 
-                  <div className="adminFormRowGrid">
-                    <div className="product-admin-field">
-                      <label>Lengths * <span>(comma separated)</span></label>
-                      <input
-                        type="text"
-                        value={productForm.lengths}
-                        onChange={(e) => setProductForm({ ...productForm, lengths: e.target.value })}
-                        placeholder='Lengths (e.g. 12", 14", 16")'
-                        required
-                      />
-                    </div>
-                    <div className="product-admin-field">
-                      <label>Lace / Material * <span>(comma separated)</span></label>
-                      <input
-                        type="text"
-                        value={productForm.laceTypes}
-                        onChange={(e) => setProductForm({ ...productForm, laceTypes: e.target.value })}
-                        placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
-                        required
-                      />
-                    </div>
+                  <div className="product-admin-field">
+                    <label>Lace / Material * <span>(comma separated)</span></label>
+                    <input
+                      type="text"
+                      value={productForm.laceTypes}
+                      onChange={(e) => setProductForm({ ...productForm, laceTypes: e.target.value })}
+                      placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
+                      required
+                    />
                   </div>
 
                   <ProductVariantsEditor
@@ -5083,33 +5066,18 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     />
                   </div>
 
-                  <div className="adminFormRowGrid">
-                    <div className="product-admin-field">
-                      <label>Lengths * <span>(comma separated)</span></label>
-                      <input
-                        type="text"
-                        value={Array.isArray(editingProduct.options?.lengths) ? editingProduct.options.lengths.join(', ') : (editingProduct.options?.lengths || '')}
-                        onChange={(e) => setEditingProduct({
-                          ...editingProduct,
-                          options: { ...(editingProduct.options || {}), lengths: e.target.value }
-                        })}
-                        placeholder='Lengths (e.g. 12", 14", 16")'
-                        required
-                      />
-                    </div>
-                    <div className="product-admin-field">
-                      <label>Lace / Material * <span>(comma separated)</span></label>
-                      <input
-                        type="text"
-                        value={Array.isArray(editingProduct.options?.laceTypes) ? editingProduct.options.laceTypes.join(', ') : (editingProduct.options?.laceTypes || '')}
-                        onChange={(e) => setEditingProduct({
-                          ...editingProduct,
-                          options: { ...(editingProduct.options || {}), laceTypes: e.target.value }
-                        })}
-                        placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
-                        required
-                      />
-                    </div>
+                  <div className="product-admin-field">
+                    <label>Lace / Material * <span>(comma separated)</span></label>
+                    <input
+                      type="text"
+                      value={Array.isArray(editingProduct.options?.laceTypes) ? editingProduct.options.laceTypes.join(', ') : (editingProduct.options?.laceTypes || '')}
+                      onChange={(e) => setEditingProduct({
+                        ...editingProduct,
+                        options: { ...(editingProduct.options || {}), laceTypes: e.target.value }
+                      })}
+                      placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
+                      required
+                    />
                   </div>
 
                   <ProductVariantsEditor

@@ -120,7 +120,7 @@ export default function ProductVariantsEditor({
     <div className="product-admin-field">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
         <label style={{ margin: 0 }}>
-          Variants <span>(optional — add Colour, Style, Size, etc.)</span>
+          Variants <span>(optional — e.g. Length, Colour, Style + custom £ price)</span>
         </label>
         <button
           type="button"
@@ -165,7 +165,7 @@ export default function ProductVariantsEditor({
                   type="text"
                   value={group?.label || ''}
                   onChange={(e) => handleUpdateGroupLabel(groupIdx, e.target.value)}
-                  placeholder="Variant type (e.g. Colour, Style, Size)"
+                  placeholder="Variant type (e.g. Length, Colour, Style)"
                   style={{ flex: 1, minWidth: 0 }}
                 />
                 <button
@@ -216,7 +216,7 @@ export default function ProductVariantsEditor({
                     type="text"
                     value={opt?.name || ''}
                     onChange={(e) => handleUpdateOption(groupIdx, optIdx, 'name', e.target.value)}
-                    placeholder="Option (e.g. Honey Blonde)"
+                    placeholder='Option (e.g. 16", Honey Blonde)'
                   />
                   <input
                     type="number"
