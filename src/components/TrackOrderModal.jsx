@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink, AlertCircle, Package } from 'lucide-react';
+import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink, AlertCircle, Package, Copy, Check } from 'lucide-react';
 import { lookupOrderByReference } from '../lib/supabase';
 import { useScrollLock } from '../lib/scrollLock';
 
@@ -52,24 +52,17 @@ function getCourierTrackingUrl(courier, trackingNumber) {
   return `https://www.17track.net/en/track?nums=${code}`;
 }
 
-export default function TrackOrderModal({ isOpen, onClose }) {
+export default function TrackOrderModal({ isOpen, onClose, initialReference = '' }) {
   const [orderQuery, setOrderQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
+  const [copiedField, setCopiedField] = useState('');
   useScrollLock(isOpen);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setErrorMessage('');
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const handleSearch = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
-    const raw = orderQuery.trim();
+  const runLookup = async (rawInput) => {
+    const raw = String(rawInput || '').trim();
     if (!raw) {
       setErrorMessage('Please enter your order number (e.g. HN-12345).');
       setActiveOrder(null);
@@ -135,6 +128,41 @@ export default function TrackOrderModal({ isOpen, onClose }) {
     } finally {
       setIsSearching(false);
     }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setErrorMessage('');
+    if (initialReference && String(initialReference).trim()) {
+      const cleanRef = String(initialReference).trim();
+      setOrderQuery(cleanRef);
+      runLookup(cleanRef);
+    }
+  }, [isOpen, initialReference]);
+
+  if (!isOpen) return null;
+
+  const handleSearch = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    await runLookup(orderQuery);
+  };
+
+  const handleCopyText = (text, fieldKey) => {
+    if (!text) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(String(text));
+      } else {
+        const el = document.createElement('textarea');
+        el.value = String(text);
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      }
+      setCopiedField(fieldKey);
+      setTimeout(() => setCopiedField(''), 1800);
+    } catch { }
   };
 
   const statusMeta = activeOrder ? getStatusMeta(activeOrder.status) : null;
@@ -263,7 +291,31 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                     <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8C8074', fontWeight: 600, display: 'block' }}>
                       Order Reference
                     </span>
-                    <h3 className="track-order-card-id">#{activeOrder.orderNumber}</h3>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <h3 className="track-order-card-id">#{activeOrder.orderNumber}</h3>
+                      <button
+                        type="button"
+                        aria-label="Copy order reference"
+                        title="Copy order reference"
+                        onClick={() => handleCopyText(activeOrder.orderNumber, 'order')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '3px',
+                          padding: '3px 6px',
+                          borderRadius: '6px',
+                          border: '1px solid rgba(28, 22, 20, 0.14)',
+                          background: '#FAF8F5',
+                          color: copiedField === 'order' ? '#2E7D32' : '#7A6E62',
+                          fontSize: '10.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {copiedField === 'order' ? <Check size={11} /> : <Copy size={11} />}
+                        <span>{copiedField === 'order' ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <span className="track-order-status-badge">
@@ -386,8 +438,32 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                         <span style={{ fontSize: '10px', color: '#8C8074', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '2px' }}>
                           Tracking Number
                         </span>
-                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-deep-espresso)', fontFamily: 'monospace' }}>
-                          {activeOrder.trackingNumber}
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-deep-espresso)', fontFamily: 'monospace' }}>
+                            {activeOrder.trackingNumber}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Copy tracking number"
+                            title="Copy tracking number"
+                            onClick={() => handleCopyText(activeOrder.trackingNumber, 'tracking')}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              padding: '3px 6px',
+                              borderRadius: '6px',
+                              border: '1px solid rgba(28, 22, 20, 0.14)',
+                              background: '#FAF8F5',
+                              color: copiedField === 'tracking' ? '#2E7D32' : '#7A6E62',
+                              fontSize: '10.5px',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {copiedField === 'tracking' ? <Check size={11} /> : <Copy size={11} />}
+                            <span>{copiedField === 'tracking' ? 'Copied' : 'Copy'}</span>
+                          </button>
                         </div>
                       </div>
                     )}

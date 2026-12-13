@@ -4948,7 +4948,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: ADD PRODUCT */}
       {isAddProductOpen && (
-        <div className="modalOverlay" onClick={() => { setProductModalError(''); setIsAddProductOpen(false); }}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleCreateProduct} noValidate className="modalFormFlex">
               <div className="modalScrollBody">
@@ -5082,7 +5082,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: EDIT PRODUCT */}
       {editingProduct && (
-        <div className="modalOverlay" onClick={() => { setProductModalError(''); setEditingProduct(null); }}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleUpdateProduct} noValidate className="modalFormFlex">
               <div className="modalScrollBody">
@@ -5227,7 +5227,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: ADD / EDIT CATEGORY */}
       {(isAddCategoryOpen || editingCategory) && (
-        <div className="modalOverlay" onClick={() => { setIsAddCategoryOpen(false); setEditingCategory(null); }}>
+        <div className="modalOverlay">
           <div className="modalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={editingCategory ? handleUpdateCategory : handleCreateCategory} className="modalFormFlex">
               <div className="modalScrollBody" style={{ textAlign: 'left' }}>
@@ -5262,7 +5262,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: ADD DISCOUNT */}
       {isAddDiscountOpen && (
-        <div className="modalOverlay" onClick={() => setIsAddDiscountOpen(false)}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleCreateDiscount} className="modalFormFlex">
               <div className="modalScrollBody">
@@ -5344,7 +5344,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: EDIT DISCOUNT */}
       {editingDiscount && (
-        <div className="modalOverlay" onClick={() => setEditingDiscount(null)}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleUpdateDiscount} className="modalFormFlex">
               <div className="modalScrollBody">
@@ -5422,7 +5422,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: SHIPPING DISPATCH (Advances Lifeline to Shipped) */}
       {isDispatchModalOpen && dispatchOrderTarget && (
-        <div className="modalOverlay" onClick={() => setIsDispatchModalOpen(false)}>
+        <div className="modalOverlay">
           <div className="modalContent" onClick={(e) => e.stopPropagation()}>
             <div className="modalFormFlex">
               <div className="modalScrollBody">
@@ -5499,7 +5499,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
       {/* MODAL: EDIT ORDER DETAILS */}
       {editingOrder && (
-        <div className="modalOverlay" onClick={() => setEditingOrder(null)}>
+        <div className="modalOverlay">
           <div className="editModalContent" style={{ maxWidth: '580px' }} onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleSaveOrderEdit} className="modalFormFlex">
               <div className="modalScrollBody">
@@ -5810,7 +5810,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           MODAL: ADD CLIENT REVIEW
           ══════════════════════════════════════════════════════════ */}
       {isAddReviewOpen && (
-        <div className="modalOverlay" onClick={() => setIsAddReviewOpen(false)}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleCreateReview} className="modalFormFlex">
               <div className="modalScrollBody">
@@ -5983,7 +5983,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           MODAL: ADD SHIPPING RATE
           ══════════════════════════════════════════════════════════ */}
       {isAddShippingRateOpen && (
-        <div className="modalOverlay" onClick={() => setIsAddShippingRateOpen(false)}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleCreateShippingRate} className="modalFormFlex">
               <div className="modalScrollBody">
@@ -6057,7 +6057,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           MODAL: EDIT SHIPPING RATE
           ══════════════════════════════════════════════════════════ */}
       {editingShippingRate && (
-        <div className="modalOverlay" onClick={() => setEditingShippingRate(null)}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleUpdateShippingRate} className="modalFormFlex">
               <div className="modalScrollBody">
@@ -6128,7 +6128,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           MODAL: ADD SUBSCRIBER
           ══════════════════════════════════════════════════════════ */}
       {isAddSubscriberOpen && (
-        <div className="modalOverlay" onClick={() => setIsAddSubscriberOpen(false)}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleCreateSubscriber} className="modalFormFlex">
               <div className="modalScrollBody">
@@ -6202,7 +6202,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           MODAL: EDIT SUBSCRIBER
           ══════════════════════════════════════════════════════════ */}
       {editingSubscriber && (
-        <div className="modalOverlay" onClick={() => setEditingSubscriber(null)}>
+        <div className="modalOverlay">
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleUpdateSubscriber} className="modalFormFlex">
               <div className="modalScrollBody">

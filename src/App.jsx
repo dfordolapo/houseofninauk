@@ -319,19 +319,7 @@ export default function App() {
     } catch (e) {
       console.warn('Failed to load cart from localStorage', e);
     }
-    return [
-      {
-        id: "hn-01",
-        cartId: "hn-01-12-13x4-180",
-        name: "The Victoria Glass Bob",
-        price: 10.00,
-        selectedLength: "12\"",
-        selectedLace: "13x4 HD Lace Frontal",
-        selectedDensity: "180%",
-        image: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=80",
-        quantity: 1
-      }
-    ];
+    return [];
   });
 
   // Added To Bag Upsell Modal State
@@ -357,8 +345,22 @@ export default function App() {
   // Legal Modal state ('terms' | 'privacy' | 'shipping' | null)
   const [legalModalTab, setLegalModalTab] = useState(() => savedNav.legalModalTab || null);
 
-  // Track Order & FAQs Modal states
-  const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(() => Boolean(savedNav.isTrackOrderOpen));
+  // Track Order & FAQs Modal states (also supports ?track=HN-... deep link from confirmation emails)
+  const [initialTrackOrderRef, setInitialTrackOrderRef] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get('track') || '').trim();
+    } catch {
+      return '';
+    }
+  });
+  const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get('track') || '').trim()) return true;
+    } catch { }
+    return Boolean(savedNav.isTrackOrderOpen);
+  });
   const [isFaqOpen, setIsFaqOpen] = useState(() => Boolean(savedNav.isFaqOpen));
 
   // Restore open product details drawer once catalog is ready (one-time per page load)
@@ -464,6 +466,8 @@ export default function App() {
   // Hero display and transition states (shows once per browser, then loads landing page directly)
   const [showHero, setShowHero] = useState(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get('track') || '').trim()) return false;
       const hasSeen = localStorage.getItem(SEEN_HERO_STORAGE_KEY);
       return hasSeen !== 'true';
     } catch (e) {
@@ -1153,7 +1157,18 @@ export default function App() {
         {isTrackOrderOpen && (
           <TrackOrderModal
             isOpen={isTrackOrderOpen}
-            onClose={() => setIsTrackOrderOpen(false)}
+            initialReference={initialTrackOrderRef}
+            onClose={() => {
+              setIsTrackOrderOpen(false);
+              if (initialTrackOrderRef) {
+                setInitialTrackOrderRef('');
+                try {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete('track');
+                  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+                } catch { }
+              }
+            }}
           />
         )}
 

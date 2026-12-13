@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
 import { isProductAvailable, saveRestockAlert } from '../lib/catalog';
@@ -39,8 +39,13 @@ export default function ProductDetailsModal({
   const [restockStatus, setRestockStatus] = useState('idle');
   const [restockMessage, setRestockMessage] = useState('');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const touchStartXRef = useRef(null);
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) setIsLightboxOpen(false);
+  }, [isOpen, product?.id]);
 
   const handleCopyProductLink = () => {
     const productId = product?.id || 'product';
@@ -246,6 +251,7 @@ export default function ProductDetailsModal({
                     src={imgSrc}
                     alt={`${product.name} (${idx + 1} of ${galleryImages.length})`}
                     className="quickview-img"
+                    onClick={() => setIsLightboxOpen(true)}
                     style={{
                       position: idx === 0 ? 'relative' : 'absolute',
                       inset: idx === 0 ? undefined : 0,
@@ -255,6 +261,7 @@ export default function ProductDetailsModal({
                       opacity: isActive ? 1 : 0,
                       transition: 'opacity 140ms ease',
                       pointerEvents: isActive ? 'auto' : 'none',
+                      cursor: 'zoom-in',
                       zIndex: isActive ? 2 : 1
                     }}
                     fetchPriority={idx === 0 ? 'high' : 'auto'}
@@ -357,7 +364,84 @@ export default function ProductDetailsModal({
                   </div>
                 </>
               )}
+              <button
+                type="button"
+                aria-label="Zoom product image"
+                title="Tap to inspect full size"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsLightboxOpen(true);
+                }}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  bottom: '10px',
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '50%',
+                  border: '1px solid rgba(255,255,255,0.45)',
+                  background: 'rgba(28, 22, 20, 0.58)',
+                  color: '#FFFFFF',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'zoom-in',
+                  zIndex: 6
+                }}
+              >
+                <ZoomIn size={14} />
+              </button>
             </div>
+
+            {galleryImages.length > 1 && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '7px',
+                  padding: '8px 10px',
+                  overflowX: 'auto',
+                  background: '#FAF8F5',
+                  borderTop: '1px solid rgba(28, 22, 20, 0.06)',
+                  justifyContent: 'center'
+                }}
+              >
+                {galleryImages.map((thumbSrc, idx) => {
+                  const isActive = idx === activeImageIndex;
+                  return (
+                    <button
+                      key={`${product.id}-thumb-${idx}`}
+                      type="button"
+                      aria-label={`View photo ${idx + 1}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveImageIndex(idx);
+                      }}
+                      style={{
+                        width: '44px',
+                        height: '44px',
+                        padding: 0,
+                        borderRadius: '7px',
+                        overflow: 'hidden',
+                        border: isActive ? '2px solid #C5A059' : '1px solid rgba(28, 22, 20, 0.14)',
+                        background: '#F2ECE4',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                        opacity: isActive ? 1 : 0.72,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <img
+                        src={thumbSrc}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* â”€â”€ Right Column: Product Details & Options â”€â”€ */}
@@ -753,6 +837,162 @@ export default function ProductDetailsModal({
           </div>
         </div>
       </div>
+      {/* Fullscreen Zoom Lightbox */}
+      {isLightboxOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Fullscreen view of ${product.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsLightboxOpen(false);
+          }}
+          onTouchStart={(e) => {
+            if (galleryImages.length <= 1) return;
+            touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (galleryImages.length <= 1 || touchStartXRef.current === null) return;
+            const endX = e.changedTouches?.[0]?.clientX ?? touchStartXRef.current;
+            const dx = endX - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (Math.abs(dx) >= 36) {
+              setActiveImageIndex(prev =>
+                dx < 0
+                  ? (prev + 1) % galleryImages.length
+                  : (prev - 1 + galleryImages.length) % galleryImages.length
+              );
+            }
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10050,
+            background: 'rgba(18, 14, 12, 0.94)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px'
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Close zoom view"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsLightboxOpen(false);
+            }}
+            style={{
+              position: 'fixed',
+              top: '18px',
+              right: '18px',
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              border: '1px solid rgba(255,255,255,0.28)',
+              background: 'rgba(28, 22, 20, 0.72)',
+              color: '#FAF7F2',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              zIndex: 10052
+            }}
+          >
+            <X size={20} />
+          </button>
+
+          {galleryImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex(prev => (prev - 1 + galleryImages.length) % galleryImages.length);
+                }}
+                style={{
+                  position: 'fixed',
+                  left: '16px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  border: '1px solid rgba(255,255,255,0.28)',
+                  background: 'rgba(28, 22, 20, 0.72)',
+                  color: '#FAF7F2',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  zIndex: 10052
+                }}
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex(prev => (prev + 1) % galleryImages.length);
+                }}
+                style={{
+                  position: 'fixed',
+                  right: '16px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  border: '1px solid rgba(255,255,255,0.28)',
+                  background: 'rgba(28, 22, 20, 0.72)',
+                  color: '#FAF7F2',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  zIndex: 10052
+                }}
+              >
+                <ChevronRight size={20} />
+              </button>
+              <div
+                style={{
+                  position: 'fixed',
+                  bottom: '20px',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  background: 'rgba(28, 22, 20, 0.72)',
+                  border: '1px solid rgba(255,255,255,0.2)',
+                  color: '#FAF7F2',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  zIndex: 10052
+                }}
+              >
+                {activeImageIndex + 1} / {galleryImages.length}
+              </div>
+            </>
+          )}
+
+          <img
+            src={currentImage}
+            alt={product.name}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '92vw',
+              maxHeight: '86vh',
+              objectFit: 'contain',
+              borderRadius: '10px',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.5)'
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
