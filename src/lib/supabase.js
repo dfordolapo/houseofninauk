@@ -410,7 +410,11 @@ export async function uploadProductImages(files) {
       const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
       const { error } = await supabase.storage
         .from('product-images')
-        .upload(path, file, { contentType: file.type || 'image/webp', upsert: false });
+        .upload(path, file, {
+          contentType: file.type || 'image/webp',
+          cacheControl: '31536000',
+          upsert: false
+        });
       if (error) throw error;
       const { data: publicData } = supabase.storage.from('product-images').getPublicUrl(path);
       if (publicData?.publicUrl) uploaded.push(publicData.publicUrl);
@@ -435,7 +439,11 @@ export async function uploadProductVideo(rawFile) {
       const path = `videos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
       const { error } = await supabase.storage
         .from('product-images')
-        .upload(path, file, { contentType: file.type || 'image/webp', upsert: false });
+        .upload(path, file, {
+          contentType: file.type || 'image/webp',
+          cacheControl: '31536000',
+          upsert: false
+        });
       if (error) throw error;
       const { data: publicData } = supabase.storage.from('product-images').getPublicUrl(path);
       if (publicData?.publicUrl) {
@@ -462,15 +470,15 @@ export function fileToOptimizedDataUrl(file) {
       const image = new Image();
       image.onerror = () => reject(new Error('Unable to decode image'));
       image.onload = () => {
-        const maxDimension = 1200;
+        const maxDimension = 1000;
         const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(image.width * scale));
         canvas.height = Math.max(1, Math.round(image.height * scale));
         const context = canvas.getContext('2d');
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const webp = canvas.toDataURL('image/webp', 0.78);
-        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.78));
+        const webp = canvas.toDataURL('image/webp', 0.76);
+        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.76));
       };
       image.src = reader.result;
     };

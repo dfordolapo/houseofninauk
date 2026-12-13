@@ -447,7 +447,6 @@ export const FEATURED_PRODUCTS = [
       "/images/products/product-victoria-bob-back.webp"
     ],
     options: {
-      lengths: ["10\"", "12\"", "14\""],
       laceTypes: ["13x4 HD Lace Frontal", "5x5 HD Closure"],
       densities: ["180%"]
     },

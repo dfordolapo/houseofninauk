@@ -71,9 +71,9 @@ export default function ProductDetailsModal({
   // Setup options and reset on product change / modal open
   useEffect(() => {
     if (product) {
-      setSelectedLength(product.options?.lengths?.[0] || '');
-      setSelectedLace(product.options?.laceTypes?.[0] || '');
       const initialGroups = getProductVariantGroups(product.options);
+      setSelectedLength(initialGroups.length > 0 ? '' : (product.options?.lengths?.[0] || ''));
+      setSelectedLace(product.options?.laceTypes?.[0] || '');
       const initialMap = {};
       initialGroups.forEach((group) => {
         if (group.options?.[0]) initialMap[group.label] = group.options[0];
@@ -105,6 +105,7 @@ export default function ProductDetailsModal({
 
   const isWigProduct = String(product.category || '').toLowerCase().includes('wig');
   const variantGroups = getProductVariantGroups(product.options);
+  const showLegacyLengths = variantGroups.length === 0 && (product.options?.lengths?.length > 0);
   const pricedFromLast = lastPricedGroup && selectedVariants[lastPricedGroup]?.price > 0
     ? Number(selectedVariants[lastPricedGroup].price)
     : null;
@@ -234,15 +235,34 @@ export default function ProductDetailsModal({
                 }
               }}
             >
-              <img 
-                src={currentImage} 
-                alt={`${product.name} (${activeImageIndex + 1} of ${galleryImages.length})`} 
-                className="quickview-img" 
-                style={resolvedImagePosition ? { objectPosition: resolvedImagePosition } : undefined}
-                fetchPriority="high"
-                loading="eager"
-                decoding="async"
-              />
+              {galleryImages.map((imgSrc, idx) => {
+                const isActive = idx === activeImageIndex;
+                const slidePos = Array.isArray(product?.options?.imagePositions)
+                  ? (product.options.imagePositions[idx] || '')
+                  : (idx === 0 ? (product?.options?.imagePosition || '') : '');
+                return (
+                  <img
+                    key={`${product.id}-slide-${idx}`}
+                    src={imgSrc}
+                    alt={`${product.name} (${idx + 1} of ${galleryImages.length})`}
+                    className="quickview-img"
+                    style={{
+                      position: idx === 0 ? 'relative' : 'absolute',
+                      inset: idx === 0 ? undefined : 0,
+                      width: '100%',
+                      height: '100%',
+                      objectPosition: slidePos || undefined,
+                      opacity: isActive ? 1 : 0,
+                      transition: 'opacity 140ms ease',
+                      pointerEvents: isActive ? 'auto' : 'none',
+                      zIndex: isActive ? 2 : 1
+                    }}
+                    fetchPriority={idx === 0 ? 'high' : 'auto'}
+                    loading="eager"
+                    decoding="async"
+                  />
+                );
+              })}
               {galleryImages.length > 1 && (
                 <>
                   <button
@@ -412,8 +432,8 @@ export default function ProductDetailsModal({
 
             {isProductAvailable(product) && (
               <>
-                {/* Length Selector */}
-            {product.options?.lengths?.length > 0 && (
+                {/* Legacy Length Selector (hidden whenever priced Variants are configured) */}
+            {showLegacyLengths && (
               <div className="quickview-selector-group" style={{ marginBottom: '12px' }}>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '5px', color: '#685C50' }}>
                   Length: <span style={{ color: 'var(--color-deep-espresso)' }}>{selectedLength}</span>

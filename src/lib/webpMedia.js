@@ -14,7 +14,7 @@ function replaceExtWithWebp(filename = 'upload.webp') {
   return `${base}.webp`;
 }
 
-export function fileToWebpFile(file, maxDimension = 1200, quality = 0.82) {
+export function fileToWebpFile(file, maxDimension = 1000, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Unable to read image file.'));
