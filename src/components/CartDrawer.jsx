@@ -410,7 +410,7 @@ export default function CartDrawer({
                   fontWeight: 500
                 }}
               >
-                {showOrderNote ? 'âˆ’ Hide custom hair instructions' : '+ Add custom hairline / styling note'}
+                {showOrderNote ? 'Hide custom hair instructions' : '+ Add custom hairline / styling note'}
               </button>
               {showOrderNote && (
                 <textarea

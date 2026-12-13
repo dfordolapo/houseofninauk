@@ -210,7 +210,7 @@ export default function LookReviewsModal({
           <div className="look-reviews-stream-wrap">
             <div className="look-stream-title-row">
               <span className="look-stream-label">
-                Customer Reviews ({reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected').length})
+                Customer Reviews ({reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected' && r.status !== 'declined').length})
               </span>
             </div>
 
@@ -222,12 +222,12 @@ export default function LookReviewsModal({
             )}
 
             <div className="look-comments-list">
-              {reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected').length === 0 ? (
+              {reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected' && r.status !== 'declined').length === 0 ? (
                 <p style={{ fontSize: '12px', color: '#8C8074', fontStyle: 'italic', padding: '16px 0', margin: 0 }}>
                   Be the first to leave an approved review for this piece.
                 </p>
               ) : (
-                reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected').map((rev) => (
+                reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected' && r.status !== 'declined').map((rev) => (
                   <div key={rev.id} className="look-single-comment-card">
                     <div className="look-comment-header">
                       <div className="look-comment-author-wrap">

@@ -175,7 +175,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                   setOrderQuery(e.target.value);
                   if (errorMessage) setErrorMessage('');
                 }}
-                placeholder="Enter order reference (e.g. HN-12345)"
+                placeholder="e.g. HN-12345"
                 className="track-search-input"
               />
             </div>

@@ -1580,20 +1580,26 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const handleUpdateReview = (e) => {
     e.preventDefault();
     if (!editingReview) return;
-    const matchedProduct = products.find(p => p.name === editingReview.productName);
+    const existing = reviews.find(r => r.id === editingReview.id) || editingReview;
+    const nextStatus = editingReview.status || existing.status || 'pending';
     const normalizedReview = {
-      ...editingReview,
-      author: editingReview.author || editingReview.client,
-      productId: editingReview.productId || matchedProduct?.id || null
+      ...existing,
+      status: nextStatus
     };
-    upsertReviewInDb(normalizedReview).then(({ error }) => {
-      if (error) console.warn('[House of Nina] Could not update review in cloud', error);
+    updateReviewStatusInDb(normalizedReview.id, nextStatus).then(({ error }) => {
+      if (error) console.warn('[House of Nina] Could not update review status in cloud', error);
     });
     const nextReviews = reviews.map(r => r.id === normalizedReview.id ? normalizedReview : r);
     setReviews(nextReviews);
-    persistReviewModeration(nextReviews, normalizedReview, normalizedReview.status);
+    persistReviewModeration(nextReviews, normalizedReview, nextStatus);
     setEditingReview(null);
-    triggerToast('✓ Review updated');
+    if (nextStatus === 'featured') {
+      triggerToast('✓ Review approved and featured on site');
+    } else if (nextStatus === 'declined') {
+      triggerToast('Review declined and hidden from site');
+    } else {
+      triggerToast('✓ Review status updated');
+    }
   };
 
   // ══════════════════════════════════════════════════════════
@@ -3998,6 +4004,10 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                 <span className="badge inStock" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                   <Check size={11} /> Featured
                                 </span>
+                              ) : rev.status === 'declined' ? (
+                                <span className="badge" style={{ backgroundColor: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <X size={11} /> Declined
+                                </span>
                               ) : (
                                 <span className="badge" style={{ backgroundColor: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                   <Clock size={11} /> Awaiting Approval
@@ -4065,8 +4075,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                       setKebabCoords(null);
                                     }}
                                   >
-                                    <Edit2 size={14} />
-                                    <span>Edit Review</span>
+                                    <Eye size={14} />
+                                    <span>View Review</span>
                                   </button>
                                   <button
                                     type="button"
@@ -4127,6 +4137,10 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                             <span className="badge inStock" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                               <Check size={11} /> Featured
                             </span>
+                          ) : rev.status === 'declined' ? (
+                            <span className="badge" style={{ backgroundColor: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <X size={11} /> Declined
+                            </span>
                           ) : (
                             <span className="badge" style={{ backgroundColor: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                               <Clock size={11} /> Pending
@@ -4155,10 +4169,10 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                           type="button"
                           className="btnSecondary adminDiscountBtn"
                           onClick={() => setEditingReview({ ...rev })}
-                          aria-label={`Edit review from ${rev.client}`}
+                          aria-label={`View review from ${rev.client}`}
                         >
-                          <Edit2 size={13} />
-                          <span>Edit</span>
+                          <Eye size={13} />
+                          <span>View</span>
                         </button>
 
                         {isFeatured ? (
@@ -5738,95 +5752,72 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       )}
 
       {/* ══════════════════════════════════════════════════════════
-          MODAL: EDIT CLIENT REVIEW
+          MODAL: VIEW & MODERATE CLIENT REVIEW
           ══════════════════════════════════════════════════════════ */}
       {editingReview && (
         <div className="modalOverlay" onClick={() => setEditingReview(null)}>
           <div className="editModalContent" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleUpdateReview} className="modalFormFlex">
               <div className="modalScrollBody">
-                <h2 className="modalTitle">Edit Client Review</h2>
-                <p className="modalText">Update testimonial contents, rating, or publication status.</p>
+                <h2 className="modalTitle">Client Feedback Review</h2>
+                <p className="modalText">Review submitted client feedback and approve or decline publication.</p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Client Name</label>
-                <input 
-                  type="text" 
-                  value={editingReview.client}
-                  onChange={(e) => setEditingReview({ ...editingReview, client: e.target.value })}
-                  required
-                  style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                />
-              </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px', color: 'var(--color-text-secondary)' }}>Client Name</label>
+                    <div style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.72rem', background: '#FAF8F5', color: 'var(--color-deep-espresso)', fontWeight: 500, boxSizing: 'border-box' }}>
+                      {editingReview.client || 'Verified Client'}
+                    </div>
+                  </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Product Reviewed</label>
-                  <AdminSelect
-                    value={editingReview.productName}
-                    onChange={(val) => setEditingReview({ ...editingReview, productName: val })}
-                    options={[
-                      ...products.map(p => ({ value: p.name, label: p.name })),
-                      { value: 'Signature Unit', label: 'Signature Unit (General)' }
-                    ]}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Star Rating</label>
-                  <AdminSelect
-                    value={editingReview.rating}
-                    onChange={(val) => setEditingReview({ ...editingReview, rating: Number(val) })}
-                    options={[
-                      { value: 5, label: '★★★★★ (5 Stars)' },
-                      { value: 4, label: '★★★★☆ (4 Stars)' },
-                      { value: 3, label: '★★★☆☆ (3 Stars)' },
-                      { value: 2, label: '★★☆☆☆ (2 Stars)' },
-                      { value: 1, label: '★☆☆☆☆ (1 Star)' }
-                    ]}
-                  />
-                </div>
-              </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px', color: 'var(--color-text-secondary)' }}>Product Reviewed</label>
+                      <div style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.72rem', background: '#FAF8F5', color: 'var(--color-deep-espresso)', boxSizing: 'border-box' }}>
+                        {editingReview.productName || 'Signature Unit'}
+                      </div>
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px', color: 'var(--color-text-secondary)' }}>Star Rating</label>
+                      <div style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.72rem', background: '#FAF8F5', color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: '6px', boxSizing: 'border-box' }}>
+                        <span>{'★'.repeat(editingReview.rating || 5)}{'☆'.repeat(Math.max(0, 5 - (editingReview.rating || 5)))}</span>
+                        <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.68rem' }}>({editingReview.rating || 5} / 5)</span>
+                      </div>
+                    </div>
+                  </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Date</label>
-                  <input 
-                    type="date" 
-                    value={editingReview.date}
-                    onChange={(e) => setEditingReview({ ...editingReview, date: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Display Status</label>
-                  <AdminSelect
-                    value={editingReview.status}
-                    onChange={(val) => setEditingReview({ ...editingReview, status: val })}
-                    options={[
-                      { value: 'featured', label: 'Featured on Site' },
-                      { value: 'pending', label: 'Awaiting Approval' }
-                    ]}
-                  />
-                </div>
-              </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px', color: 'var(--color-text-secondary)' }}>Date</label>
+                      <div style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.72rem', background: '#FAF8F5', color: 'var(--color-deep-espresso)', boxSizing: 'border-box' }}>
+                        {editingReview.date || '—'}
+                      </div>
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Approval Status</label>
+                      <AdminSelect
+                        value={editingReview.status || 'pending'}
+                        onChange={(val) => setEditingReview({ ...editingReview, status: val })}
+                        options={[
+                          { value: 'featured', label: 'Approved — Feature on Site' },
+                          { value: 'pending', label: 'Awaiting Approval' },
+                          { value: 'declined', label: 'Declined — Hide from Site' }
+                        ]}
+                      />
+                    </div>
+                  </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Review Feedback</label>
-                <textarea 
-                  rows={3}
-                  value={editingReview.text}
-                  onChange={(e) => setEditingReview({ ...editingReview, text: e.target.value })}
-                  required
-                  style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                />
-              </div>
-
-              </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px', color: 'var(--color-text-secondary)' }}>Review Feedback</label>
+                    <div style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.72rem', lineHeight: 1.55, background: '#FAF8F5', color: 'var(--color-deep-espresso)', whiteSpace: 'pre-wrap', minHeight: '64px', boxSizing: 'border-box' }}>
+                      {editingReview.text || 'No feedback text provided.'}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="modalActions">
-                <button type="submit" className="modalBtnSubmit">Save Changes</button>
+                <button type="submit" className="modalBtnSubmit">Update Status</button>
                 <button type="button" className="modalBtnCancel" onClick={() => setEditingReview(null)}>Close</button>
               </div>
             </form>
