@@ -245,10 +245,10 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                   Under UK and EU regulations, you have the right to cancel your contract to purchase goods and services within 14 days without giving notice. The cancellation period ends 14 days from service purchase, or 14 days from when you receive the goods.
                 </p>
                 <p style={{ fontSize: '13px', color: '#5C5146', margin: '0 0 10px 0' }}>
-                  To cancel, contact us by email at <a href="mailto:houseofnina2026@gmail.com" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>houseofnina2026@gmail.com</a>.
+                  To cancel, contact us by email at <a href="mailto:orders@houseofnina.co.uk" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>orders@houseofnina.co.uk</a>.
                 </p>
 
-                <div style={{ background: '#FFF9F2', borderLeft: '3.5px solid #D4A373', padding: '10px 14px', borderRadius: '6px', marginBottom: '12px' }}>
+                <div style={{ background: '#FAF5EE', padding: '14px 16px', borderRadius: '10px', marginBottom: '12px' }}>
                   <strong style={{ fontSize: '12.5px', color: '#8A5A36', display: 'block', marginBottom: '3px' }}>The right to cancel does NOT apply to:</strong>
                   <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12px', color: '#6E4D30', lineHeight: 1.45 }}>
                     <li>Custom or personalised goods;</li>
@@ -272,7 +272,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                   Refund requests for goods sold on our Site must be made within <strong>14 days after receipt of your goods</strong>. We accept refund requests where the <strong>good is the wrong size</strong>.
                 </p>
 
-                <div style={{ background: '#FFF1F2', border: '1px solid #FECDD3', padding: '12px 14px', borderRadius: '10px', marginBottom: '12px' }}>
+                <div style={{ background: '#FDF4F5', padding: '14px 16px', borderRadius: '10px', marginBottom: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                     <AlertCircle size={15} color="#E11D48" />
                     <strong style={{ fontSize: '12.5px', color: '#BE123C' }}>Strict Hygiene Exclusions: Refunds DO NOT apply to:</strong>
@@ -308,7 +308,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                   Contact Details
                 </strong>
                 <p style={{ fontSize: '12.5px', color: '#5C5146', margin: 0 }}>
-                  For questions or concerns, email: <a href="mailto:houseofnina2026@gmail.com" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>houseofnina2026@gmail.com</a>
+                  For questions or concerns, email: <a href="mailto:orders@houseofnina.co.uk" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>orders@houseofnina.co.uk</a>
                 </p>
               </div>
             </div>
@@ -346,8 +346,8 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#FFFFFF', padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
                   <Mail size={15} color="var(--color-deep-espresso)" />
                   <span style={{ fontSize: '12.5px', color: '#5C5146' }}>Email:</span>
-                  <a href="mailto:houseofnina2026@gmail.com" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600, fontSize: '12.5px', textDecoration: 'none' }}>
-                    houseofnina2026@gmail.com
+                  <a href="mailto:orders@houseofnina.co.uk" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600, fontSize: '12.5px', textDecoration: 'none' }}>
+                    orders@houseofnina.co.uk
                   </a>
                 </div>
               </section>
@@ -420,7 +420,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                   ))}
                 </div>
                 <p style={{ fontSize: '12.5px', color: '#5C5146', margin: 0 }}>
-                  Responses are provided without undue delay and within <strong>one calendar month</strong>. Contact: <a href="mailto:houseofnina2026@gmail.com" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>houseofnina2026@gmail.com</a>.
+                  Responses are provided without undue delay and within <strong>one calendar month</strong>. Contact: <a href="mailto:orders@houseofnina.co.uk" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>orders@houseofnina.co.uk</a>.
                 </p>
               </section>
 
@@ -443,7 +443,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                   6. How to Complain
                 </h4>
                 <p style={{ fontSize: '12.5px', color: '#5C5146', margin: '0 0 8px 0' }}>
-                  Contact us first at <a href="mailto:houseofnina2026@gmail.com" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>houseofnina2026@gmail.com</a>. If you remain unsatisfied, you have the right to lodge a complaint with the UK Information Commissioner's Office (ICO):
+                  Contact us first at <a href="mailto:orders@houseofnina.co.uk" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>orders@houseofnina.co.uk</a>. If you remain unsatisfied, you have the right to lodge a complaint with the UK Information Commissioner's Office (ICO):
                 </p>
                 <div style={{ background: '#F5EFE6', padding: '10px 14px', borderRadius: '8px', fontSize: '11.5px', color: '#5C5146', lineHeight: 1.5 }}>
                   <strong>ICO Head Office:</strong> 4th Floor, No.3 Circle Square, 5 Hawkshaw Street, Manchester M1 7BL<br />
@@ -579,8 +579,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
 
                 {/* STRICT HYGIENE EXCLUSIONS ALERT */}
                 <div style={{
-                  background: '#FFF1F2',
-                  border: '1.5px solid #FECDD3',
+                  background: '#FDF4F5',
                   padding: '14px 16px',
                   borderRadius: '10px',
                   marginBottom: '14px'
@@ -601,7 +600,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                     Return Procedure by Mail:
                   </strong>
                   <ol style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: '#5C5146', lineHeight: 1.6 }}>
-                    <li>Email <a href="mailto:houseofnina2026@gmail.com" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>houseofnina2026@gmail.com</a> for return authorization.</li>
+                    <li>Email <a href="mailto:orders@houseofnina.co.uk" style={{ color: 'var(--color-deep-espresso)', fontWeight: 600 }}>orders@houseofnina.co.uk</a> for return authorization.</li>
                     <li>Drop off parcel at your nearest delivery point and pay return postage.</li>
                     <li>Items must be in original unworn state with tags attached.</li>
                     <li>Reimbursement issued within 14 days of return receipt.</li>
@@ -622,10 +621,10 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
           <div className="legal-footer-contact" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#7A6E62' }}>
             <span>Assistance:</span>
             <a 
-              href="mailto:houseofnina2026@gmail.com" 
+              href="mailto:orders@houseofnina.co.uk" 
               style={{ color: 'var(--color-deep-espresso)', fontWeight: 600, textDecoration: 'none' }}
             >
-              houseofnina2026@gmail.com
+              orders@houseofnina.co.uk
             </a>
           </div>
 

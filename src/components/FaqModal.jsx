@@ -143,7 +143,7 @@ export default function FaqModal({ isOpen, onClose }) {
                 <span>WhatsApp Concierge</span>
               </a>
               <a 
-                href="mailto:houseofnina2026@gmail.com" 
+                href="mailto:orders@houseofnina.co.uk" 
                 className="btn-primary-editorial"
               >
                 Email Concierge

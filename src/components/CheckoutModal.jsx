@@ -5907,7 +5907,7 @@ export default function CheckoutModal({
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: '#8C8074' }}>
                   <ShieldCheck size={14} color="#2E7D32" />
-                  <span>Direct Concierge: houseofnina2026@gmail.com</span>
+                  <span>Direct Concierge: orders@houseofnina.co.uk</span>
                 </div>
               </div>
 

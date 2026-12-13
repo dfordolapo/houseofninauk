@@ -205,7 +205,7 @@ export default async function handler(req, res) {
 
   const firstName = String(clientName || 'lovely').trim().split(' ')[0] || 'lovely';
   const customerSubject = `Order confirmed #${orderNumber}`;
-  const replyToEmail = process.env.REPLY_TO_EMAIL || ownerRecipient;
+  const replyToEmail = process.env.REPLY_TO_EMAIL || 'orders@houseofnina.co.uk';
 
   const customerItemsHtml = Array.isArray(items) && items.length > 0
     ? items.map((it) => {

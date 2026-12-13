@@ -491,10 +491,10 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
           <div className="track-footer-help">
             <span>Need assistance?</span>
             <a
-              href="mailto:houseofnina2026@gmail.com"
+              href="mailto:orders@houseofnina.co.uk"
               style={{ color: 'var(--color-deep-espresso)', fontWeight: 600, textDecoration: 'none' }}
             >
-              houseofnina2026@gmail.com
+              orders@houseofnina.co.uk
             </a>
           </div>
 

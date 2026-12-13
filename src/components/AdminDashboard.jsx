@@ -773,7 +773,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     return {
       storeName: 'House of Nina',
       headquarters: 'Mayfair Studio, London W1, United Kingdom',
-      supportEmail: 'houseofnina2026@gmail.com',
+      supportEmail: 'orders@houseofnina.co.uk',
       hotline: '+44 7776 759731',
       freeShippingThreshold: 150,
       rateStandard: 5.50,
