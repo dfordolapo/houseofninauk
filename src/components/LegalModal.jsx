@@ -275,7 +275,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                 <div style={{ background: '#FFF1F2', border: '1px solid #FECDD3', padding: '12px 14px', borderRadius: '10px', marginBottom: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
                     <AlertCircle size={15} color="#E11D48" />
-                    <strong style={{ fontSize: '12.5px', color: '#BE123C' }}>Strict Hygiene Exclusions — Refunds DO NOT apply to:</strong>
+                    <strong style={{ fontSize: '12.5px', color: '#BE123C' }}>Strict Hygiene Exclusions: Refunds DO NOT apply to:</strong>
                   </div>
                   <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: '#9F1239', lineHeight: 1.5 }}>
                     <li><strong>If wig lace has been cut;</strong></li>
@@ -587,7 +587,7 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
                     <AlertCircle size={16} color="#E11D48" />
-                    <strong style={{ fontSize: '13px', color: '#9F1239' }}>Strict Hygiene Exclusions — Refunds Do NOT Apply to:</strong>
+                    <strong style={{ fontSize: '13px', color: '#9F1239' }}>Strict Hygiene Exclusions: Refunds Do NOT Apply to:</strong>
                   </div>
                   <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12.5px', color: '#BE123C', lineHeight: 1.55 }}>
                     <li><strong>If wig lace has been cut;</strong></li>

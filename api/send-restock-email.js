@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ============================================================================
  * HOUSE OF NINA: RESTOCK WAITLIST & NEWSLETTER EMAIL API
  * ============================================================================
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       Thank you for subscribing to House of Nina. You're in.
     </p>
     <p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#2E2520;">
-      You'll be the first to hear about new arrivals, restocks, exclusive drops, and hair inspiration — beautifully curated, never spammy.
+      You'll be the first to hear about new arrivals, restocks, exclusive drops, and hair inspiration, beautifully curated and never spammy.
     </p>
     <a href="https://houseofnina.co.uk" style="display:inline-block;padding:12px 24px;background:#1C1614;color:#FAF7F2;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600;">
       Explore the collection
@@ -105,7 +105,7 @@ export default async function handler(req, res) {
   <div style="max-width:520px;margin:0 auto;">
     <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
     <p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:#2E2520;">
-      Good news — <strong>${productName}</strong> is back in stock. Grab yours before it disappears again.
+      Good news! <strong>${productName}</strong> is back in stock. Grab yours before it disappears again.
     </p>
     <a href="https://houseofnina.co.uk" style="display:inline-block;padding:12px 24px;background:#1C1614;color:#FAF7F2;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600;">
       Shop ${productName}

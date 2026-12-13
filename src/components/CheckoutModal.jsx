@@ -1286,24 +1286,24 @@ export default function CheckoutModal({
     switch (name) {
       case 'email':
         if (!val) return 'Enter your contact email address.';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return 'Email address is incorrect. Please enter the right one (e.g. name@domain.com).';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return 'Enter a valid email (e.g. name@domain.com).';
         return '';
       case 'phone':
         if (!val) return 'Enter a mobile phone number for courier updates.';
         const digits = val.replace(/\D/g, '');
-        if (digits.length < 7) return 'Phone number is incomplete. Please enter the right number including area code.';
+        if (digits.length < 7) return 'Enter a valid phone number with area code.';
         return '';
       case 'fullName':
-        if (!val) return 'Please enter the recipient full name.';
-        if (val.length < 2) return 'Please enter a complete recipient name.';
+        if (!val) return 'Enter your full name.';
+        if (val.length < 2) return 'Enter your full name.';
         return '';
       case 'address':
         if (!val) return 'Enter your street address, house/suite number.';
-        if (val.length < 4) return 'Address is too short. Please enter a complete street address.';
+        if (val.length < 4) return 'Enter your full street address.';
         return '';
       case 'city':
         if (!val) return 'Enter the delivery city or town.';
-        if (val.length < 2) return 'City is too short. Please enter the right city or town.';
+        if (val.length < 2) return 'Enter your city or town.';
         return '';
       case 'state':
         if (dest?.stateRequired && !val) return `Enter the ${(dest.stateLabel || 'state').toLowerCase()} for this destination.`;
@@ -1314,20 +1314,20 @@ export default function CheckoutModal({
           if (dest?.code === 'GB') {
             const ukRegex = /^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$/i;
             if (!ukRegex.test(val)) {
-              return 'Postcode is incorrect. Please enter the right UK postcode (e.g. W1J 8AJ).';
+              return 'Enter a valid UK postcode (e.g. W1J 8AJ).';
             }
           } else if (dest?.code === 'US') {
             const usRegex = /^\d{5}(-\d{4})?$/;
             if (!usRegex.test(val)) {
-              return 'ZIP code is incorrect. Please enter the right 5-digit ZIP code (e.g. 90210).';
+              return 'Enter a valid 5-digit ZIP code (e.g. 90210).';
             }
           } else if (dest?.code === 'CA') {
             const caRegex = /^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/;
             if (!caRegex.test(val)) {
-              return 'Postal code is incorrect. Please enter the right Canadian postal code (e.g. M5V 2T6).';
+              return 'Enter a valid postal code (e.g. M5V 2T6).';
             }
           } else if (val.length < 3) {
-            return `This ${(dest.postalCodeLabel || 'postcode').toLowerCase()} is incorrect. Please enter the right one.`;
+            return `Enter a valid ${(dest.postalCodeLabel || 'postcode').toLowerCase()}.`;
           }
         }
         return '';
@@ -1436,10 +1436,10 @@ export default function CheckoutModal({
           const piData = await piResponse.json();
           if (!piResponse.ok || !piData?.clientSecret) throw new Error('We could not start your payment. Please try again.');
           const { error, paymentIntent } = await stripe.confirmCardPayment(piData.clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: true });
-          if (error) { ev.complete('fail'); setIsSubmitting(false); setPaymentState('declined'); setPaymentError({ code: error.code || 'wallet_declined', title: 'Payment Did Not Go Through', message: error.message || 'Your payment could not be completed and no money was taken.', actionableAdvice: 'Please try again or pay by card.' }); return; }
+          if (error) { ev.complete('fail'); setIsSubmitting(false); setPaymentState('declined'); setPaymentError({ code: error.code || 'wallet_declined', title: 'Payment declined', message: error.message || 'No charge was made.', actionableAdvice: 'Try again or use another payment method.' }); return; }
           if (paymentIntent?.status === 'succeeded') { ev.complete('success'); completeSuccessfulOrder(ev.paymentMethod?.card?.wallet?.type || 'wallet', paymentIntent.id); return; }
           ev.complete('fail'); setIsSubmitting(false); setPaymentState(paymentIntent?.status === 'processing' ? 'processing' : 'failed'); setPaymentError({ code: paymentIntent?.status || 'not_confirmed', title: paymentIntent?.status === 'processing' ? 'Payment Still Processing' : 'Payment Did Not Go Through', message: paymentIntent?.status === 'processing' ? 'Your payment is still being confirmed.' : 'Your payment did not go through and no order was placed.', actionableAdvice: 'Please wait for confirmation or try another payment method.' });
-        } catch (err) { try { ev.complete('fail'); } catch {} setIsSubmitting(false); setPaymentState('network_error'); setPaymentError({ code: 'wallet_error', title: 'Connection Issue', message: 'We could not complete your payment right now. No money was taken.', actionableAdvice: 'Please try again.' }); }
+        } catch (err) { try { ev.complete('fail'); } catch {} setIsSubmitting(false); setPaymentState('network_error'); setPaymentError({ code: 'wallet_error', title: 'Connection issue', message: 'No charge was made.', actionableAdvice: 'Please try again.' }); }
       });
     } catch (e) {}
     return () => { isMounted = false; paymentRequestRef.current = null; };
@@ -1980,7 +1980,7 @@ export default function CheckoutModal({
   const handleUkPostcodeLookup = async (overridePostcode) => {
     const rawPc = (overridePostcode || postcodeSearchQuery || formData.postalCode || '').trim().toUpperCase();
     if (!rawPc) {
-      setPostcodeLookupMessage({ type: 'error', text: 'Please enter a UK postcode (e.g. SW1A 1AA).' });
+      setPostcodeLookupMessage({ type: 'error', text: 'Enter a UK postcode (e.g. SW1A 1AA).' });
       return;
     }
 
@@ -2032,7 +2032,7 @@ export default function CheckoutModal({
     } catch (err) {
       setPostcodeLookupMessage({
         type: 'error',
-        text: 'Postcode lookup temporarily unavailable. Please enter details manually below.'
+        text: 'Address lookup is unavailable. Enter your address below.'
       });
     } finally {
       setIsPostcodeLoading(false);
@@ -2075,10 +2075,10 @@ export default function CheckoutModal({
       if (errors.postalCode && Object.keys(errors).length === 1) {
         setStepError(errors.postalCode);
       } else if (errors.postalCode) {
-        setStepError('Postcode or delivery details are incorrect. Please enter the right ones highlighted below.');
+        setStepError('Check the highlighted delivery details below.');
       } else {
         const firstErr = Object.values(errors)[0];
-        setStepError(firstErr || 'Some delivery details are incorrect. Please enter the right ones highlighted below.');
+        setStepError(firstErr || 'Check the highlighted delivery details below.');
       }
       return;
     }
@@ -2117,7 +2117,7 @@ export default function CheckoutModal({
     if (!hasRequiredDelivery) {
       handleChange('paymentMethod', method);
       setCheckoutStep(1);
-      setStepError('Please enter your delivery name, address, and contact details before completing ' + (method === 'apple_pay' ? 'Apple Pay' : 'Google Pay') + '.');
+      setStepError('Add your delivery details before using ' + (method === 'apple_pay' ? 'Apple Pay' : 'Google Pay') + '.');
       return;
     }
     handleChange('paymentMethod', method);
@@ -2490,15 +2490,15 @@ export default function CheckoutModal({
     } else if (chosenPayment === 'card') {
       const cleanNum = (formData.cardNumber || '').replace(/\s/g, '');
       if (!cleanNum || cleanNum.length < 13) {
-        setStepError('Please enter a valid credit or debit card number.');
+        setStepError('Enter a valid card number.');
         return;
       }
       if (!formData.cardExpiry || formData.cardExpiry.length < 5) {
-        setStepError('Please enter your card expiry date (MM/YY).');
+        setStepError('Enter expiry (MM/YY).');
         return;
       }
       if (!formData.cardCvc || formData.cardCvc.length < 3) {
-        setStepError('Please enter your card CVC security code.');
+        setStepError('Enter card CVC.');
         return;
       }
     } else if (chosenPayment === 'klarna') {

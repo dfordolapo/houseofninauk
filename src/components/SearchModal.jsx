@@ -125,10 +125,10 @@ export default function SearchModal({
               {filteredProducts.length === 0 ? (
                 <div className="search-empty-state">
                   <p className="search-empty-title">
-                    No units matching "{query}"
+                    No results for "{query}"
                   </p>
                   <p className="search-empty-sub">
-                    Try searching for "Bob", "Straight", "Body Wave", or "Silk"
+                    Try "Bob", "Straight", "Scarf", or "Accessories".
                   </p>
                 </div>
               ) : (

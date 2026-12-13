@@ -48,7 +48,7 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
   return (
     <div className="product-admin-field">
       <label>
-        Quick View Video <span>(optional — Quick View button only shows if a video is added)</span>
+        Quick View Video <span>(optional: Quick View button only shows if a video is added)</span>
       </label>
 
       <div className="product-image-url-row" style={{ marginTop: 0 }}>

@@ -13,7 +13,7 @@ export default function NewsletterSignup() {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email || !emailRegex.test(email.trim())) {
       setStatus('error');
-      setErrorMessage('Please enter a valid email address.');
+      setErrorMessage('Enter a valid email address.');
       return;
     }
 

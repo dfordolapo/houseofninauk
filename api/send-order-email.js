@@ -272,7 +272,7 @@ export default async function handler(req, res) {
     ` : ''}
 
     <p style="margin:22px 0 16px;font-size:13.5px;line-height:1.6;color:#4A3E39;">
-      Keep your order reference (<strong>#${orderNumber}</strong>) handy — you can enter it anytime on our website to view live progress and dispatch details. We'll also email you your delivery company and tracking number the moment your parcel is dispatched.
+      Keep your order reference (<strong>#${orderNumber}</strong>) handy. You can enter it anytime on our website to view live progress and dispatch details. We'll also email you your delivery company and tracking number the moment your parcel is dispatched.
     </p>
 
     <a href="https://www.houseofnina.co.uk/?track=${encodeURIComponent(orderNumber)}" target="_blank" style="display:inline-block;background-color:#1C1614;color:#FAF7F2 !important;padding:11px 22px;font-size:13px;font-weight:600;text-decoration:none;border-radius:999px;">Track Your Order</a>

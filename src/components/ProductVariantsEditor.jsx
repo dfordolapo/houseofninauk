@@ -166,7 +166,7 @@ export default function ProductVariantsEditor({
     <div className="product-admin-field">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
         <label style={{ margin: 0 }}>
-          Variants <span>(optional — set custom £ prices per Length, Lace, Colour, etc.)</span>
+          Variants <span>(optional: set custom £ prices per Length, Lace, Colour, etc.)</span>
         </label>
       </div>
 

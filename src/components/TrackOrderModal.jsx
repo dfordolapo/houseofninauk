@@ -64,7 +64,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
   const runLookup = async (rawInput) => {
     const raw = String(rawInput || '').trim();
     if (!raw) {
-      setErrorMessage('Please enter your order number (e.g. HN-12345).');
+      setErrorMessage("You'll find your HN code in your confirmation email.");
       setActiveOrder(null);
       setHasSearched(false);
       return;
@@ -124,7 +124,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
       } catch {}
 
       // 3. No matching real order found
-      setErrorMessage(`No order found with reference "${raw}". Please check your order number from your confirmation email and try again.`);
+      setErrorMessage('Double-check the HN reference in your confirmation email and try again.');
     } finally {
       setIsSearching(false);
     }
@@ -273,7 +273,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
                 <AlertCircle size={24} strokeWidth={1.7} />
               </div>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '8px' }}>
-                Order Not Found
+                {hasSearched ? 'Order not found' : 'Enter an order reference'}
               </h3>
               <p style={{ fontSize: '12.5px', color: '#B42318', maxWidth: '460px', margin: '0 auto', lineHeight: 1.5, textWrap: 'balance' }}>
                 {errorMessage}
@@ -491,10 +491,10 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
           <div className="track-footer-help">
             <span>Need assistance?</span>
             <a
-              href="mailto:orders@houseofnina.co.uk"
+              href="mailto:houseofnina2026@gmail.com"
               style={{ color: 'var(--color-deep-espresso)', fontWeight: 600, textDecoration: 'none' }}
             >
-              orders@houseofnina.co.uk
+              houseofnina2026@gmail.com
             </a>
           </div>
 

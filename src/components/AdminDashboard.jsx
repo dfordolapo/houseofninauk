@@ -1489,7 +1489,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     setProductModalError('');
     if (isSavingProduct) return;
     if (isImagePickerBusy || isVideoPickerBusy) {
-      setProductModalError('Please wait — your image/video upload or black-stand cover is still finishing.');
+      setProductModalError('Please wait while your image/video upload or black-stand cover finishes.');
       return;
     }
 
@@ -1546,7 +1546,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
         setActiveDraftId(draftId);
         const errMsg = `Could not publish to live site (${error.message || 'network error'}). Saved automatically as a Draft so your work is safe.`;
         setProductModalError(errMsg);
-        triggerToast('Saved as Draft — retry publishing from Saved Drafts when ready');
+        triggerToast('Saved as Draft. Retry publishing from Saved Drafts when ready.');
         return;
       }
 
@@ -1569,7 +1569,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       setActiveDraftId(draftId);
       const errMsg = `${err?.message || 'Unexpected error creating product.'} Saved automatically as a Draft.`;
       setProductModalError(errMsg);
-      triggerToast('Saved as Draft — retry publishing from Saved Drafts');
+      triggerToast('Saved as Draft. Retry publishing from Saved Drafts.');
     } finally {
       setIsSavingProduct(false);
     }
@@ -1580,7 +1580,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     setProductModalError('');
     if (!editingProduct || isSavingProduct) return;
     if (isImagePickerBusy || isVideoPickerBusy) {
-      setProductModalError('Please wait — your image/video upload or black-stand cover is still finishing.');
+      setProductModalError('Please wait while your image/video upload or black-stand cover finishes.');
       return;
     }
     const missing = [];
@@ -1634,7 +1634,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
         setActiveDraftId(draftId);
         const errMsg = `Could not update on live site (${error.message || 'network error'}). Unsaved changes saved automatically as a Draft.`;
         setProductModalError(errMsg);
-        triggerToast('Edit saved as Draft — retry publishing from Saved Drafts');
+        triggerToast('Edit saved as Draft. Retry publishing from Saved Drafts.');
         return;
       }
 
@@ -1656,7 +1656,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       setActiveDraftId(draftId);
       const errMsg = `${err?.message || 'Unexpected error updating product.'} Saved automatically as a Draft.`;
       setProductModalError(errMsg);
-      triggerToast('Edit saved as Draft — retry publishing from Saved Drafts');
+      triggerToast('Edit saved as Draft. Retry publishing from Saved Drafts.');
     } finally {
       setIsSavingProduct(false);
     }
@@ -2598,7 +2598,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 <div className="emptyStateCard">
                   <ShoppingBag size={32} color="var(--color-text-tertiary)" />
                   <div className="emptyStateTitle">No orders found</div>
-                  <p className="emptyStateSubtitle">No client orders match this status or search filter.</p>
+                  <p className="emptyStateSubtitle">Try another status or clear your search.</p>
                   <button 
                     type="button" 
                     className="btnPrimary" 
@@ -2657,7 +2657,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                                 </span>
                               ) : (
                                 <span style={{ fontSize: '0.76rem', color: 'var(--color-text-tertiary)' }}>
-                                  —
+                                  -
                                 </span>
                               )}
                             </td>
@@ -3399,7 +3399,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 <div className="emptyStateCard">
                   <Package size={32} color="var(--color-text-tertiary)" />
                   <div className="emptyStateTitle">No products found</div>
-                  <p className="emptyStateSubtitle">Try selecting a different category or clearing your search.</p>
+                  <p className="emptyStateSubtitle">Try another category or clear your search.</p>
                   <button 
                     type="button" 
                     className="btnPrimary" 
@@ -4399,11 +4399,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   {filteredReviews.length === 0 && (
                     <div className="emptyStateCard">
                       <Star size={32} color="var(--color-accent)" strokeWidth={1.5} />
-                      <h3 className="emptyStateTitle">No reviews in this view</h3>
+                      <h3 className="emptyStateTitle">No reviews here</h3>
                       <p className="emptyStateSubtitle">
                         {reviewStatusFilter === 'pending'
-                          ? 'All submitted client reviews have been approved.'
-                          : 'No client reviews found.'}
+                          ? 'All caught up. No pending reviews.'
+                          : 'New client reviews will appear here.'}
                       </p>
                     </div>
                   )}
@@ -4501,11 +4501,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 {filteredReviews.length === 0 && (
                   <div className="emptyStateCard">
                     <Star size={32} color="var(--color-accent)" strokeWidth={1.5} />
-                    <h3 className="emptyStateTitle">No reviews in this view</h3>
+                    <h3 className="emptyStateTitle">No reviews here</h3>
                     <p className="emptyStateSubtitle">
                       {reviewStatusFilter === 'pending'
-                        ? 'All submitted client reviews have been approved.'
-                        : 'No client reviews found.'}
+                        ? 'All caught up. No pending reviews.'
+                        : 'New client reviews will appear here.'}
                     </p>
                   </div>
                 )}
@@ -6130,7 +6130,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     <div>
                       <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px', color: 'var(--color-text-secondary)' }}>Date</label>
                       <div style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.72rem', background: '#FAF8F5', color: 'var(--color-deep-espresso)', boxSizing: 'border-box' }}>
-                        {editingReview.date || '—'}
+                        {editingReview.date || '-'}
                       </div>
                     </div>
                     <div>
@@ -6139,9 +6139,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         value={editingReview.status || 'pending'}
                         onChange={(val) => setEditingReview({ ...editingReview, status: val })}
                         options={[
-                          { value: 'featured', label: 'Approved — Feature on Site' },
+                          { value: 'featured', label: 'Approved (Feature on Site)' },
                           { value: 'pending', label: 'Awaiting Approval' },
-                          { value: 'declined', label: 'Declined — Hide from Site' }
+                          { value: 'declined', label: 'Declined (Hide from Site)' }
                         ]}
                       />
                     </div>

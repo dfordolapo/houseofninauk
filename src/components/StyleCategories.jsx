@@ -37,7 +37,7 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
         image: prod.image,
         likes: preset?.likes || '1,240',
         comments: preset?.comments || String(prod.reviewsCount || 12),
-        caption: preset?.caption || prod.description || `${prod.name} — handcrafted luxury by House of Nina.`,
+        caption: preset?.caption || prod.description || `${prod.name}, handcrafted luxury by House of Nina.`,
         timeAgo: preset?.timeAgo || 'FEATURED LOOK',
         reviewsList: prod.reviewsList?.length ? prod.reviewsList : (preset?.reviewsList || [])
       };

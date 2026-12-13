@@ -624,9 +624,9 @@ export default function CollectionsCatalogView({
         {/* ── PRODUCT GRID (EXACT APPROVED PRODUCT CARDS PRESERVED UNCHANGED) ── */}
         {displayProducts.length === 0 ? (
           <div className="collections-empty-state">
-            <h3 className="empty-title">No matching pieces found</h3>
+            <h3 className="empty-title">No matches</h3>
             <p className="empty-desc">
-              We couldn't find any creations matching your selected filter preferences.
+              Try adjusting or resetting your filters.
             </p>
             <button 
               type="button" 

@@ -91,7 +91,7 @@ export default function Footer({
     const trimmed = email.trim();
     if (!trimmed || !emailRegex.test(trimmed)) {
       setFormStatus('error');
-      setErrorMessage('Please enter a valid email address.');
+      setErrorMessage('Enter a valid email address.');
       return;
     }
 
@@ -136,7 +136,7 @@ export default function Footer({
       setErrorMessage('');
     } catch {
       setFormStatus('error');
-      setErrorMessage('Could not subscribe right now. Please try again.');
+      setErrorMessage('Couldn\'t subscribe right now. Please try again.');
     }
   };
 
