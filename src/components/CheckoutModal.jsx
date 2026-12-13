@@ -8,6 +8,7 @@ import OrderSuccessReceipt from './OrderSuccessReceipt';
 import { createOrderInDb } from '../lib/supabase';
 import { getItemCustomizationSummary, getItemCustomizationText } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
+import AdminSelect from './AdminSelect';
 
 /** Authentic Official Apple Pay Mark (100% Vector Math - Official Apple Guidelines) */
 function ApplePayLogo({ height = 22, color = "#FFFFFF", className = "" }) {
@@ -3536,18 +3537,18 @@ export default function CheckoutModal({
                           {formData.paymentMethod === 'ideal' && (
                             <div style={{ padding: '16px', borderTop: '1px solid var(--color-border-light)', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                               <label style={{ fontSize: '11px', color: '#685C50', fontWeight: 500 }}>Select Your Dutch Bank:</label>
-                              <select
+                              <AdminSelect
                                 value={idealBank}
-                                onChange={(e) => setIdealBank(e.target.value)}
-                                style={{ ...standardInputStyle, cursor: 'pointer' }}
-                              >
-                                <option value="ing">ING Bank</option>
-                                <option value="rabobank">Rabobank</option>
-                                <option value="abn_amro">ABN AMRO</option>
-                                <option value="sns_bank">SNS Bank</option>
-                                <option value="bunq">bunq</option>
-                                <option value="asn_bank">ASN Bank</option>
-                              </select>
+                                onChange={(val) => setIdealBank(val)}
+                                options={[
+                                  { value: 'ing', label: 'ING Bank' },
+                                  { value: 'rabobank', label: 'Rabobank' },
+                                  { value: 'abn_amro', label: 'ABN AMRO' },
+                                  { value: 'sns_bank', label: 'SNS Bank' },
+                                  { value: 'bunq', label: 'bunq' },
+                                  { value: 'asn_bank', label: 'ASN Bank' }
+                                ]}
+                              />
                               <button
                                 type="button"
                                 onClick={() => handlePlaceOrder(null, 'ideal')}
@@ -3714,16 +3715,16 @@ export default function CheckoutModal({
                           {formData.paymentMethod === 'eps' && (
                             <div style={{ padding: '16px', borderTop: '1px solid var(--color-border-light)', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                               <label style={{ fontSize: '11px', color: '#685C50', fontWeight: 500 }}>Select Austrian Bank:</label>
-                              <select
+                              <AdminSelect
                                 value={epsBank}
-                                onChange={(e) => setEpsBank(e.target.value)}
-                                style={{ ...standardInputStyle, cursor: 'pointer' }}
-                              >
-                                <option value="erste">Erste Bank und Sparkassen</option>
-                                <option value="raiffeisen">Raiffeisen Bankengruppe</option>
-                                <option value="bawag">BAWAG P.S.K.</option>
-                                <option value="bank_austria">Bank Austria</option>
-                              </select>
+                                onChange={(val) => setEpsBank(val)}
+                                options={[
+                                  { value: 'erste', label: 'Erste Bank und Sparkassen' },
+                                  { value: 'raiffeisen', label: 'Raiffeisen Bankengruppe' },
+                                  { value: 'bawag', label: 'BAWAG P.S.K.' },
+                                  { value: 'bank_austria', label: 'Bank Austria' }
+                                ]}
+                              />
                               <button
                                 type="button"
                                 onClick={() => handlePlaceOrder(null, 'eps')}

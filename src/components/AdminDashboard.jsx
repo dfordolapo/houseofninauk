@@ -3815,23 +3815,19 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '4px' }}>Primary Product</label>
-                    <select
-                      className="adminSettingsInput"
+                    <AdminSelect
                       value={comboForm.primaryProductId || products[0]?.id || ''}
-                      onChange={(e) => setComboForm(prev => ({ ...prev, primaryProductId: e.target.value }))}
-                    >
-                      {products.map(p => <option key={`c1-${p.id}`} value={p.id}>{p.name}</option>)}
-                    </select>
+                      onChange={(val) => setComboForm(prev => ({ ...prev, primaryProductId: val }))}
+                      options={products.map(p => ({ value: p.id, label: p.name }))}
+                    />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '4px' }}>Paired Product</label>
-                    <select
-                      className="adminSettingsInput"
+                    <AdminSelect
                       value={comboForm.secondaryProductId || products[1]?.id || products[0]?.id || ''}
-                      onChange={(e) => setComboForm(prev => ({ ...prev, secondaryProductId: e.target.value }))}
-                    >
-                      {products.map(p => <option key={`c2-${p.id}`} value={p.id}>{p.name}</option>)}
-                    </select>
+                      onChange={(val) => setComboForm(prev => ({ ...prev, secondaryProductId: val }))}
+                      options={products.map(p => ({ value: p.id, label: p.name }))}
+                    />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '4px' }}>Discount (%)</label>
@@ -5156,14 +5152,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Type</label>
-                  <select 
+                  <AdminSelect
                     value={discountForm.type}
-                    onChange={(e) => setDiscountForm({ ...discountForm, type: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="percentage">% Percentage Off</option>
-                    <option value="fixed">£ Fixed Amount Off</option>
-                  </select>
+                    onChange={(val) => setDiscountForm({ ...discountForm, type: val })}
+                    options={[
+                      { value: 'percentage', label: '% Percentage Off' },
+                      { value: 'fixed', label: '£ Fixed Amount Off' }
+                    ]}
+                  />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Value ({discountForm.type === 'percentage' ? '%' : '£'})</label>
@@ -5268,14 +5264,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Status</label>
-                  <select 
+                  <AdminSelect
                     value={editingDiscount.status}
-                    onChange={(e) => setEditingDiscount({ ...editingDiscount, status: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="active">Active (Visible in Cart)</option>
-                    <option value="paused">Paused</option>
-                  </select>
+                    onChange={(val) => setEditingDiscount({ ...editingDiscount, status: val })}
+                    options={[
+                      { value: 'active', label: 'Active (Visible in Cart)' },
+                      { value: 'paused', label: 'Paused' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -5303,15 +5299,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left', marginBottom: '18px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Courier Partner</label>
-                <select 
+                <AdminSelect
                   value={dispatchCourier}
-                  onChange={(e) => setDispatchCourier(e.target.value)}
-                  style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                >
-                  {courierPartners.map(partner => (
-                    <option key={partner} value={partner}>{partner}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setDispatchCourier(val)}
+                  options={courierPartners}
+                />
                 <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
                   <input
                     type="text"
@@ -5442,17 +5434,17 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <div className="adminFormRowGrid">
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Lifeline Status</label>
-                  <select 
+                  <AdminSelect
                     value={editingOrder.status}
-                    onChange={(e) => setEditingOrder({ ...editingOrder, status: e.target.value })}
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--color-border)', borderRadius: '8px', fontSize: '0.88rem' }}
-                  >
-                    <option value="confirmed">Confirmed</option>
-                    <option value="processing">Processing</option>
-                    <option value="shipped">Shipped</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="abandoned">Abandoned</option>
-                  </select>
+                    onChange={(val) => setEditingOrder({ ...editingOrder, status: val })}
+                    options={[
+                      { value: 'confirmed', label: 'Confirmed' },
+                      { value: 'processing', label: 'Processing' },
+                      { value: 'shipped', label: 'Shipped' },
+                      { value: 'delivered', label: 'Delivered' },
+                      { value: 'abandoned', label: 'Abandoned' }
+                    ]}
+                  />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Tracking Number</label>
@@ -5673,30 +5665,28 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Product Reviewed</label>
-                  <select 
+                  <AdminSelect
                     value={reviewForm.productName}
-                    onChange={(e) => setReviewForm({ ...reviewForm, productName: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    {products.map(p => (
-                      <option key={p.id} value={p.name}>{p.name}</option>
-                    ))}
-                    <option value="Signature Unit">Signature Unit (General)</option>
-                  </select>
+                    onChange={(val) => setReviewForm({ ...reviewForm, productName: val })}
+                    options={[
+                      ...products.map(p => ({ value: p.name, label: p.name })),
+                      { value: 'Signature Unit', label: 'Signature Unit (General)' }
+                    ]}
+                  />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Star Rating</label>
-                  <select 
+                  <AdminSelect
                     value={reviewForm.rating}
-                    onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value={5}>★★★★★ (5 Stars)</option>
-                    <option value={4}>★★★★☆ (4 Stars)</option>
-                    <option value={3}>★★★☆☆ (3 Stars)</option>
-                    <option value={2}>★★☆☆☆ (2 Stars)</option>
-                    <option value={1}>★☆☆☆☆ (1 Star)</option>
-                  </select>
+                    onChange={(val) => setReviewForm({ ...reviewForm, rating: Number(val) })}
+                    options={[
+                      { value: 5, label: '★★★★★ (5 Stars)' },
+                      { value: 4, label: '★★★★☆ (4 Stars)' },
+                      { value: 3, label: '★★★☆☆ (3 Stars)' },
+                      { value: 2, label: '★★☆☆☆ (2 Stars)' },
+                      { value: 1, label: '★☆☆☆☆ (1 Star)' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -5712,14 +5702,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Display Status</label>
-                  <select 
+                  <AdminSelect
                     value={reviewForm.status}
-                    onChange={(e) => setReviewForm({ ...reviewForm, status: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="featured">Featured on Site</option>
-                    <option value="pending">Awaiting Approval</option>
-                  </select>
+                    onChange={(val) => setReviewForm({ ...reviewForm, status: val })}
+                    options={[
+                      { value: 'featured', label: 'Featured on Site' },
+                      { value: 'pending', label: 'Awaiting Approval' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -5773,30 +5763,28 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Product Reviewed</label>
-                  <select 
+                  <AdminSelect
                     value={editingReview.productName}
-                    onChange={(e) => setEditingReview({ ...editingReview, productName: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    {products.map(p => (
-                      <option key={p.id} value={p.name}>{p.name}</option>
-                    ))}
-                    <option value="Signature Unit">Signature Unit (General)</option>
-                  </select>
+                    onChange={(val) => setEditingReview({ ...editingReview, productName: val })}
+                    options={[
+                      ...products.map(p => ({ value: p.name, label: p.name })),
+                      { value: 'Signature Unit', label: 'Signature Unit (General)' }
+                    ]}
+                  />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Star Rating</label>
-                  <select 
+                  <AdminSelect
                     value={editingReview.rating}
-                    onChange={(e) => setEditingReview({ ...editingReview, rating: Number(e.target.value) })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value={5}>★★★★★ (5 Stars)</option>
-                    <option value={4}>★★★★☆ (4 Stars)</option>
-                    <option value={3}>★★★☆☆ (3 Stars)</option>
-                    <option value={2}>★★☆☆☆ (2 Stars)</option>
-                    <option value={1}>★☆☆☆☆ (1 Star)</option>
-                  </select>
+                    onChange={(val) => setEditingReview({ ...editingReview, rating: Number(val) })}
+                    options={[
+                      { value: 5, label: '★★★★★ (5 Stars)' },
+                      { value: 4, label: '★★★★☆ (4 Stars)' },
+                      { value: 3, label: '★★★☆☆ (3 Stars)' },
+                      { value: 2, label: '★★☆☆☆ (2 Stars)' },
+                      { value: 1, label: '★☆☆☆☆ (1 Star)' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -5812,14 +5800,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Display Status</label>
-                  <select 
+                  <AdminSelect
                     value={editingReview.status}
-                    onChange={(e) => setEditingReview({ ...editingReview, status: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="featured">Featured on Site</option>
-                    <option value="pending">Awaiting Approval</option>
-                  </select>
+                    onChange={(val) => setEditingReview({ ...editingReview, status: val })}
+                    options={[
+                      { value: 'featured', label: 'Featured on Site' },
+                      { value: 'pending', label: 'Awaiting Approval' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -5885,14 +5873,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Status</label>
-                  <select 
+                  <AdminSelect
                     value={shippingRateForm.status}
-                    onChange={(e) => setShippingRateForm({ ...shippingRateForm, status: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="active">Active</option>
-                    <option value="paused">Paused</option>
-                  </select>
+                    onChange={(val) => setShippingRateForm({ ...shippingRateForm, status: val })}
+                    options={[
+                      { value: 'active', label: 'Active' },
+                      { value: 'paused', label: 'Paused' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -5957,14 +5945,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Status</label>
-                  <select 
+                  <AdminSelect
                     value={editingShippingRate.status}
-                    onChange={(e) => setEditingShippingRate({ ...editingShippingRate, status: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="active">Active</option>
-                    <option value="paused">Paused</option>
-                  </select>
+                    onChange={(val) => setEditingShippingRate({ ...editingShippingRate, status: val })}
+                    options={[
+                      { value: 'active', label: 'Active' },
+                      { value: 'paused', label: 'Paused' }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -6030,17 +6018,17 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>List / Drop Type</label>
-                  <select 
+                  <AdminSelect
                     value={subscriberForm.type}
-                    onChange={(e) => setSubscriberForm({ ...subscriberForm, type: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="VIP Restock Drop">VIP Restock Drop</option>
-                    <option value="The Silk Bone Straight 26&quot; Waitlist">The Silk Bone Straight 26" Waitlist</option>
-                    <option value="The Victoria Glass Bob Waitlist">The Victoria Glass Bob Waitlist</option>
-                    <option value="Private Salon Client">Private Salon Client</option>
-                    <option value="General VIP Newsletter">General VIP Newsletter</option>
-                  </select>
+                    onChange={(val) => setSubscriberForm({ ...subscriberForm, type: val })}
+                    options={[
+                      'VIP Restock Drop',
+                      'The Silk Bone Straight 26" Waitlist',
+                      'The Victoria Glass Bob Waitlist',
+                      'Private Salon Client',
+                      'General VIP Newsletter'
+                    ]}
+                  />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Date Enrolled</label>
@@ -6102,17 +6090,17 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>List / Drop Type</label>
-                  <select 
+                  <AdminSelect
                     value={editingSubscriber.type}
-                    onChange={(e) => setEditingSubscriber({ ...editingSubscriber, type: e.target.value })}
-                    style={{ width: '100%', padding: '5px 8px', border: '1px solid var(--color-border)', borderRadius: '7px', fontSize: '0.68rem' }}
-                  >
-                    <option value="VIP Restock Drop">VIP Restock Drop</option>
-                    <option value="The Silk Bone Straight 26&quot; Waitlist">The Silk Bone Straight 26" Waitlist</option>
-                    <option value="The Victoria Glass Bob Waitlist">The Victoria Glass Bob Waitlist</option>
-                    <option value="Private Salon Client">Private Salon Client</option>
-                    <option value="General VIP Newsletter">General VIP Newsletter</option>
-                  </select>
+                    onChange={(val) => setEditingSubscriber({ ...editingSubscriber, type: val })}
+                    options={[
+                      'VIP Restock Drop',
+                      'The Silk Bone Straight 26" Waitlist',
+                      'The Victoria Glass Bob Waitlist',
+                      'Private Salon Client',
+                      'General VIP Newsletter'
+                    ]}
+                  />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.70rem', fontWeight: 600, marginBottom: '2px' }}>Date Enrolled</label>

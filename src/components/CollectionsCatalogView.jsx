@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getProductVariantGroups, isProductCustomizable } from './ProductVariantsEditor';
+import AdminSelect from './AdminSelect';
 import { 
   SlidersHorizontal, 
   ChevronDown, 
@@ -542,26 +543,17 @@ export default function CollectionsCatalogView({
             <label htmlFor="collections-sort-select" className="sort-by-label desktop-only">
               Sort by:
             </label>
-            <div className="sort-select-pill">
-              <span className="sort-pill-content">
-                <span className="sort-mobile-prefix mobile-only">Sort: </span>
-                <span className="sort-display-value">
-                  {SORT_LABELS[sortBy] || 'Featured'}
-                </span>
-              </span>
-              <ChevronDown size={12} className="sort-chevron-icon" aria-hidden="true" />
-              <select 
-                id="collections-sort-select"
-                className="collections-sort-native-select-overlay"
+            <div style={{ minWidth: '150px' }}>
+              <AdminSelect
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Sort collection products"
-              >
-                <option value="featured">Featured</option>
-                <option value="price-low">Price: Low to High</option>
-                <option value="price-high">Price: High to Low</option>
-                <option value="rating">Highest Rated</option>
-              </select>
+                onChange={(val) => setSortBy(val)}
+                options={[
+                  { value: 'featured', label: 'Featured' },
+                  { value: 'price-low', label: 'Price: Low to High' },
+                  { value: 'price-high', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Highest Rated' }
+                ]}
+              />
             </div>
           </div>
         </div>

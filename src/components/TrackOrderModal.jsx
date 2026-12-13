@@ -56,7 +56,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
     if (e && e.preventDefault) e.preventDefault();
     const raw = orderQuery.trim();
     if (!raw) {
-      setErrorMessage('Please enter your order number (e.g. HON-12345).');
+      setErrorMessage('Please enter your order number (e.g. HN-12345).');
       setActiveOrder(null);
       setHasSearched(false);
       return;
@@ -175,7 +175,7 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                   setOrderQuery(e.target.value);
                   if (errorMessage) setErrorMessage('');
                 }}
-                placeholder="Enter order reference (e.g. HON-12345)"
+                placeholder="Enter order reference (e.g. HN-12345)"
                 className="track-search-input"
               />
             </div>
@@ -208,10 +208,10 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                 <Package size={24} strokeWidth={1.6} />
               </div>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '6px' }}>
-                Enter Your Order Reference
+                Live Order Status
               </h3>
               <p style={{ fontSize: '12.5px', color: '#7A6E62', maxWidth: '320px', margin: '0 auto', lineHeight: 1.5 }}>
-                Type the order reference from your House of Nina confirmation email to view its live status and dispatch details.
+                Check your confirmation email to view its live status and dispatch details.
               </p>
             </div>
           )}

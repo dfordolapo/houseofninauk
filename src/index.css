@@ -15580,6 +15580,13 @@ video::-moz-media-controls {
   font-size: 10.5px;
   color: #8C8074;
 }
+
+/* Sitewide compact typed-text font size for all inputs, textareas & selects */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.adminPortalRoot input),
+textarea:not(.adminPortalRoot textarea),
+select:not(.adminPortalRoot select) {
+  font-size: 12px !important;
+}
 .btn-primary-editorial:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 .checkout-express-btn:active { transform: translateY(0); opacity: .92; }
 .checkout-express-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
