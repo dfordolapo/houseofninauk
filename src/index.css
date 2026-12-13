@@ -14912,7 +14912,7 @@ video::-moz-media-controls {
 
   .search-input-field {
     height: 44px !important;
-    font-size: 16px !important; /* 16px prevents iOS/Android auto-zoom on input tap */
+    font-size: 12.5px !important;
     padding: 0 34px 0 36px !important;
   }
 
@@ -14946,19 +14946,19 @@ video::-moz-media-controls {
 }
 
 /* ==========================================================================
-   MOBILE INPUT AUTO-ZOOM PREVENTION (iOS WebKit 16px font-size rule)
-   Prevents the mobile browser/keyboard from zooming in when focusing any input
+   SITEWIDE COMPACT MOBILE INPUT TYPOGRAPHY
+   Keeps typed text and placeholders sleek and consistent across all forms
    ========================================================================== */
 @media screen and (max-width: 768px) {
-  input:not(.checkout-modal-dialog input),
-  textarea:not(.checkout-modal-dialog textarea):not(.cart-order-note-textarea):not(.customization-note-textarea),
-  select:not(.checkout-modal-dialog select),
+  input:not(.checkout-modal-dialog input):not(.adminPortalRoot input),
+  textarea:not(.checkout-modal-dialog textarea):not(.cart-order-note-textarea):not(.customization-note-textarea):not(.adminPortalRoot textarea),
+  select:not(.checkout-modal-dialog select):not(.adminPortalRoot select),
   .look-author-input,
   .look-comment-textarea,
   .track-search-input,
   .header-search-input,
   .cart-promo-input {
-    font-size: 16px !important;
+    font-size: 12px !important;
   }
 
   .cart-order-note-textarea,
@@ -14968,11 +14968,11 @@ video::-moz-media-controls {
   }
 
   .customization-note-textarea {
-    font-size: 16px !important;
+    font-size: 12px !important;
   }
 
   .customization-note-textarea::placeholder {
-    font-size: 12px !important;
+    font-size: 11px !important;
   }
 
   .cart-promo-input::placeholder {

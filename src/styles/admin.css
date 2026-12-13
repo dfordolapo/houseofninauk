@@ -73,7 +73,7 @@
 .adminPortalRoot input,
 .adminPortalRoot select,
 .adminPortalRoot textarea {
-  font-size: 0.80rem !important;
+  font-size: 0.72rem !important;
   font-family: inherit;
   box-sizing: border-box;
 }
