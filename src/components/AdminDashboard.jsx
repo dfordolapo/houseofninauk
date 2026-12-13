@@ -475,9 +475,56 @@ function ScrollableTabs({ children, className = '' }) {
 }
 
 export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }) {
-  // Navigation Tabs: dashboard | orders | products | categories | discounts | reviews | subscribers | settings
-  const [activeTab, setActiveTab] = useState('dashboard');
+  // Navigation Tabs: dashboard | orders | products | categories | discounts | reviews | subscribers | settings | shipping
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const savedTab = sessionStorage.getItem('house_of_nina_admin_tab_v1');
+      if (savedTab && typeof savedTab === 'string') return savedTab;
+    } catch { }
+    return 'dashboard';
+  });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Persist active Admin tab & scroll position across page refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('house_of_nina_admin_tab_v1', activeTab);
+    } catch { }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let timer = null;
+    const container = document.querySelector('.adminMainContent');
+    try {
+      const savedScroll = Number(sessionStorage.getItem('house_of_nina_admin_scroll_v1') || 0);
+      if (savedScroll > 0) {
+        timer = setTimeout(() => {
+          const el = document.querySelector('.adminMainContent');
+          if (el) el.scrollTop = savedScroll;
+          window.scrollTo({ top: savedScroll, behavior: 'instant' });
+        }, 120);
+      }
+    } catch { }
+
+    const saveScroll = () => {
+      try {
+        const el = document.querySelector('.adminMainContent');
+        const y = Math.max(el?.scrollTop || 0, window.scrollY || 0);
+        sessionStorage.setItem('house_of_nina_admin_scroll_v1', String(y));
+      } catch { }
+    };
+
+    window.addEventListener('scroll', saveScroll, { passive: true });
+    window.addEventListener('beforeunload', saveScroll);
+    if (container) container.addEventListener('scroll', saveScroll, { passive: true });
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('scroll', saveScroll);
+      window.removeEventListener('beforeunload', saveScroll);
+      if (container) container.removeEventListener('scroll', saveScroll);
+    };
+  }, [isOpen]);
 
   // ══════════════════════════════════════════════════════════
   // PERSISTENT DATA STATES

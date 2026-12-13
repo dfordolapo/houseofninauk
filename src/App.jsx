@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
 import MobileMenu from './components/MobileMenu';
 import WigverseHero from './components/WigverseHero';
@@ -37,6 +37,8 @@ const AdminDashboard = React.lazy(() => import('./components/AdminDashboard'));
 const CART_STORAGE_KEY = 'house_of_nina_cart_v1';
 const WISHLIST_STORAGE_KEY = 'house_of_nina_wishlist_v1';
 const SEEN_HERO_STORAGE_KEY = 'house_of_nina_seen_welcome_v1';
+const NAV_STATE_STORAGE_KEY = 'house_of_nina_nav_state_v1';
+const SCROLL_STATE_STORAGE_KEY = 'house_of_nina_scroll_y_v1';
 
 
 function usePullToRefresh(enabled = true) {
@@ -165,7 +167,19 @@ export default function App() {
   // Mobile drawer state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Dedicated Collection Page State (#collections or ?page=collections)
+  // Restore previous session view state on refresh (same tab)
+  const savedNavRef = useRef(null);
+  if (savedNavRef.current === null) {
+    try {
+      const raw = sessionStorage.getItem(NAV_STATE_STORAGE_KEY);
+      savedNavRef.current = raw ? JSON.parse(raw) : {};
+    } catch {
+      savedNavRef.current = {};
+    }
+  }
+  const savedNav = savedNavRef.current;
+
+  // Dedicated Collection Page State (#collections or ?page=collections or restored session)
   const checkIsCollectionsPath = () => {
     try {
       const hash = window.location.hash.toLowerCase();
@@ -176,12 +190,16 @@ export default function App() {
     }
   };
 
-  const [isCollectionsPageOpen, setIsCollectionsPageOpen] = useState(checkIsCollectionsPath);
-  const [collectionsActiveCategory, setCollectionsActiveCategory] = useState('All');
+  const [isCollectionsPageOpen, setIsCollectionsPageOpen] = useState(
+    () => checkIsCollectionsPath() || Boolean(savedNav.isCollectionsPageOpen)
+  );
+  const [collectionsActiveCategory, setCollectionsActiveCategory] = useState(
+    () => savedNav.collectionsActiveCategory || 'All'
+  );
 
   // Cart & Wishlist states - loaded from localStorage per browser
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(() => Boolean(savedNav.isCartOpen));
+  const [isWishlistOpen, setIsWishlistOpen] = useState(() => Boolean(savedNav.isWishlistOpen));
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -331,17 +349,61 @@ export default function App() {
   const [detailsProduct, setDetailsProduct] = useState(null);
 
   // Care Guide Modal state
-  const [isCareGuideOpen, setIsCareGuideOpen] = useState(false);
+  const [isCareGuideOpen, setIsCareGuideOpen] = useState(() => Boolean(savedNav.isCareGuideOpen));
 
   // Search Modal state
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Legal Modal state ('terms' | 'privacy' | 'shipping' | null)
-  const [legalModalTab, setLegalModalTab] = useState(null);
+  const [legalModalTab, setLegalModalTab] = useState(() => savedNav.legalModalTab || null);
 
   // Track Order & FAQs Modal states
-  const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(false);
-  const [isFaqOpen, setIsFaqOpen] = useState(false);
+  const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(() => Boolean(savedNav.isTrackOrderOpen));
+  const [isFaqOpen, setIsFaqOpen] = useState(() => Boolean(savedNav.isFaqOpen));
+
+  // Restore open product details drawer once catalog is ready (one-time per page load)
+  const hasRestoredProductRef = useRef(false);
+  useEffect(() => {
+    if (hasRestoredProductRef.current) return;
+    const savedProductId = savedNav.detailsProductId;
+    if (!savedProductId) {
+      hasRestoredProductRef.current = true;
+      return;
+    }
+    if (!publicProducts.length) return;
+    hasRestoredProductRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('product')) return;
+    const match = publicProducts.find((p) => p.id === savedProductId);
+    if (match) setDetailsProduct(match);
+  }, [publicProducts]);
+
+  // Persist current view & modal state so browser refresh returns to the exact same place
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(NAV_STATE_STORAGE_KEY, JSON.stringify({
+        isCollectionsPageOpen,
+        collectionsActiveCategory,
+        detailsProductId: detailsProduct?.id || null,
+        isCartOpen,
+        isWishlistOpen,
+        isCareGuideOpen,
+        legalModalTab,
+        isTrackOrderOpen,
+        isFaqOpen
+      }));
+    } catch { }
+  }, [
+    isCollectionsPageOpen,
+    collectionsActiveCategory,
+    detailsProduct,
+    isCartOpen,
+    isWishlistOpen,
+    isCareGuideOpen,
+    legalModalTab,
+    isTrackOrderOpen,
+    isFaqOpen
+  ]);
 
   // Wishlist state (saved looks) - loaded from localStorage per browser
   const [wishlist, setWishlist] = useState(() => {
@@ -409,6 +471,37 @@ export default function App() {
     }
   });
   const [isHeroFadingOut, setIsHeroFadingOut] = useState(false);
+
+  // Save and restore storefront scroll position across page refreshes
+  const hasRestoredScrollRef = useRef(false);
+  useEffect(() => {
+    if (isAdminOpen) return;
+    if (!hasRestoredScrollRef.current && !showHero) {
+      hasRestoredScrollRef.current = true;
+      try {
+        const savedY = Number(sessionStorage.getItem(SCROLL_STATE_STORAGE_KEY) || 0);
+        if (savedY > 0) {
+          requestAnimationFrame(() => {
+            setTimeout(() => window.scrollTo({ top: savedY, behavior: 'instant' }), 80);
+          });
+        }
+      } catch { }
+    }
+
+    const saveScroll = () => {
+      try {
+        sessionStorage.setItem(SCROLL_STATE_STORAGE_KEY, String(window.scrollY || 0));
+      } catch { }
+    };
+    window.addEventListener('scroll', saveScroll, { passive: true });
+    window.addEventListener('beforeunload', saveScroll);
+    window.addEventListener('pagehide', saveScroll);
+    return () => {
+      window.removeEventListener('scroll', saveScroll);
+      window.removeEventListener('beforeunload', saveScroll);
+      window.removeEventListener('pagehide', saveScroll);
+    };
+  }, [isAdminOpen, showHero]);
 
   // Deep-linked product URL handling (e.g. from shared Instagram cards)
   useEffect(() => {
