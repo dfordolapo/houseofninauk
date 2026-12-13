@@ -122,6 +122,7 @@ export default async function handler(req, res) {
   if (resendApiKey) {
     try {
       const fromEmail = process.env.RESEND_FROM_EMAIL || 'House of Nina <orders@houseofnina.co.uk>';
+      const replyToEmail = process.env.REPLY_TO_EMAIL || process.env.ORDER_ALERT_EMAIL || 'houseofnina2026@gmail.com';
       const resendRes = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -131,6 +132,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           from: fromEmail,
           to: [email],
+          reply_to: replyToEmail,
           subject: subject,
           html: emailHtml
         })

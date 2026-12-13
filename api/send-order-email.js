@@ -204,7 +204,8 @@ export default async function handler(req, res) {
   `.trim();
 
   const firstName = String(clientName || 'lovely').trim().split(' ')[0] || 'lovely';
-  const customerSubject = `Order Confirmed: #${orderNumber} — House of Nina`;
+  const customerSubject = `Order confirmed #${orderNumber}`;
+  const replyToEmail = process.env.REPLY_TO_EMAIL || ownerRecipient;
 
   const customerItemsHtml = Array.isArray(items) && items.length > 0
     ? items.map((it) => {
@@ -300,6 +301,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           from: fromEmail,
           to: [ownerRecipient],
+          ...(customerEmail && String(customerEmail).includes('@') ? { reply_to: customerEmail } : {}),
           subject: subject,
           html: emailHtml
         })
@@ -323,6 +325,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           from: fromEmail,
           to: [customerEmail],
+          reply_to: replyToEmail,
           subject: customerSubject,
           html: customerHtml
         })
