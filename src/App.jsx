@@ -920,6 +920,7 @@ export default function App() {
             <CollectionsCatalogView
               products={publicProducts}
               initialCategory={collectionsActiveCategory}
+              onCategoryChange={setCollectionsActiveCategory}
               onBackToHome={handleBackFromCollectionsPage}
               onOpenDetails={(prod) => setDetailsProduct(prod)}
               onQuickView={(prod) => setQuickViewProduct(prod)}

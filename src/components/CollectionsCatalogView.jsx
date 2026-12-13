@@ -117,6 +117,7 @@ const SORT_LABELS = {
 export default function CollectionsCatalogView({
   products,
   initialCategory = 'All',
+  onCategoryChange,
   onBackToHome,
   onOpenDetails,
   onQuickView,
@@ -131,9 +132,10 @@ export default function CollectionsCatalogView({
   // Normalize initial category to one of the 4 tabs
   const getNormalizedCategory = (val) => {
     if (!val || val === 'All' || val === 'all') return 'All';
-    if (val.toLowerCase().includes('wig') || val === 'col-wigs') return 'Wigs';
-    if (val.toLowerCase().includes('scarf') || val === 'col-scarves') return 'Scarves';
-    if (val.toLowerCase().includes('access') || val === 'col-accessories') return 'Accessories';
+    const lower = String(val).toLowerCase();
+    if (lower.includes('wig') || lower.includes('unit') || val === 'col-wigs') return 'Wigs';
+    if (lower.includes('scarf') || lower.includes('scarv') || val === 'col-scarves') return 'Scarves';
+    if (lower.includes('access') || val === 'col-accessories') return 'Accessories';
     return 'All';
   };
 
@@ -176,6 +178,7 @@ export default function CollectionsCatalogView({
   // When switching collection tabs, handle obsolete filters appropriately
   const handleTabChange = (newTab) => {
     setActiveTab(newTab);
+    if (onCategoryChange) onCategoryChange(newTab);
     setOpenDropdown(null);
     if (newTab === 'Scarves' || newTab === 'Accessories') {
       setSelectedTexture('all');
@@ -252,13 +255,14 @@ export default function CollectionsCatalogView({
   const catalogProducts = Array.isArray(products) && products.length ? products : FEATURED_PRODUCTS;
   const filteredProducts = catalogProducts.filter(p => {
     // 1. Collection Tab Filter
-    if (activeTab === 'Wigs' && p.category !== 'Wigs') {
+    const prodCat = String(p.category || p.categoryName || '').toLowerCase();
+    if (activeTab === 'Wigs' && !prodCat.includes('wig') && !prodCat.includes('unit')) {
       return false;
     }
-    if (activeTab === 'Scarves' && p.category !== 'Scarves') {
+    if (activeTab === 'Scarves' && !prodCat.includes('scarf') && !prodCat.includes('scarv')) {
       return false;
     }
-    if (activeTab === 'Accessories' && p.category !== 'Accessories') {
+    if (activeTab === 'Accessories' && !prodCat.includes('access')) {
       return false;
     }
 
