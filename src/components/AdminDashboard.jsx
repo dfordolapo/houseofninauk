@@ -793,13 +793,72 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const [kebabCoords, setKebabCoords] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Modals for Products
+  // Modals for Products & Persistent Drafts
+  const PRODUCT_DRAFTS_STORAGE_KEY = 'house_of_nina_product_drafts_v1';
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
   const [isImagePickerBusy, setIsImagePickerBusy] = useState(false);
   const [isVideoPickerBusy, setIsVideoPickerBusy] = useState(false);
   const [productModalError, setProductModalError] = useState('');
+  const [activeDraftId, setActiveDraftId] = useState(null);
+  const [productDrafts, setProductDrafts] = useState(() => {
+    try {
+      const saved = localStorage.getItem(PRODUCT_DRAFTS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch { }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PRODUCT_DRAFTS_STORAGE_KEY, JSON.stringify(productDrafts));
+    } catch { }
+  }, [productDrafts]);
+
+  const saveProductAsDraft = (formSnapshot, reason = 'Saved as draft', existingDraftId = null, originalProductId = null) => {
+    const draftId = existingDraftId || `draft-${Date.now()}`;
+    const entry = {
+      draftId,
+      originalProductId: originalProductId || null,
+      savedAt: new Date().toISOString(),
+      reason,
+      form: formSnapshot
+    };
+    setProductDrafts((prev) => [entry, ...prev.filter((d) => d.draftId !== draftId)]);
+    return draftId;
+  };
+
+  const removeProductDraft = (draftId) => {
+    if (!draftId) return;
+    setProductDrafts((prev) => prev.filter((d) => d.draftId !== draftId));
+    if (activeDraftId === draftId) setActiveDraftId(null);
+  };
+
+  const handleResumeDraft = (draft) => {
+    if (!draft?.form) return;
+    setProductModalError('');
+    setActiveDraftId(draft.draftId);
+    if (draft.originalProductId) {
+      setEditingProduct({ ...draft.form, id: draft.originalProductId });
+    } else {
+      setProductForm({ ...emptyProductForm(categories[0] || 'Wigs'), ...draft.form });
+      setIsAddProductOpen(true);
+    }
+  };
+
+  const handleSaveCurrentFormAsDraft = () => {
+    const draftId = saveProductAsDraft(productForm, 'Saved manually as draft', activeDraftId);
+    setActiveDraftId(draftId);
+    setProductModalError('');
+    setIsAddProductOpen(false);
+    setProductForm(emptyProductForm(categories[0] || 'Wigs'));
+    setActiveDraftId(null);
+    triggerToast(`✓ "${String(productForm.name || 'Untitled Product').trim() || 'Untitled Product'}" saved as draft`);
+  };
 
   // Modals for Categories
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
@@ -1479,24 +1538,38 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const { data: savedProduct, error } = await upsertProductInDb(created);
       if (error) {
         console.warn('[House of Nina] Could not save product in cloud', error);
-        const errMsg = `Could not publish to live site: ${error.message || 'Please check connection and try again.'}`;
+        const draftId = saveProductAsDraft(
+          productForm,
+          `Auto-saved: ${error.message || 'Could not reach live site'}`,
+          activeDraftId
+        );
+        setActiveDraftId(draftId);
+        const errMsg = `Could not publish to live site (${error.message || 'network error'}). Saved automatically as a Draft so your work is safe.`;
         setProductModalError(errMsg);
-        triggerToast(errMsg);
+        triggerToast('Saved as Draft — retry publishing from Saved Drafts when ready');
         return;
       }
 
       const persisted = savedProduct ? { ...created, ...savedProduct, video: created.video || savedProduct.video } : created;
       restoreProduct(persisted.id);
+      if (activeDraftId) removeProductDraft(activeDraftId);
       const nextProducts = [persisted, ...products];
       saveAdminInventory(nextProducts);
       setProducts(nextProducts);
       setIsAddProductOpen(false);
       setProductForm(emptyProductForm(categoryName));
+      setActiveDraftId(null);
       triggerToast(`✓ "${persisted.name}" created and live on site`);
     } catch (err) {
-      const errMsg = err?.message || 'Unexpected error creating product.';
+      const draftId = saveProductAsDraft(
+        productForm,
+        `Auto-saved: ${err?.message || 'Unexpected upload error'}`,
+        activeDraftId
+      );
+      setActiveDraftId(draftId);
+      const errMsg = `${err?.message || 'Unexpected error creating product.'} Saved automatically as a Draft.`;
       setProductModalError(errMsg);
-      triggerToast(errMsg);
+      triggerToast('Saved as Draft — retry publishing from Saved Drafts');
     } finally {
       setIsSavingProduct(false);
     }
@@ -1552,22 +1625,38 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const { data: savedProduct, error } = await upsertProductInDb(updated);
       if (error) {
         console.warn('[House of Nina] Could not update product in cloud', error);
-        const errMsg = `Could not update on live site: ${error.message || 'Please check connection and try again.'}`;
+        const draftId = saveProductAsDraft(
+          updated,
+          `Auto-saved edit: ${error.message || 'Could not reach live site'}`,
+          activeDraftId,
+          updated.id
+        );
+        setActiveDraftId(draftId);
+        const errMsg = `Could not update on live site (${error.message || 'network error'}). Unsaved changes saved automatically as a Draft.`;
         setProductModalError(errMsg);
-        triggerToast(errMsg);
+        triggerToast('Edit saved as Draft — retry publishing from Saved Drafts');
         return;
       }
 
       const persisted = savedProduct ? { ...updated, ...savedProduct, video: updated.video || savedProduct.video } : updated;
+      if (activeDraftId) removeProductDraft(activeDraftId);
       const nextProducts = products.map(p => p.id === persisted.id ? persisted : p);
       saveAdminInventory(nextProducts);
       setProducts(nextProducts);
       setEditingProduct(null);
+      setActiveDraftId(null);
       triggerToast(`✓ "${persisted.name}" updated and live on site`);
     } catch (err) {
-      const errMsg = err?.message || 'Unexpected error updating product.';
+      const draftId = saveProductAsDraft(
+        updated,
+        `Auto-saved edit: ${err?.message || 'Unexpected error'}`,
+        activeDraftId,
+        updated.id
+      );
+      setActiveDraftId(draftId);
+      const errMsg = `${err?.message || 'Unexpected error updating product.'} Saved automatically as a Draft.`;
       setProductModalError(errMsg);
-      triggerToast(errMsg);
+      triggerToast('Edit saved as Draft — retry publishing from Saved Drafts');
     } finally {
       setIsSavingProduct(false);
     }
@@ -2915,6 +3004,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     type="button"
                     className="btnPrimary"
                     onClick={() => {
+                      setActiveDraftId(null);
                       setProductForm(emptyProductForm(categories[0] || 'Wigs'));
                       setProductModalError('');
                       setIsAddProductOpen(true);
@@ -2925,6 +3015,93 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   </button>
                 </div>
               </div>
+
+              {/* Saved Product Drafts (auto-saved on failed live upload or saved manually) */}
+              {productDrafts.length > 0 && (
+                <div style={{ marginBottom: '18px', padding: '14px 16px', borderRadius: '12px', border: '1px solid #E9D5A1', background: '#FFFDF7' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                    <div>
+                      <strong style={{ fontSize: '0.84rem', color: 'var(--color-primary)' }}>
+                        Saved Drafts ({productDrafts.length})
+                      </strong>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.72rem', color: 'var(--color-text-secondary)' }}>
+                        Products that didn&apos;t publish to the live site or were saved for later. Resume anytime without losing your photos or variants.
+                      </p>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {productDrafts.map((draft) => {
+                      const thumb = draft.form?.images?.[0] || draft.form?.image || '';
+                      const title = String(draft.form?.name || '').trim() || 'Untitled Product';
+                      const priceText = draft.form?.price !== '' && draft.form?.price !== undefined ? `£${draft.form.price}` : 'No price yet';
+                      return (
+                        <div
+                          key={draft.draftId}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '10px',
+                            padding: '8px 10px',
+                            borderRadius: '9px',
+                            border: '1px solid var(--color-border)',
+                            background: '#FFFFFF',
+                            flexWrap: 'wrap'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 200px' }}>
+                            {thumb ? (
+                              <img
+                                src={thumb}
+                                alt=""
+                                style={{ width: '40px', height: '40px', borderRadius: '7px', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--color-border)' }}
+                              />
+                            ) : (
+                              <div style={{ width: '40px', height: '40px', borderRadius: '7px', background: '#FAF7F2', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <Package size={16} color="#8C8074" />
+                              </div>
+                            )}
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <strong style={{ fontSize: '0.78rem', color: 'var(--color-primary)' }}>{title}</strong>
+                                <span style={{ fontSize: '0.64rem', fontWeight: 700, padding: '1px 6px', borderRadius: '999px', background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A' }}>
+                                  {draft.originalProductId ? 'Edit Draft' : 'Draft'}
+                                </span>
+                                <span style={{ fontSize: '0.72rem', color: 'var(--color-text-secondary)' }}>{priceText}</span>
+                              </div>
+                              <div style={{ fontSize: '0.68rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                                {draft.reason || 'Saved as draft'} • {new Date(draft.savedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                            <button
+                              type="button"
+                              className="btnPrimary"
+                              style={{ fontSize: '0.70rem', padding: '5px 10px', minHeight: '30px' }}
+                              onClick={() => handleResumeDraft(draft)}
+                            >
+                              Resume
+                            </button>
+                            <button
+                              type="button"
+                              className="btnSecondary"
+                              style={{ fontSize: '0.70rem', padding: '5px 8px', minHeight: '30px', color: '#B42318' }}
+                              onClick={() => {
+                                removeProductDraft(draft.draftId);
+                                triggerToast('Draft discarded');
+                              }}
+                              aria-label={`Delete draft ${title}`}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Homepage IG Feed Product Selector */}
               <div style={{ marginBottom: '18px', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--color-border)', background: '#FFFFFF' }}>
@@ -5073,7 +5250,16 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     'Create Product'
                   )}
                 </button>
-                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => { setProductModalError(''); setIsAddProductOpen(false); }}>Close</button>
+                <button
+                  type="button"
+                  className="modalBtnCancel"
+                  disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
+                  onClick={handleSaveCurrentFormAsDraft}
+                  style={{ whiteSpace: 'nowrap' }}
+                >
+                  Save Draft
+                </button>
+                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => { setProductModalError(''); setActiveDraftId(null); setIsAddProductOpen(false); }}>Close</button>
               </div>
             </form>
           </div>
