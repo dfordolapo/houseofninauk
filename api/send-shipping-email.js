@@ -70,7 +70,7 @@ export default async function handler(req, res) {
   }
 
   const firstName = String(clientName || 'lovely').trim().split(' ')[0] || 'lovely';
-  const subject = `Your House of Nina order #${orderNumber} is on its way`;
+  const subject = `Your order is on its way!`;
 
   // Clean, borderless editorial email (no outward stroke, no header stroke)
   const emailHtml = `

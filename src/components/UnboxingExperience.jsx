@@ -187,7 +187,7 @@ export default function UnboxingExperience() {
                     </div>
                     <div className="reveal-unit-meta">
                       <h4 className="reveal-unit-title">The Victoria Glass Bob</h4>
-                      <span className="reveal-unit-subtitle">Strand-by-strand pre-plucked in London studio</span>
+                      <span className="reveal-unit-subtitle">Strand-by-strand pre-plucked in our UK studio</span>
                     </div>
                   </div>
 

@@ -5750,7 +5750,7 @@ export default function CheckoutModal({
                 Confirm Transaction with Your Bank
               </h3>
               <p style={{ fontSize: '12px', color: '#685C50', margin: '0 0 16px', lineHeight: 1.45 }}>
-                To protect your purchase at House of Nina London, please authorize the charge of <strong>{threeDSChallenge.amount}</strong> on your card ending in <strong>•••• {threeDSChallenge.last4}</strong>.
+                To protect your purchase at House of Nina, please authorize the charge of <strong>{threeDSChallenge.amount}</strong> on your card ending in <strong>•••• {threeDSChallenge.last4}</strong>.
               </p>
 
               <div style={{
@@ -5764,7 +5764,7 @@ export default function CheckoutModal({
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                   <span style={{ color: '#64748B' }}>Merchant:</span>
-                  <strong>House of Nina London Ltd</strong>
+                  <strong>House of Nina</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                   <span style={{ color: '#64748B' }}>Amount:</span>

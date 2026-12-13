@@ -21,7 +21,7 @@ const FAQ_ITEMS = [
   {
     category: "Bespoke Services",
     question: "How do Wig Revamping and Restyling services work?",
-    answer: "Our revamp service restores your existing unit to salon-fresh glory. We deep-cleanse, deep-condition with keratin, replace elastic bands if needed, re-pluck the hairline, and precision cut or bone-straighten/curl your unit. Simply book on our Site, mail your unit to our London studio, and we return it within 5–7 working days."
+    answer: "Our revamp service restores your existing unit to salon-fresh glory. We deep-cleanse, deep-condition with keratin, replace elastic bands if needed, re-pluck the hairline, and precision cut or bone-straighten/curl your unit. Simply book on our Site, mail your unit to our UK studio, and we return it within 5–7 working days."
   },
   {
     category: "Shipping & Delivery",

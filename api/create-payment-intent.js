@@ -71,7 +71,7 @@ export default async function handler(req, res) {
         shippingCountry: customer.address?.country || 'GB',
         itemCount: String(cartItems.length)
       },
-      description: `House of Nina London — Order ${orderReference || ''}`
+      description: `House of Nina — Order ${orderReference || ''}`
     });
 
     return res.status(200).json({

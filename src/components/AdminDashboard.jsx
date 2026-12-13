@@ -6361,7 +6361,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
                 {/* Action 3: VIP Email Dispatch */}
                 <a
-                  href={`mailto:${recoveryOrderTarget.customer.email}?subject=${encodeURIComponent(`House of Nina | Your Reserved Luxury Unit (${recoveryOrderTarget.items?.[0]?.name || ''})`)}&body=${encodeURIComponent(`Dear ${recoveryOrderTarget.customer.fullName},\n\nWe noticed you left your bespoke unit in your bag. Complete your private checkout with complimentary insured shipping here:\nhttps://houseofnina.co.uk/?recover=${recoveryOrderTarget.orderNumber}\n\nWarmest regards,\nHouse of Nina London`)}`}
+                  href={`mailto:${recoveryOrderTarget.customer.email}?subject=${encodeURIComponent(`House of Nina | Your Reserved Luxury Unit (${recoveryOrderTarget.items?.[0]?.name || ''})`)}&body=${encodeURIComponent(`Dear ${recoveryOrderTarget.customer.fullName},\n\nWe noticed you left your bespoke unit in your bag. Complete your private checkout with complimentary insured shipping here:\nhttps://houseofnina.co.uk/?recover=${recoveryOrderTarget.orderNumber}\n\nWarmest regards,\nHouse of Nina`)}`}
                   className="btnSecondary"
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px', textDecoration: 'none', fontSize: '0.82rem', fontWeight: 600, color: '#16110F' }}
                 >

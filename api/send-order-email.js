@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   }
 
   const {
-    orderNumber = 'HON-ORDER',
+    orderNumber = 'HN-ORDER',
     clientName = 'Valued Customer',
     customerEmail = '',
     phone = '',
@@ -42,7 +42,8 @@ export default async function handler(req, res) {
     shippingCost = 0,
     discount = 0,
     promoCode = null,
-    orderNote = null
+    orderNote = null,
+    previewCustomerOnly = false
   } = req.body || {};
 
   const resendApiKey = process.env.RESEND_API_KEY;
@@ -195,45 +196,152 @@ export default async function handler(req, res) {
     ` : ''}
 
     <div class="sign-off">
-      House of Nina London Studio
+      House of Nina
     </div>
   </div>
 </body>
 </html>
   `.trim();
 
-  try {
-    const resendRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${resendApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [ownerRecipient],
-        subject: subject,
-        html: emailHtml
-      })
-    });
+  const firstName = String(clientName || 'lovely').trim().split(' ')[0] || 'lovely';
+  const customerSubject = `Order Confirmed: #${orderNumber} — House of Nina`;
 
-    const resendData = await resendRes.json();
-    if (!resendRes.ok) {
-      console.warn('[Resend Order Notification Error]:', resendData);
-      return res.status(200).json({
-        success: false,
-        warning: resendData.message,
-        orderNumber
+  const customerItemsHtml = Array.isArray(items) && items.length > 0
+    ? items.map((it) => {
+        const customization = it.customization || {};
+        const trimLace = customization.trimLace === 'Yes' ? 'Trim lace (+£5)' : customization.trimLace === 'No' ? 'Do not trim lace' : '';
+        const customDetails = [
+          customization.capSize ? `Cap: ${customization.capSize}` : '',
+          customization.parting ? `Parting: ${customization.parting}` : '',
+          customization.lagosHairline ? `Lagos hairline: ${customization.lagosHairline}` : '',
+          trimLace ? `Trim lace: ${trimLace}` : ''
+        ].filter(Boolean).join(' • ');
+        return `
+        <div style="font-size:13.5px;color:#3A302A;margin-bottom:10px;line-height:1.5;">
+          <strong>${it.name || it.title || 'Luxury Hair Unit'}</strong>${it.selectedLength ? ` • ${it.selectedLength}` : ''}${it.selectedLace ? ` (${it.selectedLace})` : ''}${it.quantity ? ` × ${it.quantity}` : ' × 1'}<br/>
+          ${customDetails ? `<span style="color:#7A6E62;font-size:12px;">${customDetails}</span><br/>` : ''}
+          ${customization.note ? `<span style="color:#7A6E62;font-size:12px;">Note: ${customization.note}</span><br/>` : ''}
+          <span style="color:#7A6E62;font-size:12.5px;">${formatMoney((it.price || 0) * (it.quantity || 1))}</span>
+        </div>`;
+      }).join('')
+    : '';
+
+  const customerHtml = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${customerSubject}</title>
+</head>
+<body style="margin:0;padding:32px 20px;background-color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1614;-webkit-font-smoothing:antialiased;">
+  <div style="max-width:520px;margin:0 auto;">
+    <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2E2520;">Hi ${firstName},</p>
+
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#2E2520;">
+      Thank you for your order with <strong>House of Nina</strong>. We've received your order and our team is preparing it with care.
+    </p>
+
+    <div style="background-color:#FAF7F2;border-radius:10px;padding:18px 20px;margin:20px 0;">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:4px;">Order Reference</div>
+      <div style="font-size:18px;font-weight:700;color:#1C1614;font-family:'Courier New',Courier,monospace;letter-spacing:0.05em;margin-bottom:14px;">#${orderNumber}</div>
+      <div style="font-size:13px;color:#4A3E39;margin-bottom:4px;">Payment: <strong>${paymentMethod}</strong></div>
+      ${discount > 0 ? `<div style="font-size:13px;color:#2E7D32;margin-bottom:4px;">Discount${promoCode ? ` (${promoCode})` : ''}: <strong>-${formatMoney(discount)}</strong></div>` : ''}
+      ${shippingCost > 0 ? `<div style="font-size:13px;color:#4A3E39;margin-bottom:4px;">Shipping: <strong>${formatMoney(shippingCost)}</strong></div>` : ''}
+      <div style="font-size:14px;color:#1C1614;margin-top:8px;padding-top:8px;border-top:1px solid #EBE3D5;">Total Paid: <strong>${formatMoney(total)}</strong></div>
+    </div>
+
+    ${customerItemsHtml ? `
+    <div style="margin-top:20px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:10px;">Your Order</div>
+      ${customerItemsHtml}
+    </div>
+    ` : ''}
+
+    ${shippingAddress ? `
+    <div style="margin-top:18px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7A6E62;margin-bottom:8px;">Delivery Address</div>
+      <div style="background-color:#FAF7F2;border-radius:10px;padding:14px 16px;font-size:13px;color:#4A3E39;line-height:1.55;">
+        <strong>${shippingAddress.fullName || clientName}</strong><br/>
+        ${shippingAddress.address || ''}<br/>
+        ${shippingAddress.city || ''}${shippingAddress.state ? `, ${shippingAddress.state}` : ''} ${shippingAddress.postalCode || ''}<br/>
+        ${shippingAddress.country || 'United Kingdom'}
+      </div>
+    </div>
+    ` : ''}
+
+    <p style="margin:22px 0 16px;font-size:13.5px;line-height:1.6;color:#4A3E39;">
+      Keep your order reference (<strong>#${orderNumber}</strong>) handy — you can enter it anytime on our website to view live progress and dispatch details. We'll also email you your delivery company and tracking number the moment your parcel is dispatched.
+    </p>
+
+    <a href="https://www.houseofnina.co.uk" target="_blank" style="display:inline-block;background-color:#1C1614;color:#FAF7F2 !important;padding:11px 22px;font-size:13px;font-weight:600;text-decoration:none;border-radius:999px;">Track Your Order</a>
+
+    <p style="margin:26px 0 0;font-size:13px;color:#7A6E62;line-height:1.6;">
+      Questions? Reply here or message us on <a href="https://wa.me/447776759731" style="color:#1C1614;text-decoration:underline;">WhatsApp</a>.<br/>
+      With love, House of Nina
+    </p>
+  </div>
+</body>
+</html>
+  `.trim();
+
+  try {
+    let ownerResult = null;
+    let customerResult = null;
+
+    // 1. Send store owner alert (unless previewCustomerOnly is requested)
+    if (!previewCustomerOnly) {
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [ownerRecipient],
+          subject: subject,
+          html: emailHtml
+        })
       });
+      ownerResult = await resendRes.json();
+      if (!resendRes.ok) {
+        console.warn('[Resend Order Notification Error]:', ownerResult);
+      } else {
+        console.log(`[House of Nina] Order notification email sent to ${ownerRecipient} (ID: ${ownerResult.id})`);
+      }
     }
 
-    console.log(`[House of Nina] Order notification email sent to ${ownerRecipient} (ID: ${resendData.id})`);
+    // 2. Send customer order confirmation email
+    if (customerEmail && String(customerEmail).includes('@')) {
+      const custRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [customerEmail],
+          subject: customerSubject,
+          html: customerHtml
+        })
+      });
+      customerResult = await custRes.json();
+      if (!custRes.ok) {
+        console.warn('[Resend Customer Order Confirmation Error]:', customerResult);
+      } else {
+        console.log(`[House of Nina] Customer order confirmation sent to ${customerEmail} (ID: ${customerResult.id})`);
+      }
+    }
+
     return res.status(200).json({
       success: true,
       provider: 'resend',
-      id: resendData.id,
-      recipient: ownerRecipient,
-      orderNumber
+      orderNumber,
+      ownerEmailId: ownerResult?.id || null,
+      customerEmailId: customerResult?.id || null,
+      customerRecipient: customerEmail || null
     });
   } catch (err) {
     console.error('[Resend Notification Exception]:', err);
