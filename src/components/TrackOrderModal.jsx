@@ -249,7 +249,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '6px' }}>
                 Live Order Status
               </h3>
-              <p style={{ fontSize: '12.5px', color: '#7A6E62', maxWidth: '320px', margin: '0 auto', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '12.5px', color: '#7A6E62', maxWidth: '460px', margin: '0 auto', lineHeight: 1.5, textWrap: 'balance' }}>
                 Enter the order reference from your confirmation email to see live progress and dispatch details.
               </p>
             </div>
@@ -275,7 +275,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '8px' }}>
                 Order Not Found
               </h3>
-              <p style={{ fontSize: '12.5px', color: '#B42318', maxWidth: '340px', margin: '0 auto', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '12.5px', color: '#B42318', maxWidth: '460px', margin: '0 auto', lineHeight: 1.5, textWrap: 'balance' }}>
                 {errorMessage}
               </p>
             </div>
