@@ -1316,11 +1316,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
     try {
       const categoryName = productForm.categoryName || categories[0] || 'Wigs';
-      const isWigCategory = String(categoryName).toLowerCase().includes('wig');
       const missing = [];
       if (!String(productForm.name || '').trim()) missing.push('Product Title');
       if (productForm.price === '' || productForm.price === null || Number.isNaN(Number(productForm.price))) missing.push('Price');
-      if (isWigCategory && !String(productForm.laceTypes || '').trim()) missing.push('Lace / Material');
       if (missing.length > 0) {
         setProductModalError(`Please fill in: ${missing.join(', ')}.`);
         return;
@@ -1392,15 +1390,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       setProductModalError('Please wait — your image/video upload or black-stand cover is still finishing.');
       return;
     }
-    const categoryName = editingProduct.categoryName || editingProduct.category || 'Wigs';
-    const isWigCategory = String(categoryName).toLowerCase().includes('wig');
-    const laceVal = Array.isArray(editingProduct.options?.laceTypes)
-      ? editingProduct.options.laceTypes.join(', ')
-      : String(editingProduct.options?.laceTypes || '');
     const missing = [];
     if (!String(editingProduct.name || '').trim()) missing.push('Product Title');
     if (editingProduct.price === '' || editingProduct.price === null || Number.isNaN(Number(editingProduct.price))) missing.push('Price');
-    if (isWigCategory && !laceVal.trim()) missing.push('Lace / Material');
     if (missing.length > 0) {
       setProductModalError(`Please fill in: ${missing.join(', ')}.`);
       return;
@@ -4890,6 +4882,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     </div>
                   </div>
 
+                  <ProductVariantsEditor
+                    variantGroups={productForm.variantGroups || []}
+                    onChangeGroups={(variantGroups) => setProductForm(prev => ({ ...prev, variantGroups }))}
+                  />
+
                   <div className="product-admin-field">
                     <label>Product Description <span>(optional)</span></label>
                     <textarea
@@ -4900,40 +4897,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     />
                   </div>
 
-                  <div className="product-admin-field">
-                    <label>Details <span>(optional, one per line)</span></label>
-                    <textarea
-                      rows={3}
-                      value={productForm.details}
-                      onChange={(e) => setProductForm({ ...productForm, details: e.target.value })}
-                      placeholder={'One feature per line (e.g. Pre-plucked hairline)'}
-                    />
-                  </div>
-
-                  <div className="product-admin-field">
-                    <label>Lace / Material * <span>(comma separated)</span></label>
-                    <input
-                      type="text"
-                      value={productForm.laceTypes}
-                      onChange={(e) => setProductForm({ ...productForm, laceTypes: e.target.value })}
-                      placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
-                      required
-                    />
-                  </div>
-
-                  <ProductVariantsEditor
-                    variantGroups={productForm.variantGroups || []}
-                    onChangeGroups={(variantGroups) => setProductForm(prev => ({ ...prev, variantGroups }))}
-                  />
-
                   <ProductImagePicker
                     images={productForm.images}
                     imagePositions={productForm.imagePositions || {}}
                     onChangePositions={(imagePositions) => setProductForm(prev => ({ ...prev, imagePositions }))}
                     category={productForm.categoryName}
                     productName={productForm.name}
-                    laceTypes={productForm.laceTypes}
-                    lengths={productForm.lengths}
+                    laceTypes={(productForm.variantGroups || []).find(g => /lace/i.test(g.label || ''))?.options?.map(o => o.name).filter(Boolean).join(', ') || ''}
+                    lengths={(productForm.variantGroups || []).find(g => /length/i.test(g.label || ''))?.options?.map(o => o.name).filter(Boolean).join(', ') || ''}
                     onBusyChange={setIsImagePickerBusy}
                     onChange={(images) => setProductForm(prev => ({ ...prev, images, image: images[0] || '' }))}
                   />
@@ -5048,38 +5019,6 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     </div>
                   </div>
 
-                  <div className="product-admin-field">
-                    <label>Product Description <span>(optional)</span></label>
-                    <textarea
-                      rows={3}
-                      value={editingProduct.description || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="product-admin-field">
-                    <label>Details <span>(optional, one per line)</span></label>
-                    <textarea
-                      rows={3}
-                      value={Array.isArray(editingProduct.details) ? editingProduct.details.join('\n') : (editingProduct.details || '')}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, details: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="product-admin-field">
-                    <label>Lace / Material * <span>(comma separated)</span></label>
-                    <input
-                      type="text"
-                      value={Array.isArray(editingProduct.options?.laceTypes) ? editingProduct.options.laceTypes.join(', ') : (editingProduct.options?.laceTypes || '')}
-                      onChange={(e) => setEditingProduct({
-                        ...editingProduct,
-                        options: { ...(editingProduct.options || {}), laceTypes: e.target.value }
-                      })}
-                      placeholder="e.g. 13x4 HD Frontal, 5x5 Closure"
-                      required
-                    />
-                  </div>
-
                   <ProductVariantsEditor
                     variantGroups={
                       Array.isArray(editingProduct.options?.variantGroups)
@@ -5092,6 +5031,15 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     }))}
                   />
 
+                  <div className="product-admin-field">
+                    <label>Product Description <span>(optional)</span></label>
+                    <textarea
+                      rows={3}
+                      value={editingProduct.description || ''}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                    />
+                  </div>
+
                   <ProductImagePicker
                     images={editingProduct.images?.length ? editingProduct.images : (editingProduct.image ? [editingProduct.image] : [])}
                     imagePositions={editingProduct.options?.imagePositions || {}}
@@ -5101,8 +5049,8 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     }))}
                     category={editingProduct.categoryName || editingProduct.category || 'Wigs'}
                     productName={editingProduct.name}
-                    laceTypes={editingProduct.options?.laceTypes || ''}
-                    lengths={editingProduct.options?.lengths || ''}
+                    laceTypes={(editingProduct.options?.variantGroups || []).find(g => /lace/i.test(g.label || ''))?.options?.map(o => o.name).filter(Boolean).join(', ') || editingProduct.options?.laceTypes || ''}
+                    lengths={(editingProduct.options?.variantGroups || []).find(g => /length/i.test(g.label || ''))?.options?.map(o => o.name).filter(Boolean).join(', ') || editingProduct.options?.lengths || ''}
                     onBusyChange={setIsImagePickerBusy}
                     onChange={(images) => setEditingProduct(prev => ({ ...prev, images, image: images[0] || '' }))}
                   />

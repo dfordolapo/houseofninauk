@@ -55,14 +55,60 @@ export function isProductCustomizable(product) {
   return groups.some((g) => (g.options?.length || 0) > 1);
 }
 
+const VARIANT_PRESETS = [
+  {
+    key: 'length',
+    label: 'Length',
+    options: [
+      { name: '14"', price: '' },
+      { name: '16"', price: '' },
+      { name: '18"', price: '' }
+    ]
+  },
+  {
+    key: 'lace',
+    label: 'Lace',
+    options: [
+      { name: '5x5 HD Closure', price: '' },
+      { name: '13x4 HD Frontal', price: '' }
+    ]
+  },
+  {
+    key: 'colour',
+    label: 'Colour',
+    options: [
+      { name: 'Natural Black', price: '' },
+      { name: 'Custom Colour', price: '' }
+    ]
+  },
+  {
+    key: 'style',
+    label: 'Style',
+    options: [
+      { name: 'Bone Straight', price: '' },
+      { name: 'Body Wave', price: '' }
+    ]
+  }
+];
+
 export default function ProductVariantsEditor({
   variantGroups = [],
   onChangeGroups
 }) {
   const groups = Array.isArray(variantGroups) ? variantGroups : [];
 
-  const handleAddGroup = () => {
+  const handleAddGroup = (preset = null) => {
     if (!onChangeGroups) return;
+    if (preset) {
+      onChangeGroups([
+        ...groups,
+        {
+          label: preset.label,
+          options: preset.options.map((o) => ({ ...o }))
+        }
+      ]);
+      return;
+    }
     onChangeGroups([...groups, { label: '', options: [{ name: '', price: '' }] }]);
   };
 
@@ -118,30 +164,55 @@ export default function ProductVariantsEditor({
 
   return (
     <div className="product-admin-field">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
         <label style={{ margin: 0 }}>
-          Variants <span>(optional — e.g. Length, Colour, Style + custom £ price)</span>
+          Variants <span>(optional — set custom £ prices per Length, Lace, Colour, etc.)</span>
         </label>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: groups.length > 0 ? '8px' : '0' }}>
+        {VARIANT_PRESETS.map((preset) => (
+          <button
+            key={preset.key}
+            type="button"
+            onClick={() => handleAddGroup(preset)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              padding: '4px 9px',
+              borderRadius: '999px',
+              border: '1px solid var(--color-border)',
+              background: '#fff',
+              fontSize: '0.66rem',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              cursor: 'pointer'
+            }}
+          >
+            <Plus size={11} />
+            {preset.label}
+          </button>
+        ))}
         <button
           type="button"
-          onClick={handleAddGroup}
+          onClick={() => handleAddGroup(null)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '4px',
-            padding: '4px 10px',
+            gap: '3px',
+            padding: '4px 9px',
             borderRadius: '999px',
-            border: '1px solid var(--color-border)',
-            background: '#fff',
-            fontSize: '0.68rem',
+            border: '1px dashed var(--color-border)',
+            background: '#FAF8F5',
+            fontSize: '0.66rem',
             fontWeight: 600,
             whiteSpace: 'nowrap',
-            flexShrink: 0,
             cursor: 'pointer'
           }}
         >
-          <Plus size={12} />
-          Add
+          <Plus size={11} />
+          Custom
         </button>
       </div>
 
