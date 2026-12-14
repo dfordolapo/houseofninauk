@@ -803,6 +803,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const [isVideoPickerBusy, setIsVideoPickerBusy] = useState(false);
   const [productModalError, setProductModalError] = useState('');
   const [activeDraftId, setActiveDraftId] = useState(null);
+  const [showCloseDraftPrompt, setShowCloseDraftPrompt] = useState(false);
   const [productDrafts, setProductDrafts] = useState(() => {
     try {
       const saved = localStorage.getItem(PRODUCT_DRAFTS_STORAGE_KEY);
@@ -854,11 +855,43 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const handleSaveCurrentFormAsDraft = () => {
     const draftId = saveProductAsDraft(productForm, 'Saved manually as draft', activeDraftId);
     setActiveDraftId(draftId);
+    setShowCloseDraftPrompt(false);
     setProductModalError('');
     setIsAddProductOpen(false);
     setProductForm(emptyProductForm(categories[0] || 'Wigs'));
     setActiveDraftId(null);
     triggerToast(`✓ "${String(productForm.name || 'Untitled Product').trim() || 'Untitled Product'}" saved as draft`);
+  };
+
+  const hasUnsavedAddProductData = () => {
+    return Boolean(
+      String(productForm.name || '').trim() ||
+      (productForm.price !== '' && productForm.price !== null && productForm.price !== undefined) ||
+      String(productForm.description || '').trim() ||
+      String(productForm.tag || '').trim() ||
+      String(productForm.video || '').trim() ||
+      (Array.isArray(productForm.images) && productForm.images.length > 0) ||
+      (Array.isArray(productForm.variantGroups) && productForm.variantGroups.length > 0)
+    );
+  };
+
+  const handleRequestCloseAddProduct = () => {
+    if (hasUnsavedAddProductData()) {
+      setShowCloseDraftPrompt(true);
+      return;
+    }
+    setShowCloseDraftPrompt(false);
+    setProductModalError('');
+    setActiveDraftId(null);
+    setIsAddProductOpen(false);
+  };
+
+  const handleDiscardAddProduct = () => {
+    setShowCloseDraftPrompt(false);
+    setProductModalError('');
+    setActiveDraftId(null);
+    setProductForm(emptyProductForm(categories[0] || 'Wigs'));
+    setIsAddProductOpen(false);
   };
 
   // Modals for Categories
@@ -5295,17 +5328,63 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </button>
                 <button
                   type="button"
-                  className="modalBtnCancel"
+                  className="modalBtnCancel adminDesktopOnlyBtn"
                   disabled={isSavingProduct || isImagePickerBusy || isVideoPickerBusy}
                   onClick={handleSaveCurrentFormAsDraft}
                   style={{ whiteSpace: 'nowrap' }}
                 >
                   Save Draft
                 </button>
-                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={() => { setProductModalError(''); setActiveDraftId(null); setIsAddProductOpen(false); }}>Close</button>
+                <button type="button" className="modalBtnCancel" disabled={isSavingProduct} onClick={handleRequestCloseAddProduct}>Close</button>
               </div>
             </form>
           </div>
+
+          {showCloseDraftPrompt && (
+            <div
+              className="modalOverlay"
+              style={{ zIndex: 10020 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="modalContent"
+                style={{ maxWidth: '360px', textAlign: 'center', padding: '20px' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 className="modalTitle" style={{ fontSize: '1rem', marginBottom: '6px' }}>Save as draft?</h3>
+                <p className="modalText" style={{ fontSize: '0.76rem', marginBottom: '16px', textWrap: 'balance' }}>
+                  You have unsaved product details. Save them as a draft so you can finish later?
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="modalBtnSubmit"
+                    disabled={isImagePickerBusy || isVideoPickerBusy}
+                    onClick={handleSaveCurrentFormAsDraft}
+                    style={{ width: '100%' }}
+                  >
+                    Save as Draft
+                  </button>
+                  <button
+                    type="button"
+                    className="modalBtnCancel"
+                    onClick={handleDiscardAddProduct}
+                    style={{ width: '100%', color: '#B42318' }}
+                  >
+                    Discard
+                  </button>
+                  <button
+                    type="button"
+                    className="modalBtnCancel"
+                    onClick={() => setShowCloseDraftPrompt(false)}
+                    style={{ width: '100%' }}
+                  >
+                    Keep Editing
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
