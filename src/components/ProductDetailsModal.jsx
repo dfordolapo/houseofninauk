@@ -251,6 +251,9 @@ export default function ProductDetailsModal({
                     src={imgSrc}
                     alt={`${product.name} (${idx + 1} of ${galleryImages.length})`}
                     className="quickview-img"
+                    draggable={false}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onDragStart={(e) => e.preventDefault()}
                     onClick={() => setIsLightboxOpen(true)}
                     style={{
                       position: idx === 0 ? 'relative' : 'absolute',
@@ -262,6 +265,9 @@ export default function ProductDetailsModal({
                       transition: 'opacity 140ms ease',
                       pointerEvents: isActive ? 'auto' : 'none',
                       cursor: 'zoom-in',
+                      userSelect: 'none',
+                      WebkitUserSelect: 'none',
+                      WebkitTouchCallout: 'none',
                       zIndex: isActive ? 2 : 1
                     }}
                     fetchPriority={idx === 0 ? 'high' : 'auto'}
@@ -979,18 +985,87 @@ export default function ProductDetailsModal({
             </>
           )}
 
-          <img
-            src={currentImage}
-            alt={product.name}
+          <div
             onClick={(e) => e.stopPropagation()}
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
             style={{
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               maxWidth: '92vw',
               maxHeight: '86vh',
-              objectFit: 'contain',
               borderRadius: '10px',
-              boxShadow: '0 20px 60px rgba(0,0,0,0.5)'
+              overflow: 'hidden',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              WebkitTouchCallout: 'none'
             }}
-          />
+          >
+            <img
+              src={currentImage}
+              alt={product.name}
+              draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
+              style={{
+                display: 'block',
+                maxWidth: '92vw',
+                maxHeight: '86vh',
+                objectFit: 'contain',
+                pointerEvents: 'none',
+                userSelect: 'none',
+                WebkitUserSelect: 'none',
+                WebkitTouchCallout: 'none'
+              }}
+            />
+
+            {/* Transparent download/long-press shield */}
+            <div
+              aria-hidden="true"
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 3,
+                background: 'transparent',
+                userSelect: 'none',
+                WebkitUserSelect: 'none',
+                WebkitTouchCallout: 'none'
+              }}
+            />
+
+            {/* House of Nina Wax Seal Stamp */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: '14px',
+                left: '14px',
+                width: '54px',
+                height: '54px',
+                zIndex: 4,
+                pointerEvents: 'none',
+                filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45))'
+              }}
+            >
+              <img
+                src="/images/wax-seal-stamp.webp"
+                onError={(e) => {
+                  if (!e.currentTarget.dataset.retried) {
+                    e.currentTarget.dataset.retried = 'true';
+                    e.currentTarget.src = '/images/wax_seal.webp';
+                  }
+                }}
+                alt=""
+                draggable={false}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', pointerEvents: 'none' }}
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>
