@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { fileToWebpFile, videoFileToAnimatedWebp } from './webpMedia';
+import { fileToWebpFile, videoFileToWebm, videoFileToAnimatedWebp } from './webpMedia';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -430,8 +430,15 @@ export async function uploadProductVideo(rawFile) {
 
   let file = rawFile;
   try {
-    file = await videoFileToAnimatedWebp(rawFile);
-  } catch {}
+    file = await videoFileToWebm(rawFile);
+  } catch (webmErr) {
+    console.warn('[House of Nina] WebM conversion unavailable, trying animated WebP:', webmErr?.message || webmErr);
+    try {
+      file = await videoFileToAnimatedWebp(rawFile);
+    } catch (webpErr) {
+      console.warn('[House of Nina] Animated WebP conversion skipped, uploading original video:', webpErr?.message || webpErr);
+    }
+  }
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -440,7 +447,7 @@ export async function uploadProductVideo(rawFile) {
       const { error } = await supabase.storage
         .from('product-images')
         .upload(path, file, {
-          contentType: file.type || 'image/webp',
+          contentType: file.type || 'video/mp4',
           cacheControl: '31536000',
           upsert: false
         });

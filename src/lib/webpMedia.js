@@ -14,6 +14,143 @@ function replaceExtWithWebp(filename = 'upload.webp') {
   return `${base}.webp`;
 }
 
+function replaceExtWithWebm(filename = 'upload.webm') {
+  const base = String(filename).replace(/\.[^/.]+$/, '') || 'upload';
+  return `${base}.webm`;
+}
+
+export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 10, videoBitsPerSecond = 650000 } = {}) {
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('MediaRecorder not supported in this browser.');
+  }
+
+  const mimeCandidates = [
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm'
+  ];
+  const supportedMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m));
+  if (!supportedMime) {
+    throw new Error('WebM recording not supported in this browser.');
+  }
+
+  // If already a small WebM under 3MB, upload directly without re-encoding
+  if (file.type === 'video/webm' && file.size <= 3 * 1024 * 1024) {
+    return file;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('muted', '');
+    video.preload = 'auto';
+    video.src = objectUrl;
+
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Video metadata load timed out.')), 7000);
+      const cleanup = () => {
+        clearTimeout(timer);
+        video.onloadeddata = null;
+        video.onloadedmetadata = null;
+        video.onerror = null;
+      };
+      video.onloadeddata = () => { cleanup(); resolve(); };
+      video.onloadedmetadata = () => {
+        if (video.readyState >= 2) { cleanup(); resolve(); }
+      };
+      video.onerror = () => { cleanup(); reject(new Error('Unable to load video metadata.')); };
+      try { video.load(); } catch {}
+    });
+
+    const scale = Math.min(1, maxWidth / (video.videoWidth || maxWidth));
+    const width = Math.max(2, Math.round((video.videoWidth || maxWidth) * scale) & ~1);
+    const height = Math.max(2, Math.round((video.videoHeight || 640) * scale) & ~1);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    if (typeof canvas.captureStream !== 'function') {
+      throw new Error('Canvas stream capture not supported.');
+    }
+
+    const stream = canvas.captureStream(24);
+    const recorder = new MediaRecorder(stream, {
+      mimeType: supportedMime,
+      videoBitsPerSecond
+    });
+
+    const chunks = [];
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+
+    const rawDuration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : maxDurationSec;
+    const targetDurationMs = Math.min(rawDuration, maxDurationSec) * 1000;
+
+    let rafId = null;
+    const drawLoop = () => {
+      if (!video.paused && !video.ended) {
+        ctx.drawImage(video, 0, 0, width, height);
+        rafId = requestAnimationFrame(drawLoop);
+      }
+    };
+
+    const webmBlob = await new Promise((resolve, reject) => {
+      let stopped = false;
+      const finish = () => {
+        if (stopped) return;
+        stopped = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        try { video.pause(); } catch {}
+        if (recorder.state !== 'inactive') {
+          try { recorder.stop(); } catch {}
+        }
+      };
+
+      const safetyTimer = setTimeout(finish, targetDurationMs + 1500);
+
+      recorder.onerror = (e) => {
+        clearTimeout(safetyTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        reject(e?.error || new Error('WebM encoding failed.'));
+      };
+
+      recorder.onstop = () => {
+        clearTimeout(safetyTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        stream.getTracks().forEach((t) => t.stop());
+        if (chunks.length === 0) {
+          reject(new Error('No WebM video data recorded.'));
+          return;
+        }
+        resolve(new Blob(chunks, { type: 'video/webm' }));
+      };
+
+      video.onended = finish;
+      recorder.start(250);
+      video.play()
+        .then(() => {
+          ctx.drawImage(video, 0, 0, width, height);
+          rafId = requestAnimationFrame(drawLoop);
+        })
+        .catch((playErr) => {
+          clearTimeout(safetyTimer);
+          finish();
+          reject(playErr);
+        });
+    });
+
+    return new File([webmBlob], replaceExtWithWebm(file.name), { type: 'video/webm' });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function fileToWebpFile(file, maxDimension = 1000, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -144,12 +281,25 @@ export async function videoFileToAnimatedWebp(file, { maxWidth = 420, fps = 10, 
     const video = document.createElement('video');
     video.muted = true;
     video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('muted', '');
     video.preload = 'auto';
     video.src = objectUrl;
 
     await new Promise((resolve, reject) => {
-      video.onloadedmetadata = resolve;
-      video.onerror = () => reject(new Error('Unable to load video metadata.'));
+      const timer = setTimeout(() => reject(new Error('Video metadata load timed out.')), 7000);
+      const cleanup = () => {
+        clearTimeout(timer);
+        video.onloadeddata = null;
+        video.onloadedmetadata = null;
+        video.onerror = null;
+      };
+      video.onloadeddata = () => { cleanup(); resolve(); };
+      video.onloadedmetadata = () => {
+        if (video.readyState >= 2) { cleanup(); resolve(); }
+      };
+      video.onerror = () => { cleanup(); reject(new Error('Unable to load video metadata.')); };
+      try { video.load(); } catch {}
     });
 
     const scale = Math.min(1, maxWidth / (video.videoWidth || maxWidth));
@@ -161,27 +311,46 @@ export async function videoFileToAnimatedWebp(file, { maxWidth = 420, fps = 10, 
     canvas.height = height;
     const ctx = canvas.getContext('2d');
 
-    const duration = Math.min(video.duration || maxDurationSec, maxDurationSec);
+    const rawDuration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : maxDurationSec;
+    const duration = Math.min(rawDuration, maxDurationSec);
     const frameCount = Math.max(1, Math.floor(duration * fps));
     const frameDurationMs = Math.round(1000 / fps);
     const frameByteArrays = [];
+    const deadline = Date.now() + 14000;
 
     for (let i = 0; i < frameCount; i += 1) {
-      const targetTime = Math.min(duration - 0.01, i / fps);
-      await new Promise((resolve) => {
-        const onSeeked = () => {
-          video.removeEventListener('seeked', onSeeked);
-          resolve();
-        };
-        video.addEventListener('seeked', onSeeked);
-        video.currentTime = Math.max(0, targetTime);
-      });
+      if (Date.now() > deadline) break;
+      const targetTime = Math.max(0, Math.min(duration - 0.02, i / fps));
+
+      // Only await 'seeked' when actually changing currentTime (setting 0 when already 0 never fires 'seeked')
+      if (Math.abs((video.currentTime || 0) - targetTime) > 0.01) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            video.removeEventListener('seeked', onSeeked);
+            resolve();
+          }, 1200);
+          const onSeeked = () => {
+            clearTimeout(timer);
+            video.removeEventListener('seeked', onSeeked);
+            resolve();
+          };
+          video.addEventListener('seeked', onSeeked);
+          try {
+            video.currentTime = targetTime;
+          } catch {
+            clearTimeout(timer);
+            video.removeEventListener('seeked', onSeeked);
+            resolve();
+          }
+        });
+      }
 
       ctx.drawImage(video, 0, 0, width, height);
       const frameBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
-      if (frameBlob) {
-        frameByteArrays.push(new Uint8Array(await frameBlob.arrayBuffer()));
+      if (!frameBlob || frameBlob.type !== 'image/webp') {
+        throw new Error('Browser does not support WebP canvas encoding.');
       }
+      frameByteArrays.push(new Uint8Array(await frameBlob.arrayBuffer()));
     }
 
     if (frameByteArrays.length === 0) {

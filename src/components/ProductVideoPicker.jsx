@@ -30,15 +30,23 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
     }
 
     setIsUploading(true);
-    setMessage('Converting video to WebP...');
+    setMessage('Processing & uploading video...');
     try {
       const result = await uploadProductVideo(file);
       if (result.data) {
         if (onChange) onChange(result.data);
-        setMessage('Quick View WebP video attached.');
+        setMessage(
+          isWebpMedia(result.data)
+            ? 'Quick View WebP video attached.'
+            : /\.webm(\?|#|$)/i.test(result.data)
+              ? 'Quick View WebM video attached.'
+              : 'Quick View video attached.'
+        );
       } else {
-        setMessage(result.error?.message || 'Could not upload video.');
+        setMessage(result.error?.message || 'Could not upload video. Try a shorter MP4 clip.');
       }
+    } catch (err) {
+      setMessage(err?.message || 'Could not upload video. Try a shorter MP4 clip.');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
