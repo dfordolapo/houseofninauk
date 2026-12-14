@@ -45,10 +45,17 @@ export function getProductVariantGroups(options = {}) {
   return [];
 }
 
+export function hasHairCustomizationOptions(product) {
+  if (!product) return false;
+  if (product.options?.customizable === false) return false;
+  if (product.options?.customizable === true) return true;
+  const cat = String(product.category || product.categoryName || '').toLowerCase();
+  return cat.includes('wig');
+}
+
 export function isProductCustomizable(product) {
   if (!product) return false;
-  const cat = String(product.category || product.categoryName || '').toLowerCase();
-  if (cat.includes('wig')) return true;
+  if (hasHairCustomizationOptions(product)) return true;
   if ((product.options?.lengths?.length || 0) > 1) return true;
   if ((product.options?.laceTypes?.length || 0) > 1) return true;
   const groups = getProductVariantGroups(product.options);

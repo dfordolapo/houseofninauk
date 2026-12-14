@@ -89,6 +89,7 @@ const emptyProductForm = (category = 'Wigs') => ({
   tag: '',
   lengths: '',
   laceTypes: '',
+  customizable: String(category || '').toLowerCase().includes('wig'),
   variantGroups: [],
   imagePositions: {}
 });
@@ -1525,6 +1526,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
         options: {
           lengths: parseList(productForm.lengths, ','),
           laceTypes: parseList(productForm.laceTypes, ','),
+          customizable: productForm.customizable !== false,
           variantGroups: normalizedGroups,
           variantLabel: normalizedGroups[0]?.label || '',
           variants: normalizedGroups[0]?.options || [],
@@ -1608,6 +1610,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
         : parseList(editingProduct.details),
       options: {
         ...(editingProduct.options || {}),
+        customizable: editingProduct.options?.customizable !== undefined
+          ? Boolean(editingProduct.options.customizable)
+          : String(editingProduct.category || editingProduct.categoryName || '').toLowerCase().includes('wig'),
         lengths: Array.isArray(editingProduct.options?.lengths)
           ? editingProduct.options.lengths
           : parseList(editingProduct.options?.lengths || '', ','),
@@ -5150,7 +5155,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       <AdminSelect
                         value={productForm.categoryName}
                         options={categories}
-                        onChange={(val) => setProductForm({ ...productForm, categoryName: val })}
+                        onChange={(val) => setProductForm({
+                          ...productForm,
+                          categoryName: val,
+                          customizable: String(val || '').toLowerCase().includes('wig')
+                        })}
                       />
                     </div>
                     <div className="product-admin-field">
@@ -5185,6 +5194,40 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         onChange={(e) => setProductForm({ ...productForm, tag: e.target.value })}
                         placeholder="Badge (e.g. Bestseller)"
                       />
+                    </div>
+                  </div>
+
+                  <div
+                    className="product-admin-field"
+                    style={{
+                      padding: '9px 11px',
+                      borderRadius: '9px',
+                      background: '#FAF8F5',
+                      border: '1px solid var(--color-border)'
+                    }}
+                  >
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        margin: 0,
+                        cursor: 'pointer',
+                        fontSize: '0.73rem',
+                        fontWeight: 600,
+                        color: 'var(--color-primary)'
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={productForm.customizable !== false}
+                        onChange={(e) => setProductForm({ ...productForm, customizable: e.target.checked })}
+                        style={{ width: '15px', height: '15px', accentColor: '#1C1614', cursor: 'pointer', flexShrink: 0 }}
+                      />
+                      <span>Customisable hair (Cap Size, Parting, Lagos Hairline &amp; Lace Trim)</span>
+                    </label>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--color-text-secondary)', marginTop: '3px', paddingLeft: '23px' }}>
+                      Uncheck for headband/band wigs or ready-to-wear pieces that aren&apos;t customisable.
                     </div>
                   </div>
 
@@ -5330,6 +5373,47 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         onChange={(e) => setEditingProduct({ ...editingProduct, tag: e.target.value })}
                         placeholder="Badge (e.g. Bestseller)"
                       />
+                    </div>
+                  </div>
+
+                  <div
+                    className="product-admin-field"
+                    style={{
+                      padding: '9px 11px',
+                      borderRadius: '9px',
+                      background: '#FAF8F5',
+                      border: '1px solid var(--color-border)'
+                    }}
+                  >
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        margin: 0,
+                        cursor: 'pointer',
+                        fontSize: '0.73rem',
+                        fontWeight: 600,
+                        color: 'var(--color-primary)'
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={
+                          editingProduct.options?.customizable !== undefined
+                            ? Boolean(editingProduct.options.customizable)
+                            : String(editingProduct.category || editingProduct.categoryName || '').toLowerCase().includes('wig')
+                        }
+                        onChange={(e) => setEditingProduct(prev => ({
+                          ...prev,
+                          options: { ...(prev.options || {}), customizable: e.target.checked }
+                        }))}
+                        style={{ width: '15px', height: '15px', accentColor: '#1C1614', cursor: 'pointer', flexShrink: 0 }}
+                      />
+                      <span>Customisable hair (Cap Size, Parting, Lagos Hairline &amp; Lace Trim)</span>
+                    </label>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--color-text-secondary)', marginTop: '3px', paddingLeft: '23px' }}>
+                      Uncheck for headband/band wigs or ready-to-wear pieces that aren&apos;t customisable.
                     </div>
                   </div>
 

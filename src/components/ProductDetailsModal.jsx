@@ -3,7 +3,7 @@ import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing, Ch
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
 import { isProductAvailable, saveRestockAlert } from '../lib/catalog';
-import { getProductVariantGroups } from './ProductVariantsEditor';
+import { getProductVariantGroups, hasHairCustomizationOptions } from './ProductVariantsEditor';
 
 /**
  * ============================================================================
@@ -108,7 +108,7 @@ export default function ProductDetailsModal({
   const resolvedImagePosition = savedImagePosition
     || (activeImageIndex > 0 && !String(currentImage || '').startsWith('/images/') ? 'center 70%' : undefined);
 
-  const isWigProduct = String(product.category || '').toLowerCase().includes('wig');
+  const isWigProduct = hasHairCustomizationOptions(product);
   const variantGroups = getProductVariantGroups(product.options);
   const showLegacyLengths = variantGroups.length === 0 && (product.options?.lengths?.length > 0);
   const pricedFromLast = lastPricedGroup && selectedVariants[lastPricedGroup]?.price > 0
