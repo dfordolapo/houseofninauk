@@ -9,6 +9,18 @@ async function dataUrlToFile(dataUrl, filename = 'stand-cover.webp') {
   return new File([blob], filename.replace(/\.\w+$/, `.${ext}`), { type: blob.type || 'image/webp' });
 }
 
+function isAccessoryProduct(category = '', productName = '') {
+  const cat = String(category || '').toLowerCase();
+  const name = String(productName || '').toLowerCase();
+  if (cat.includes('tote') || cat.includes('bag') || cat.includes('scarf') || cat.includes('scarv')) {
+    return false;
+  }
+  if (cat.includes('accessor') || cat.includes('care')) {
+    return true;
+  }
+  return /\b(serum|oil|spray|wax|mousse|gel|glue|remover|bottle|jar|comb|brush|bonnet|cap|clip)\b/i.test(name);
+}
+
 export default function ProductImagePicker({
   images = [],
   onChange,
@@ -20,13 +32,18 @@ export default function ProductImagePicker({
   laceTypes = '',
   lengths = ''
 }) {
+  const isAccessory = isAccessoryProduct(category, productName);
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isGeneratingStand, setIsGeneratingStand] = useState(false);
-  const [autoStandCover, setAutoStandCover] = useState(true);
+  const [autoStandCover, setAutoStandCover] = useState(() => !isAccessory);
   const [message, setMessage] = useState('');
   const [urlInput, setUrlInput] = useState('');
+
+  useEffect(() => {
+    setAutoStandCover(!isAccessoryProduct(category, ''));
+  }, [category]);
 
   const currentImages = Array.isArray(images) ? images.filter(Boolean) : [];
 
@@ -187,15 +204,16 @@ export default function ProductImagePicker({
             referenceImages: referenceDataUrls.slice(1)
           });
           nextImages = [standCoverUrl, ...nextImages];
+          const coverLabel = isAccessory ? 'Studio plinth Cover' : 'Black-stand Cover';
           setMessage(
             failedCount > 0
-              ? `Black-stand Cover ready (${failedCount} image failed). Compare with your real photo(s) or click ★ on a real photo.`
+              ? `${coverLabel} ready (${failedCount} image failed). Compare with your real photo(s) or click ★ on a real photo.`
               : referenceDataUrls.length > 1
-                ? `Black-stand Cover generated from ${referenceDataUrls.length} angles. Compare fullness/closure with your real photos below.`
-                : 'Black-stand Cover generated. Compare with your real photo below, or click ★ on your real photo to use it as Cover.'
+                ? `${coverLabel} generated from ${referenceDataUrls.length} angles. Compare details with your real photos below.`
+                : `${coverLabel} generated. Compare with your real photo below, or click ★ on your real photo to use it as Cover.`
           );
         } catch (err) {
-          setMessage(err?.message || 'Uploaded images added (black-stand conversion skipped).');
+          setMessage(err?.message || 'Uploaded images added (studio cover conversion skipped).');
         }
       } else if (failedCount > 0) {
         setMessage(`${uploaded.length} uploaded; ${failedCount} failed (${lastUploadError || 'try again'}).`);
@@ -219,13 +237,14 @@ export default function ProductImagePicker({
         referenceImages: otherAngles
       });
       updateImages([standCoverUrl, ...currentImages]);
+      const coverLabel = isAccessory ? 'Studio plinth Cover' : 'Black-stand studio Cover';
       setMessage(
         otherAngles.length > 0
-          ? `Black-stand studio Cover generated using ${otherAngles.length + 1} angles.`
-          : 'Black-stand studio Cover generated and placed first.'
+          ? `${coverLabel} generated using ${otherAngles.length + 1} angles. Verify label/details against your real photo.`
+          : `${coverLabel} generated and placed first. Verify label/details against your real photo.`
       );
     } catch (err) {
-      setMessage(err?.message || 'Could not convert this image to a black-stand cover.');
+      setMessage(err?.message || 'Could not convert this image to a studio cover.');
     }
   };
 
@@ -265,7 +284,7 @@ export default function ProductImagePicker({
             onChange={(e) => setAutoStandCover(e.target.checked)}
             disabled={busy}
           />
-          <span>Auto-create black-stand Cover</span>
+          <span>{isAccessory ? 'Auto-create studio Cover' : 'Auto-create black-stand Cover'}</span>
         </label>
       </div>
 
@@ -290,14 +309,16 @@ export default function ProductImagePicker({
         {busy ? <LoaderCircle size={22} className="spin-icon" /> : <ImagePlus size={22} />}
         <strong>
           {isGeneratingStand
-            ? 'Generating black-stand studio Cover...'
+            ? (isAccessory ? 'Generating studio plinth Cover...' : 'Generating black-stand studio Cover...')
             : isUploading
               ? 'Uploading images...'
               : 'Drop images here or click to browse'}
         </strong>
         <small>
           {autoStandCover
-            ? 'Black-stand studio shot becomes Cover (#1) · uploaded image(s) follow'
+            ? (isAccessory
+                ? 'Matte-black plinth studio shot becomes Cover (#1) · uploaded image(s) follow'
+                : 'Black-stand studio shot becomes Cover (#1) · uploaded image(s) follow')
             : 'JPG, PNG or WebP · choose several at once · first image is the cover'}
         </small>
       </div>
@@ -334,10 +355,10 @@ export default function ProductImagePicker({
                 <button
                   type="button"
                   disabled={busy}
-                  title="Generate black-stand studio Cover from this image"
+                  title={isAccessory ? 'Generate matte-black plinth studio Cover from this image' : 'Generate black-stand studio Cover from this image'}
                   onClick={() => handleConvertTileToStand(src)}
                 >
-                  <Wand2 size={10} /> Stand
+                  <Wand2 size={10} /> {isAccessory ? 'Studio' : 'Stand'}
                 </button>
                 <button type="button" aria-label="Remove image" onClick={() => updateImages(currentImages.filter((_, i) => i !== index))}>
                   <X size={12} />
