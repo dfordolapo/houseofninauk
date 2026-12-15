@@ -2446,8 +2446,16 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                               </div>
                             </td>
                             <td>
-                              <div style={{ fontSize: '0.82rem' }}>
-                                {(order.items || []).map(it => `${it.quantity || 1}x ${it.name || 'Luxury Unit'}`).join(', ') || 'Custom Unit'}
+                              <div style={{ fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '3px', lineHeight: 1.35 }}>
+                                {(order.items || []).length > 0 ? (
+                                  order.items.map((it, itemIdx) => (
+                                    <span key={`${order.id}-item-${itemIdx}`}>
+                                      {it.quantity || 1}x {it.name || 'Luxury Unit'}
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span>Custom Unit</span>
+                                )}
                               </div>
                             </td>
                             <td>
@@ -2699,8 +2707,16 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                             <span className="adminCardCustomerName">{order.customer.fullName}</span>
                             <span className="adminCardCustomerLocation">{order.customer.city}, {order.customer.postalCode}</span>
                           </div>
-                          <div className="adminCardItems">
-                            {order.items.map(it => `${it.quantity}x ${it.name}`).join(', ')}
+                          <div className="adminCardItems" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                            {(order.items || []).length > 0 ? (
+                              order.items.map((it, itemIdx) => (
+                                <span key={`${order.id}-m-item-${itemIdx}`}>
+                                  {it.quantity || 1}x {it.name || 'Luxury Unit'}
+                                </span>
+                              ))
+                            ) : (
+                              <span>Custom Unit</span>
+                            )}
                           </div>
                           {order.trackingNumber && (
                             <div className="adminCardTracking">
