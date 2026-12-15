@@ -1554,6 +1554,28 @@ h1, h2, h3,
   background-color: var(--color-dusty-rose);
 }
 
+/* Option 1: Shop Button in the Action Bar */
+.insta-action-shop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: var(--color-deep-espresso);
+  color: var(--color-white);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.insta-action-shop-btn:hover {
+  background-color: var(--color-dusty-rose);
+  transform: translateY(-1px);
+}
+
 .insta-product-tag-bubble {
   position: absolute;
   top: 50%;

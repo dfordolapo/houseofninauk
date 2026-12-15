@@ -1,11 +1,10 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Heart, MessageCircle, Send, MoreHorizontal, ShoppingBag, Tag, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreHorizontal, ShoppingBag, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { INSTA_POSTS } from '../data/wigData';
 import { useCatalog, getIgFeedIds, subscribeToIgFeed, refreshIgFeedFromDb } from '../lib/catalog';
 import GoldStroke from './GoldStroke';
 
 export default function StyleCategories({ onSelectCategory, onQuickView, onToggleWishlist, onOpenReviews, wishlist = [] }) {
-  const [activeTagPostId, setActiveTagPostId] = useState(null);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [copiedPostId, setCopiedPostId] = useState(null);
   const [igFeedIds, setIgFeedIds] = useState(getIgFeedIds);
@@ -136,7 +135,6 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
         >
           {displayPosts.map((post) => {
             const isLiked = wishlist.some(item => item.id === post.id);
-            const isTagOpen = activeTagPostId === post.id;
 
             return (
               <article key={post.id} className="insta-post-card">
@@ -180,39 +178,6 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
                       decoding="async"
                     />
                   </div>
-                  
-                  {/* Tag Toggle Button */}
-                  <button 
-                    type="button" 
-                    className={`insta-tag-pill-btn ${isTagOpen ? 'tag-active' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveTagPostId(isTagOpen ? null : post.id);
-                    }}
-                    aria-label="Toggle product tag"
-                  >
-                    <Tag size={13} />
-                    <span>{post.category}</span>
-                  </button>
-
-                  {/* Interactive Shopping Tag Overlay */}
-                  {isTagOpen && (
-                    <div className="insta-product-tag-bubble animate-pop">
-                      <div className="tag-bubble-content">
-                        <span className="tag-product-name">{post.productName}</span>
-                        <span className="tag-product-price">{post.price}</span>
-                      </div>
-                      <button 
-                        type="button" 
-                        className="tag-shop-now-btn"
-                        onClick={() => {
-                          if (onQuickView) onQuickView(post);
-                        }}
-                      >
-                        Shop
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 {/* Post Action Icons Bar (Saved icon removed, comments icon triggers reviews like Instagram) */}
@@ -277,6 +242,17 @@ export default function StyleCategories({ onSelectCategory, onQuickView, onToggl
                       )}
                     </button>
                   </div>
+
+                  {/* One-Tap Shop Button in the Action Bar */}
+                  <button
+                    type="button"
+                    className="insta-action-shop-btn"
+                    onClick={() => onQuickView && onQuickView(post)}
+                    aria-label={`Shop ${post.productName}`}
+                  >
+                    <ShoppingBag size={13} />
+                    <span>Shop · {post.price}</span>
+                  </button>
                 </div>
 
                 {/* Likes Counter */}
