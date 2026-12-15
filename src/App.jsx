@@ -649,12 +649,18 @@ export default function App() {
   };
 
   const handleInstagramQuickView = (instaPost) => {
-    const matchedProduct = publicProducts.find(p => p.category === instaPost.category) || publicProducts[0];
-    setQuickViewProduct({
-      ...matchedProduct,
-      name: instaPost.productName || matchedProduct.name,
-      image: instaPost.image || matchedProduct.image
-    });
+    const matchedProduct =
+      (instaPost?.productId && publicProducts.find(p => p.id === instaPost.productId)) ||
+      (instaPost?.productName &&
+        publicProducts.find(
+          p => p.name?.toLowerCase() === String(instaPost.productName).toLowerCase()
+        )) ||
+      publicProducts.find(p => p.category === instaPost?.category) ||
+      publicProducts[0];
+    if (!matchedProduct) return;
+    setIsReviewsModalOpen(false);
+    setQuickViewProduct(null);
+    setDetailsProduct(matchedProduct);
   };
 
   const handleOpenCollectionsPage = (category = 'All') => {
