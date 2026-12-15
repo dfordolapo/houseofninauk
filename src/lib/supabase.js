@@ -1,5 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
-import { fileToWebpFile, videoFileToWebm, videoFileToAnimatedWebp } from './webpMedia';
+import {
+  fileToWebpFile,
+  videoFileToWebm,
+  getVideoMetadata,
+  MAX_PRODUCT_VIDEO_DURATION_SEC
+} from './webpMedia';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -428,16 +433,26 @@ export async function uploadProductImages(files) {
 export async function uploadProductVideo(rawFile) {
   if (!rawFile) return { data: null, error: new Error('No video file provided'), source: 'local' };
 
+  try {
+    const meta = await getVideoMetadata(rawFile);
+    if (meta.duration > MAX_PRODUCT_VIDEO_DURATION_SEC + 0.5) {
+      return {
+        data: null,
+        error: new Error(
+          `This video is ${Math.round(meta.duration)}s long. Maximum length is ${MAX_PRODUCT_VIDEO_DURATION_SEC} seconds.`
+        ),
+        source: 'local'
+      };
+    }
+  } catch {
+    // If metadata can't be read up front, continue with upload/compression
+  }
+
   let file = rawFile;
   try {
     file = await videoFileToWebm(rawFile);
-  } catch (webmErr) {
-    console.warn('[House of Nina] WebM conversion unavailable, trying animated WebP:', webmErr?.message || webmErr);
-    try {
-      file = await videoFileToAnimatedWebp(rawFile);
-    } catch (webpErr) {
-      console.warn('[House of Nina] Animated WebP conversion skipped, uploading original video:', webpErr?.message || webpErr);
-    }
+  } catch (encodeErr) {
+    console.warn('[House of Nina] Video compression skipped, uploading original file:', encodeErr?.message || encodeErr);
   }
 
   if (isSupabaseConfigured && supabase) {

@@ -4,6 +4,9 @@
  * - Videos -> animated WebP File (`image/webp`) via RIFF VP8X/ANIM/ANMF muxing
  */
 
+export const MAX_PRODUCT_VIDEO_DURATION_SEC = 60;
+export const DIRECT_VIDEO_PASSTHROUGH_BYTES = 20 * 1024 * 1024; // 20 MB
+
 export function isWebpMedia(src) {
   if (!src || typeof src !== 'string') return false;
   return /\.webp(\?|#|$)/i.test(src) || /^data:image\/webp/i.test(src);
@@ -14,29 +17,75 @@ function replaceExtWithWebp(filename = 'upload.webp') {
   return `${base}.webp`;
 }
 
-function replaceExtWithWebm(filename = 'upload.webm') {
+function replaceExtWithVideo(filename = 'upload.webm', ext = 'webm') {
   const base = String(filename).replace(/\.[^/.]+$/, '') || 'upload';
-  return `${base}.webm`;
+  return `${base}.${ext}`;
 }
 
-export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 10, videoBitsPerSecond = 650000 } = {}) {
+export async function getVideoMetadata(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.src = objectUrl;
+
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Video metadata load timed out.')), 7000);
+      const cleanup = () => {
+        clearTimeout(timer);
+        video.onloadedmetadata = null;
+        video.onerror = null;
+      };
+      video.onloadedmetadata = () => { cleanup(); resolve(); };
+      video.onerror = () => { cleanup(); reject(new Error('Unable to read video metadata.')); };
+      try { video.load(); } catch {}
+    });
+
+    return {
+      duration: Number.isFinite(video.duration) ? video.duration : 0,
+      width: video.videoWidth || 0,
+      height: video.videoHeight || 0
+    };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export async function videoFileToWebm(
+  file,
+  {
+    maxWidth = 720,
+    maxDurationSec = MAX_PRODUCT_VIDEO_DURATION_SEC,
+    videoBitsPerSecond = 1400000,
+    fps = 30
+  } = {}
+) {
+  const isMp4OrWebm =
+    file.type === 'video/mp4' ||
+    file.type === 'video/webm' ||
+    /\.(mp4|webm)$/i.test(file.name || '');
+
+  // Fast path: already-compressed MP4/WebM under 20 MB uploads directly for crisp quality & instant progressive streaming
+  if (isMp4OrWebm && file.size <= DIRECT_VIDEO_PASSTHROUGH_BYTES) {
+    return file;
+  }
+
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('MediaRecorder not supported in this browser.');
   }
 
   const mimeCandidates = [
-    'video/webm;codecs=vp9',
-    'video/webm;codecs=vp8',
-    'video/webm'
+    { mime: 'video/webm;codecs=vp9', baseType: 'video/webm', ext: 'webm' },
+    { mime: 'video/webm;codecs=vp8', baseType: 'video/webm', ext: 'webm' },
+    { mime: 'video/webm', baseType: 'video/webm', ext: 'webm' },
+    { mime: 'video/mp4;codecs=avc1', baseType: 'video/mp4', ext: 'mp4' },
+    { mime: 'video/mp4', baseType: 'video/mp4', ext: 'mp4' }
   ];
-  const supportedMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m));
-  if (!supportedMime) {
-    throw new Error('WebM recording not supported in this browser.');
-  }
-
-  // If already a small WebM under 3MB, upload directly without re-encoding
-  if (file.type === 'video/webm' && file.size <= 3 * 1024 * 1024) {
-    return file;
+  const selected = mimeCandidates.find((c) => MediaRecorder.isTypeSupported(c.mime));
+  if (!selected) {
+    throw new Error('Video recording not supported in this browser.');
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -50,7 +99,7 @@ export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 1
     video.src = objectUrl;
 
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Video metadata load timed out.')), 7000);
+      const timer = setTimeout(() => reject(new Error('Video metadata load timed out.')), 8000);
       const cleanup = () => {
         clearTimeout(timer);
         video.onloadeddata = null;
@@ -67,7 +116,7 @@ export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 1
 
     const scale = Math.min(1, maxWidth / (video.videoWidth || maxWidth));
     const width = Math.max(2, Math.round((video.videoWidth || maxWidth) * scale) & ~1);
-    const height = Math.max(2, Math.round((video.videoHeight || 640) * scale) & ~1);
+    const height = Math.max(2, Math.round((video.videoHeight || 1280) * scale) & ~1);
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -78,9 +127,9 @@ export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 1
       throw new Error('Canvas stream capture not supported.');
     }
 
-    const stream = canvas.captureStream(24);
+    const stream = canvas.captureStream(fps);
     const recorder = new MediaRecorder(stream, {
-      mimeType: supportedMime,
+      mimeType: selected.mime,
       videoBitsPerSecond
     });
 
@@ -100,7 +149,7 @@ export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 1
       }
     };
 
-    const webmBlob = await new Promise((resolve, reject) => {
+    const encodedBlob = await new Promise((resolve, reject) => {
       let stopped = false;
       const finish = () => {
         if (stopped) return;
@@ -112,12 +161,12 @@ export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 1
         }
       };
 
-      const safetyTimer = setTimeout(finish, targetDurationMs + 1500);
+      const safetyTimer = setTimeout(finish, targetDurationMs + 2000);
 
       recorder.onerror = (e) => {
         clearTimeout(safetyTimer);
         if (rafId) cancelAnimationFrame(rafId);
-        reject(e?.error || new Error('WebM encoding failed.'));
+        reject(e?.error || new Error('Video encoding failed.'));
       };
 
       recorder.onstop = () => {
@@ -125,10 +174,10 @@ export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 1
         if (rafId) cancelAnimationFrame(rafId);
         stream.getTracks().forEach((t) => t.stop());
         if (chunks.length === 0) {
-          reject(new Error('No WebM video data recorded.'));
+          reject(new Error('No video data recorded.'));
           return;
         }
-        resolve(new Blob(chunks, { type: 'video/webm' }));
+        resolve(new Blob(chunks, { type: selected.baseType }));
       };
 
       video.onended = finish;
@@ -145,7 +194,7 @@ export async function videoFileToWebm(file, { maxWidth = 480, maxDurationSec = 1
         });
     });
 
-    return new File([webmBlob], replaceExtWithWebm(file.name), { type: 'video/webm' });
+    return new File([encodedBlob], replaceExtWithVideo(file.name, selected.ext), { type: selected.baseType });
   } finally {
     URL.revokeObjectURL(objectUrl);
   }

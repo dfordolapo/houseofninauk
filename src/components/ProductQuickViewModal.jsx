@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Play, Pause, Volume2, VolumeX, ArrowRight, Eye, Heart, ShoppingBag, Check } from 'lucide-react';
+import { X, Play, Pause, Volume2, VolumeX, ArrowRight, Eye, Heart, ShoppingBag, Check, LoaderCircle } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
 import { isWebpMedia } from '../lib/webpMedia';
 import { getProductVariantGroups, isProductCustomizable } from './ProductVariantsEditor';
@@ -23,6 +23,7 @@ export default function ProductQuickViewModal({
 }) {
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
+  const [isBuffering, setIsBuffering] = useState(true);
   const [added, setAdded] = useState(false);
   const videoRef = useRef(null);
   useScrollLock(isOpen);
@@ -61,6 +62,7 @@ export default function ProductQuickViewModal({
     if (isOpen && product) {
       setIsPlaying(true);
       setIsMuted(true);
+      setIsBuffering(!isWebpMedia(product.video));
     }
   }, [isOpen, product]);
 
@@ -113,8 +115,14 @@ export default function ProductQuickViewModal({
   };
 
   const hasCustomVideo = !!product.video;
-  const webmSource = hasCustomVideo ? null : '/videos/15558864.webm';
-  const mp4Source = product.video || '/videos/15558864_1080_1920_30fps.mp4';
+  const webmSource = hasCustomVideo
+    ? (/\.webm(\?|#|$)/i.test(product.video) ? product.video : null)
+    : '/videos/15558864.webm';
+  const mp4Source = hasCustomVideo
+    ? (/\.webm(\?|#|$)/i.test(product.video) ? null : product.video)
+    : '/videos/15558864_1080_1920_30fps.mp4';
+  const customVideoMime =
+    mp4Source && /\.mov(\?|#|$)/i.test(mp4Source) ? 'video/quicktime' : 'video/mp4';
   const posterSource = product.image || '/videos/15558864_poster.webp';
 
   const isWishlisted = wishlist.some(item => item.id === product.id);
@@ -170,15 +178,32 @@ export default function ProductQuickViewModal({
               x5-playsinline="true"
               preload="auto"
               poster={posterSource}
+              onPlaying={() => setIsBuffering(false)}
+              onCanPlay={() => setIsBuffering(false)}
+              onWaiting={() => setIsBuffering(true)}
+              onError={() => setIsBuffering(false)}
               key={`${product.id || 'pure'}-video`}
             >
               {webmSource && <source src={webmSource} type="video/webm" />}
-              <source src={mp4Source} type="video/mp4" />
+              {mp4Source && <source src={mp4Source} type={customVideoMime} />}
             </video>
           )}
 
+          {/* Subtle loading indicator over poster while first frames buffer */}
+          {!isWebpMedia(product.video) && isBuffering && (
+            <div
+              className="pure-video-center-indicator"
+              style={{ pointerEvents: 'none' }}
+              aria-hidden="true"
+            >
+              <div className="center-play-circle" style={{ width: '44px', height: '44px' }}>
+                <LoaderCircle size={20} className="spin-icon" />
+              </div>
+            </div>
+          )}
+
           {/* Center Play Indicator when paused */}
-          {!isWebpMedia(product.video) && !isPlaying && (
+          {!isWebpMedia(product.video) && !isPlaying && !isBuffering && (
             <div className="pure-video-center-indicator">
               <div className="center-play-circle">
                 <Play size={28} fill="currentColor" />

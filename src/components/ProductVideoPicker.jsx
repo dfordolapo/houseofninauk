@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Video, X, LoaderCircle } from 'lucide-react';
 import { uploadProductVideo, isSupabaseConfigured } from '../lib/supabase';
-import { isWebpMedia } from '../lib/webpMedia';
+import {
+  isWebpMedia,
+  DIRECT_VIDEO_PASSTHROUGH_BYTES,
+  MAX_PRODUCT_VIDEO_DURATION_SEC
+} from '../lib/webpMedia';
 
 export default function ProductVideoPicker({ video = '', onChange, onBusyChange }) {
   const fileInputRef = useRef(null);
@@ -20,7 +24,7 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
 
   const handleVideoFile = async (file) => {
     if (!file || !file.type.startsWith('video/')) {
-      setMessage('Please choose an MP4 or WebM video file.');
+      setMessage('Please choose an MP4, MOV, or WebM video file.');
       return;
     }
 
@@ -29,8 +33,17 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
       return;
     }
 
+    if (isSupabaseConfigured && file.size > 50 * 1024 * 1024) {
+      setMessage('Please choose a video under 50MB.');
+      return;
+    }
+
+    const isDirectFastPath =
+      (file.type === 'video/mp4' || file.type === 'video/webm' || /\.(mp4|webm)$/i.test(file.name || '')) &&
+      file.size <= DIRECT_VIDEO_PASSTHROUGH_BYTES;
+
     setIsUploading(true);
-    setMessage('Processing & uploading video...');
+    setMessage(isDirectFastPath ? 'Uploading video...' : 'Optimizing & uploading large video...');
     try {
       const result = await uploadProductVideo(file);
       if (result.data) {
@@ -43,10 +56,10 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
               : 'Quick View video attached.'
         );
       } else {
-        setMessage(result.error?.message || 'Could not upload video. Try a shorter MP4 clip.');
+        setMessage(result.error?.message || 'Could not upload video. Try an MP4 clip up to 60 seconds.');
       }
     } catch (err) {
-      setMessage(err?.message || 'Could not upload video. Try a shorter MP4 clip.');
+      setMessage(err?.message || 'Could not upload video. Try an MP4 clip up to 60 seconds.');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -56,14 +69,14 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
   return (
     <div className="product-admin-field">
       <label>
-        Quick View Video <span>(optional: Quick View button only shows if a video is added)</span>
+        Quick View Video <span>(optional, up to {MAX_PRODUCT_VIDEO_DURATION_SEC}s: Quick View button only shows if a video is added)</span>
       </label>
 
       <div className="product-image-url-row" style={{ marginTop: 0 }}>
         <input
           ref={fileInputRef}
           type="file"
-          accept="video/mp4,video/webm,video/*"
+          accept="video/mp4,video/webm,video/quicktime,video/*"
           hidden
           onChange={(e) => handleVideoFile(e.target.files?.[0])}
         />
@@ -112,6 +125,7 @@ export default function ProductVideoPicker({ video = '', onChange, onBusyChange 
               controls
               muted
               playsInline
+              preload="metadata"
               style={{ width: '100%', display: 'block', maxHeight: '160px', background: '#16110F' }}
             />
           )}
