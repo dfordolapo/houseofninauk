@@ -117,6 +117,27 @@ export async function updateOrderInDb(referenceOrId, updates) {
 }
 
 /**
+ * Permanently deletes an order from Supabase by UUID or HN-* reference.
+ */
+export async function deleteOrderInDb(referenceOrId) {
+  if (!isSupabaseConfigured || !supabase || !referenceOrId) {
+    return { data: null, error: null, source: 'local' };
+  }
+
+  try {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referenceOrId);
+    const query = supabase.from('orders').delete();
+    const { error } = isUuid
+      ? await query.eq('id', referenceOrId)
+      : await query.eq('reference', referenceOrId);
+
+    return { data: null, error, source: 'supabase' };
+  } catch (err) {
+    return { data: null, error: err, source: 'fallback' };
+  }
+}
+
+/**
  * Looks up an order by customer reference for the Track Order Concierge modal.
  */
 export async function lookupOrderByReference(reference) {

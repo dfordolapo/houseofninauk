@@ -12,6 +12,7 @@ import { FEATURED_PRODUCTS, BRAND_INFO } from '../data/wigData';
 import {
   fetchOrdersFromDb,
   updateOrderInDb,
+  deleteOrderInDb,
   fetchReviewsFromDb,
   updateReviewStatusInDb,
   deleteReviewInDb,
@@ -119,292 +120,24 @@ const INITIAL_SHIPPING_RATES = [
   }
 ];
 
-// Initial Demo Reviews (Awaiting Approval vs Featured)
-const INITIAL_DEMO_REVIEWS = [
-  {
-    id: 'rev-1',
-    client: 'Zara M.',
-    productName: 'The Victoria Glass Bob',
-    rating: 5,
-    date: '2026-10-23',
-    text: 'The Victoria Glass Bob is unmatched. Pre-plucked hairline melted seamlessly.',
-    status: 'featured'
-  },
-  {
-    id: 'rev-2',
-    client: 'Amara O.',
-    productName: 'The Silk Bone Straight 26"',
-    rating: 5,
-    date: '2026-10-21',
-    text: 'Silky smooth bone straight unit. 26 inches with true full density.',
-    status: 'featured'
-  },
-  {
-    id: 'rev-3',
-    client: 'Elena R.',
-    productName: 'The Mulberry Silk Edge Scarf',
-    rating: 5,
-    date: '2026-10-18',
-    text: 'Mulberry silk scarves preserve my lace frontal perfectly every night.',
-    status: 'pending' // Initial status: Awaiting Approval
-  }
-];
+// Legacy demo IDs stripped from localStorage so Admin only shows real live entries
+const LEGACY_DEMO_ORDER_IDS = new Set([
+  'HN-9842',
+  'HN-9839',
+  'HN-9836',
+  'HN-9830',
+  'HN-9828',
+  'HN-9828-ABANDONED'
+]);
+const LEGACY_DEMO_REVIEW_IDS = new Set(['rev-1', 'rev-2', 'rev-3']);
+const LEGACY_DEMO_SUBSCRIBER_IDS = new Set(['sub-1', 'sub-2', 'sub-3', 'sub-4', 'sub-5']);
+const LEGACY_DEMO_DISCOUNT_IDS = new Set(['disc-1', 'disc-2', 'disc-3']);
 
-// Initial Demo Categories (Wigs, Scarves, Accessories)
+// Initial Categories (Wigs, Scarves, Accessories)
 const INITIAL_CATEGORIES = [
   'Wigs',
   'Scarves',
   'Accessories'
-];
-
-// Initial Demo Orders (Order Lifeline: confirmed -> processing -> shipped -> delivered)
-const INITIAL_DEMO_ORDERS = [
-  {
-    id: 'HN-9842',
-    orderNumber: 'HN-9842',
-    createdAt: '2026-10-24T01:30:00Z',
-    customer: {
-      fullName: 'Amara Okonjo',
-      email: 'amara.okonjo@gmail.com',
-      phone: '+44 7776 759731',
-      address: '24 Kensington Palace Gardens',
-      city: 'London',
-      state: 'Greater London',
-      postalCode: 'W8 4QP',
-      country: 'United Kingdom'
-    },
-    items: [
-      {
-        id: 'hn-02',
-        name: 'The Silk Bone Straight 26"',
-        price: 360,
-        selectedLength: '26"',
-        selectedLace: '13x6 HD Swiss Lace',
-        selectedDensity: '200%',
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=400&q=80&fm=webp'
-      }
-    ],
-    deliveryMethod: 'Royal Mail Special Delivery Guaranteed by 1pm',
-    paymentMethod: 'Apple Pay (•••• 8821)',
-    paymentStatus: 'Paid',
-    subtotal: 360,
-    shippingCost: 0,
-    discount: 0,
-    total: 360,
-    status: 'confirmed', // LIFELINE: confirmed -> processing -> shipped -> delivered
-    courier: 'Royal Mail Special Delivery',
-    trackingNumber: '',
-    notes: 'Bleached knots and natural baby hairs requested.'
-  },
-  {
-    id: 'HN-9839',
-    orderNumber: 'HN-9839',
-    createdAt: '2026-10-23T16:45:00Z',
-    customer: {
-      fullName: 'Lady Victoria Campbell',
-      email: 'victoria.campbell@edinburgh.co.uk',
-      phone: '+44 7891 234890',
-      address: '14 Charlotte Square',
-      city: 'Edinburgh',
-      state: 'City of Edinburgh',
-      postalCode: 'EH2 4DJ',
-      country: 'United Kingdom'
-    },
-    items: [
-      {
-        id: 'hn-01',
-        name: 'The Victoria Glass Bob 12"',
-        price: 245,
-        selectedLength: '12"',
-        selectedLace: '13x4 HD Lace Frontal',
-        selectedDensity: '180%',
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=400&q=80&fm=webp'
-      }
-    ],
-    deliveryMethod: 'Addison Lee Courier Service',
-    paymentMethod: 'Visa Debit (•••• 4242)',
-    paymentStatus: 'Paid',
-    subtotal: 245,
-    shippingCost: 0,
-    discount: 0,
-    total: 245,
-    status: 'processing', // LIFELINE: processing
-    courier: 'Addison Lee Direct Courier',
-    trackingNumber: 'AL-99214-LON',
-    notes: 'Asymmetrical glass bob finish requested.'
-  },
-  {
-    id: 'HN-9836',
-    orderNumber: 'HN-9836',
-    createdAt: '2026-10-22T11:15:00Z',
-    customer: {
-      fullName: 'Zainab Al-Mansoor',
-      email: 'zainab.mansoor@al-dubai.ae',
-      phone: '+971 50 123 4567',
-      address: 'Villa 18, Al Safa 2, Jumeirah',
-      city: 'Dubai',
-      state: 'Dubai',
-      postalCode: '00000',
-      country: 'United Arab Emirates'
-    },
-    items: [
-      {
-        id: 'hn-03',
-        name: 'The Soft Body Wave Unit',
-        price: 320,
-        selectedLength: '24"',
-        selectedLace: '13x4 HD Lace Frontal',
-        selectedDensity: '180%',
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80&fm=webp'
-      },
-      {
-        id: 'hn-04',
-        name: 'The Mulberry Silk Edge Scarf',
-        price: 28,
-        selectedLength: 'Standard',
-        selectedLace: '100% Silk',
-        selectedDensity: '19 Momme',
-        quantity: 2,
-        image: 'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=400&q=80&fm=webp'
-      }
-    ],
-    deliveryMethod: 'DHL Express Worldwide Insured Courier',
-    paymentMethod: 'Google Pay (Mastercard •••• 9918)',
-    paymentStatus: 'Paid',
-    subtotal: 376,
-    shippingCost: 25,
-    discount: 0,
-    total: 401,
-    status: 'shipped', // LIFELINE: shipped
-    courier: 'DHL Express Worldwide',
-    trackingNumber: 'DHL-UK-88291410',
-    notes: 'Priority international dispatch.'
-  },
-  {
-    id: 'HN-9830',
-    orderNumber: 'HN-9830',
-    createdAt: '2026-10-20T09:20:00Z',
-    customer: {
-      fullName: 'Chloe Bennett',
-      email: 'chloe.bennett@chelsea.co.uk',
-      phone: '+44 7712 345678',
-      address: '88 King\'s Road',
-      city: 'London',
-      state: 'Greater London',
-      postalCode: 'SW3 4TZ',
-      country: 'United Kingdom'
-    },
-    items: [
-      {
-        id: 'hn-01',
-        name: 'The Victoria Glass Bob 12"',
-        price: 245,
-        selectedLength: '12"',
-        selectedLace: '13x4 HD Lace Frontal',
-        selectedDensity: '180%',
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=400&q=80&fm=webp'
-      }
-    ],
-    deliveryMethod: 'Royal Mail 24 Tracked',
-    paymentMethod: 'Klarna Pay in 3',
-    paymentStatus: 'Paid',
-    subtotal: 245,
-    shippingCost: 0,
-    discount: 0,
-    total: 245,
-    status: 'delivered', // LIFELINE: delivered
-    courier: 'Royal Mail Tracked 24',
-    trackingNumber: 'RM-77218490-GB',
-    notes: 'Safely delivered to recipient.'
-  },
-  {
-    id: 'HN-9828-ABANDONED',
-    orderNumber: 'HN-9828',
-    createdAt: '2026-10-23T22:15:00Z',
-    customer: {
-      fullName: 'Sophia Davenport',
-      email: 'sophia.d@mayfair.co.uk',
-      phone: '+44 7900 112233',
-      address: '5 Mount Street, Mayfair',
-      city: 'London',
-      state: 'Greater London',
-      postalCode: 'W1K 2RJ',
-      country: 'United Kingdom'
-    },
-    items: [
-      {
-        id: 'hn-02',
-        name: 'The Silk Bone Straight 26"',
-        price: 360,
-        selectedLength: '26"',
-        selectedLace: '13x6 HD Swiss Lace',
-        selectedDensity: '200%',
-        quantity: 1,
-        image: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=400&q=80&fm=webp'
-      }
-    ],
-    deliveryMethod: 'Royal Mail 48 Tracked',
-    paymentMethod: 'Stripe Checkout',
-    paymentStatus: 'Unpaid',
-    subtotal: 360,
-    shippingCost: 0,
-    discount: 0,
-    total: 360,
-    status: 'abandoned',
-    courier: 'Royal Mail',
-    trackingNumber: '',
-    notes: 'Eligible for recovery email.'
-  }
-];
-
-// Initial Demo Discounts
-const INITIAL_DISCOUNTS = [
-  {
-    id: 'disc-1',
-    code: 'NINA10',
-    type: 'percentage',
-    value: 10,
-    minSpend: 150,
-    usageCount: 42,
-    maxUses: 100,
-    status: 'active',
-    expiresAt: '2026-12-31'
-  },
-  {
-    id: 'disc-2',
-    code: 'VIP15',
-    type: 'percentage',
-    value: 15,
-    minSpend: 300,
-    usageCount: 18,
-    maxUses: 50,
-    status: 'active',
-    expiresAt: '2026-11-30'
-  },
-  {
-    id: 'disc-3',
-    code: 'WELCOME15',
-    type: 'fixed',
-    value: 15,
-    minSpend: 100,
-    usageCount: 89,
-    maxUses: 200,
-    status: 'active',
-    expiresAt: '2026-12-31'
-  }
-];
-
-// Initial Demo Subscribers
-const INITIAL_SUBSCRIBERS = [
-  { id: 'sub-1', email: 'sophia.d@mayfair.co.uk', name: 'Sophia Davenport', productName: 'The Victoria Glass Bob', type: 'Restock Alert', date: '2026-10-23', status: 'pending' },
-  { id: 'sub-2', email: 'chloe.b@chelsea.org', name: 'Chloe Bennett', productName: '', type: 'Newsletter', date: '2026-10-22', status: 'pending' },
-  { id: 'sub-3', email: 'amara.okonjo@gmail.com', name: 'Amara Okonjo', productName: '', type: 'Newsletter', date: '2026-10-21', status: 'pending' },
-  { id: 'sub-4', email: 'zainab.mansoor@al-dubai.ae', name: 'Zainab Al-Mansoor', productName: 'The Silk Bone Straight 26"', type: 'Restock Alert', date: '2026-10-20', status: 'pending' },
-  { id: 'sub-5', email: 'elena.rostova@geneva.ch', name: 'Elena Rostova', productName: '', type: 'Newsletter', date: '2026-10-19', status: 'pending' }
 ];
 
 // ═════════════════════════════════════════════════════════════
@@ -536,23 +269,25 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed.map((o, idx) => {
-            const rawRef = o.orderNumber || o.orderId || o.id || `HN-${8000 + idx}`;
-            const cleanRef = rawRef.startsWith('HN') ? (rawRef.includes('-') ? rawRef : `HN-${rawRef.slice(2)}`) : `HN-${rawRef}`;
-            const rawStatus = (o.status || o.fulfillmentStatus || 'confirmed').toLowerCase();
-            return {
-              ...o,
-              id: cleanRef,
-              orderNumber: cleanRef,
-              status: rawStatus,
-              paymentStatus: o.paymentStatus || 'Paid',
-              createdAt: o.createdAt || o.date || new Date().toISOString()
-            };
-          });
+          return parsed
+            .filter(o => o && !LEGACY_DEMO_ORDER_IDS.has(o.id) && !LEGACY_DEMO_ORDER_IDS.has(o.orderNumber))
+            .map((o, idx) => {
+              const rawRef = o.orderNumber || o.orderId || o.id || `HN-${8000 + idx}`;
+              const cleanRef = rawRef.startsWith('HN') ? (rawRef.includes('-') ? rawRef : `HN-${rawRef.slice(2)}`) : `HN-${rawRef}`;
+              const rawStatus = (o.status || o.fulfillmentStatus || 'confirmed').toLowerCase();
+              return {
+                ...o,
+                id: cleanRef,
+                orderNumber: cleanRef,
+                status: rawStatus,
+                paymentStatus: o.paymentStatus || 'Paid',
+                createdAt: o.createdAt || o.date || new Date().toISOString()
+              };
+            });
         }
       }
     } catch {}
-    return INITIAL_DEMO_ORDERS;
+    return [];
   });
 
   const [categories, setCategories] = useState(() => {
@@ -600,17 +335,36 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const [discounts, setDiscounts] = useState(() => {
     try {
       const saved = localStorage.getItem(DISCOUNTS_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const seen = new Set();
+          return parsed
+            .filter(d => d && d.code && !LEGACY_DEMO_DISCOUNT_IDS.has(d.id))
+            .map((d, idx) => {
+              const code = String(d.code).toUpperCase().trim();
+              let id = d.id ? String(d.id) : `disc-${code}`;
+              if (seen.has(id)) id = `disc-${code}-${idx}`;
+              seen.add(id);
+              return { ...d, id, code };
+            });
+        }
+      }
     } catch {}
-    return INITIAL_DISCOUNTS;
+    return [];
   });
 
   const [subscribers, setSubscribers] = useState(() => {
     try {
       const saved = localStorage.getItem(SUBSCRIBERS_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(s => s && !LEGACY_DEMO_SUBSCRIBER_IDS.has(s.id));
+        }
+      }
     } catch {}
-    return INITIAL_SUBSCRIBERS;
+    return [];
   });
 
   const [reviews, setReviews] = useState(() => {
@@ -618,10 +372,12 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       const saved = localStorage.getItem(REVIEWS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) {
+          return parsed.filter(r => r && !LEGACY_DEMO_REVIEW_IDS.has(r.id));
+        }
       }
     } catch {}
-    return INITIAL_DEMO_REVIEWS;
+    return [];
   });
 
   const [reviewStatusFilter, setReviewStatusFilter] = useState('all');
@@ -631,8 +387,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     const mergeReviews = (incoming) => {
       if (!Array.isArray(incoming) || incoming.length === 0) return;
       setReviews(prev => {
-        const byId = new Map(prev.map(r => [r.id, r]));
+        const byId = new Map(prev.filter(r => r && !LEGACY_DEMO_REVIEW_IDS.has(r.id)).map(r => [r.id, r]));
         incoming.forEach(review => {
+          if (!review || LEGACY_DEMO_REVIEW_IDS.has(review.id)) return;
           const existing = byId.get(review.id);
           byId.set(review.id, { ...(existing || {}), ...review });
         });
@@ -987,10 +744,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
   // Fetch live orders from Supabase PostgreSQL cloud table on mount
   useEffect(() => {
-    fetchOrdersFromDb().then(({ data, error }) => {
-      if (!error && Array.isArray(data) && data.length > 0) {
+    fetchOrdersFromDb().then(({ data, error, source }) => {
+      if (!error && source === 'supabase' && Array.isArray(data)) {
         const cloudOrders = data.map(o => ({
           id: o.reference || o.id,
+          dbId: o.id,
           orderNumber: o.reference,
           createdAt: o.created_at,
           customer: {
@@ -1014,11 +772,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
           notes: o.notes || ''
         }));
 
-        setOrders(prev => {
-          const cloudIds = new Set(cloudOrders.map(c => c.orderNumber));
-          const localNonDuplicates = prev.filter(p => !cloudIds.has(p.orderNumber || p.id));
-          return [...cloudOrders, ...localNonDuplicates];
-        });
+        setOrders(cloudOrders);
       }
     }).catch(err => console.info('[House of Nina] Supabase orders check:', err));
   }, []);
@@ -1207,29 +961,28 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     return salesB - salesA;
   });
 
-  // 1. Most Viewed: Soft dusty rose #E8C5C3
-  const mostViewedProduct = products.find(p => p.name.includes('Chelsea')) || products[1] || products[0] || {
-    name: "The Chelsea Raw Straight 30''",
-    price: 380,
-    image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=400&q=80&fm=webp'
-  };
+  // 1. Most Reviewed: Soft dusty rose #E8C5C3 (based on real submitted reviews)
+  const productReviewCountMap = {};
+  reviews.forEach(r => {
+    const key = r.productName || r.product;
+    if (key) {
+      productReviewCountMap[key] = (productReviewCountMap[key] || 0) + 1;
+    }
+  });
+  const sortedByReviews = [...products].sort(
+    (a, b) => (productReviewCountMap[b.name] || 0) - (productReviewCountMap[a.name] || 0)
+  );
+  const mostReviewedProduct = sortedByReviews[0] || products[0] || null;
+  const mostReviewedCount = mostReviewedProduct ? (productReviewCountMap[mostReviewedProduct.name] || 0) : 0;
 
-  // 2. Most Purchased: Muted terracotta #D99A83
-  const mostPurchasedProduct = sortedBySales[0] || products[0] || {
-    name: 'The Victoria Glass Bob',
-    price: 360,
-    image: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=400&q=80&fm=webp'
-  };
-  const mostPurchasedUnits = Math.max(productSalesMap[mostPurchasedProduct.name] || 0, 28);
-  const mostPurchasedRevenue = mostPurchasedUnits * (mostPurchasedProduct.price || 360);
+  // 2. Most Purchased: Muted terracotta #D99A83 (based on real paid orders only)
+  const mostPurchasedProduct = sortedBySales[0] || products[0] || null;
+  const mostPurchasedUnits = mostPurchasedProduct ? (productSalesMap[mostPurchasedProduct.name] || 0) : 0;
+  const mostPurchasedRevenue = mostPurchasedUnits * (mostPurchasedProduct?.price || 0);
 
-  // 3. Least Purchased: Muted sage green #C7D5B5
-  const leastPurchasedProduct = sortedBySales[sortedBySales.length - 1] || products[products.length - 1] || {
-    name: 'The Honey Blonde Luxe Wave',
-    price: 320,
-    image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=80&fm=webp'
-  };
-  const leastPurchasedUnits = productSalesMap[leastPurchasedProduct.name] || 2;
+  // 3. Least Purchased: Muted sage green #C7D5B5 (based on real paid orders only)
+  const leastPurchasedProduct = sortedBySales[sortedBySales.length - 1] || products[products.length - 1] || null;
+  const leastPurchasedUnits = leastPurchasedProduct ? (productSalesMap[leastPurchasedProduct.name] || 0) : 0;
 
   // ══════════════════════════════════════════════════════════
   // ---------------------------------------------------------------------------
@@ -1412,7 +1165,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
   const handleDeleteOrder = (orderId) => {
     if (confirm(`Delete order ${orderId}?`)) {
-      setOrders(orders.filter(o => o.id !== orderId));
+      const target = orders.find(o => o.id === orderId || o.orderNumber === orderId);
+      setOrders(prev => prev.filter(o => o.id !== orderId && o.orderNumber !== orderId));
+      deleteOrderInDb(target?.dbId || target?.orderNumber || orderId).then(({ error }) => {
+        if (error) console.warn('[House of Nina] Could not delete order in cloud', error);
+      });
       triggerToast(`Order ${orderId} deleted`);
     }
     setOpenKebabId(null);
@@ -1748,7 +1505,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
       return;
     }
     const created = {
-      id: `disc-${Date.now()}`,
+      id: `disc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       code: discountForm.code.toUpperCase().trim(),
       type: discountForm.type,
       value: parseFloat(discountForm.value) || 10,
@@ -1767,18 +1524,19 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
   const handleUpdateDiscount = (e) => {
     e.preventDefault();
     if (!editingDiscount) return;
-    setDiscounts(discounts.map(d => d.id === editingDiscount.id ? editingDiscount : d));
+    const targetKey = editingDiscount.id || editingDiscount.code;
+    setDiscounts(prev => prev.map(d => (d.id || d.code) === targetKey ? { ...editingDiscount, id: d.id || `disc-${editingDiscount.code}` } : d));
     setEditingDiscount(null);
     triggerToast(`✓ Code "${editingDiscount.code}" updated`);
   };
 
-  const handleToggleDiscountStatus = (id) => {
-    setDiscounts(prev => prev.map(d => d.id === id ? { ...d, status: d.status === 'active' ? 'paused' : 'active' } : d));
+  const handleToggleDiscountStatus = (targetKey) => {
+    setDiscounts(prev => prev.map(d => (d.id || d.code) === targetKey ? { ...d, status: d.status === 'active' ? 'paused' : 'active' } : d));
   };
 
-  const handleDeleteDiscount = (id) => {
+  const handleDeleteDiscount = (targetKey) => {
     if (confirm('Delete this discount code?')) {
-      setDiscounts(prev => prev.filter(d => d.id !== id));
+      setDiscounts(prev => prev.filter(d => (d.id || d.code) !== targetKey));
       triggerToast('Discount code deleted');
     }
   };
@@ -2346,7 +2104,7 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     £{stats.totalRevenue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   <div className="statTrend">
-                    {stats.paidOrdersCount} delivered orders
+                    {stats.paidOrdersCount} {stats.paidOrdersCount === 1 ? 'paid order' : 'paid orders'}
                   </div>
                 </div>
 
@@ -2426,7 +2184,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     </tr>
                   </thead>
                   <tbody>
-                    {orders.slice(0, 4).map(o => (
+                    {orders.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--color-muted)', fontSize: '0.84rem' }}>
+                          No orders yet. New client orders will appear here.
+                        </td>
+                      </tr>
+                    ) : orders.slice(0, 4).map(o => (
                       <tr key={o.id}>
                         <td>
                           <strong>{o.orderNumber}</strong>
@@ -2500,6 +2264,12 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
 
               {/* Mobile Recent Orders Stacked Cards */}
               <div className="adminMobileCardView" role="region" aria-label="Recent orders">
+                {orders.length === 0 && (
+                  <div className="emptyStateContainer" style={{ padding: '28px 16px' }}>
+                    <h3 className="emptyStateTitle">No orders yet</h3>
+                    <p className="emptyStateDesc">New client orders will appear here.</p>
+                  </div>
+                )}
                 {orders.slice(0, 4).map(o => (
                   <div key={`recent-m-${o.id}`} className="adminMobileCard">
                     <div className="adminMobileCardHeader">
@@ -3319,29 +3089,30 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 </div>
               </div>
 
-              {/* Product Performance Analytics Cards */}
+              {/* Product Performance Analytics Cards (live data only) */}
+              {products.length > 0 && mostReviewedProduct && mostPurchasedProduct && leastPurchasedProduct && (
               <div className="productPerformanceGrid" role="region" aria-label="Product performance overview">
-                {/* 1. Most Viewed: Soft dusty rose #E8C5C3 */}
+                {/* 1. Most Reviewed: Soft dusty rose #E8C5C3 */}
                 <div className="perfCard perfCardRose">
                   <div className="perfCardTop">
                     <div className="perfIconContainer" aria-hidden="true">
-                      <Eye size={14} strokeWidth={2.4} />
+                      <Star size={14} strokeWidth={2.4} />
                     </div>
-                    <span className="perfCardBadge">Most Viewed</span>
+                    <span className="perfCardBadge">Most Reviewed</span>
                   </div>
                   <div className="perfCardContent">
                     <img 
-                      src={mostViewedProduct.image} 
-                      alt={mostViewedProduct.name} 
+                      src={mostReviewedProduct.image} 
+                      alt={mostReviewedProduct.name} 
                       className="perfThumbnail" 
                       loading="lazy"
                     />
                     <div className="perfInfo">
-                      <div className="perfProductName" title={mostViewedProduct.name}>
-                        {mostViewedProduct.name}
+                      <div className="perfProductName" title={mostReviewedProduct.name}>
+                        {mostReviewedProduct.name}
                       </div>
                       <div className="perfMetric">
-                        <strong>1,840</strong> <span>views</span>
+                        <strong>{mostReviewedCount}</strong> <span>{mostReviewedCount === 1 ? 'review' : 'reviews'}</span>
                       </div>
                     </div>
                   </div>
@@ -3393,12 +3164,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                         {leastPurchasedProduct.name}
                       </div>
                       <div className="perfMetric">
-                        <strong>{leastPurchasedUnits} sold</strong> • <span>Needs Promo</span>
+                        <strong>{leastPurchasedUnits} sold</strong> • <span>{leastPurchasedUnits === 0 ? 'No sales yet' : 'Needs Promo'}</span>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
+              )}
 
               <div className="toolbar">
                 <div className="tabs productCategoryTabs">

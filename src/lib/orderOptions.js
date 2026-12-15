@@ -7,28 +7,19 @@ export const PARTING_OPTIONS = ['Middle Part', 'Left Part', 'Right Part', 'Free 
 const DISCOUNTS_STORAGE_KEY = 'house_of_nina_admin_discounts_v3';
 export const DISCOUNTS_EVENT = 'house_of_nina_discounts_updated';
 
-const FALLBACK_DISCOUNTS = [
-  {
-    code: 'NINA10',
-    type: 'percentage',
-    value: 10,
-    minSpend: 150,
-    usageCount: 42,
-    maxUses: 100,
-    status: 'active',
-    expiresAt: '2026-12-31'
-  },
-  {
-    code: 'VIP15',
-    type: 'percentage',
-    value: 15,
-    minSpend: 300,
-    usageCount: 18,
-    maxUses: 50,
-    status: 'active',
-    expiresAt: '2026-11-30'
-  }
-];
+function normalizeDiscountList(list) {
+  if (!Array.isArray(list)) return [];
+  const seenIds = new Set();
+  return list
+    .filter(d => d && d.code)
+    .map((d, idx) => {
+      const code = String(d.code).toUpperCase().trim();
+      let id = d.id ? String(d.id) : `disc-${code}`;
+      if (seenIds.has(id)) id = `disc-${code}-${idx}`;
+      seenIds.add(id);
+      return { ...d, id, code };
+    });
+}
 
 export function getItemCustomizationSummary(item) {
   const customization = item?.customization;
@@ -51,42 +42,38 @@ export function getItemCustomizationText(item) {
 }
 
 export function getAvailableDiscounts() {
-  const byCode = new Map(FALLBACK_DISCOUNTS.map(discount => [discount.code, discount]));
-
   try {
     if (typeof window !== 'undefined') {
       const stored = JSON.parse(localStorage.getItem(DISCOUNTS_STORAGE_KEY) || '[]');
-      if (Array.isArray(stored)) {
-        stored.forEach(discount => {
-          if (discount?.code) byCode.set(String(discount.code).toUpperCase().trim(), discount);
-        });
-      }
+      return normalizeDiscountList(stored);
     }
   } catch {}
 
-  return [...byCode.values()];
+  return [];
 }
 
 export function saveAdminDiscounts(discounts) {
+  const normalized = normalizeDiscountList(discounts);
   try {
-    localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(discounts));
+    localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(normalized));
   } catch {}
   try {
     window.dispatchEvent(new CustomEvent(DISCOUNTS_EVENT));
   } catch {}
-  upsertStoreSettingInDb('discount_codes', discounts).catch(() => {});
+  upsertStoreSettingInDb('discount_codes', normalized).catch(() => {});
 }
 
 export async function refreshDiscountsFromDb() {
   const { data, error } = await fetchStoreSettingFromDb('discount_codes');
   if (error || !Array.isArray(data)) return getAvailableDiscounts();
+  const normalized = normalizeDiscountList(data);
   try {
-    localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(DISCOUNTS_STORAGE_KEY, JSON.stringify(normalized));
   } catch {}
   try {
     window.dispatchEvent(new CustomEvent(DISCOUNTS_EVENT));
   } catch {}
-  return data;
+  return normalized;
 }
 
 export function validateDiscountCode(rawCode, subtotal = 0) {

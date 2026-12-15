@@ -37,11 +37,9 @@ export default function LookReviewsModal({
         console.warn('Failed to parse stored reviews', e);
       }
 
-      const fallback = post.reviewsList || [
-        { id: `default-1-${post.id}`, author: "Maya T.", rating: 5, time: "30m ago", verified: true, text: "The lace melted seamlessly! Looks completely natural even in daylight." },
-        { id: `default-2-${post.id}`, author: "Chloe B.", rating: 5, time: "2h ago", verified: true, text: "Best hair purchase I've made this year. High density and minimal shedding." }
-      ];
-      const localReviews = storedList || fallback;
+      const localReviews = Array.isArray(storedList)
+        ? storedList.filter(r => r && !String(r.id || '').startsWith('default-'))
+        : [];
       setReviews(localReviews);
       setSuccessMessage(false);
       setReviewText('');
@@ -95,14 +93,14 @@ export default function LookReviewsModal({
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
-    if (!reviewText.trim() || isSubmitting) return;
+    if (!authorName.trim() || !reviewText.trim() || isSubmitting) return;
     setIsSubmitting(true);
 
     const newRev = {
       id: `rev-${Date.now()}`,
       productId: post.id,
-      author: authorName.trim() || "House of Nina Client",
-      client: authorName.trim() || "House of Nina Client",
+      author: authorName.trim(),
+      client: authorName.trim(),
       productName: title,
       rating: rating,
       time: "Just now",
@@ -217,14 +215,14 @@ export default function LookReviewsModal({
             {successMessage && (
               <div className="look-review-success-toast animate-pop">
                 <CheckCircle2 size={16} />
-                <span>Your review has been submitted to the atelier team and is awaiting approval.</span>
+                <span>Your review has been submitted and is awaiting approval.</span>
               </div>
             )}
 
             <div className="look-comments-list">
               {reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected' && r.status !== 'declined').length === 0 ? (
                 <p style={{ fontSize: '12px', color: '#8C8074', fontStyle: 'italic', padding: '16px 0', margin: 0 }}>
-                  Be the first to leave an approved review for this piece.
+                  Be the first to leave a review for this piece.
                 </p>
               ) : (
                 reviews.filter(r => r.status !== 'pending' && r.status !== 'awaiting_approval' && r.status !== 'rejected' && r.status !== 'declined').map((rev) => (
@@ -283,11 +281,12 @@ export default function LookReviewsModal({
             <form onSubmit={handleSubmitReview} className="look-add-review-form">
               <input
                 type="text"
-                placeholder="Your name (optional)"
+                placeholder="Your name"
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 className="look-author-input"
                 maxLength={40}
+                required
               />
               <div className="look-comment-input-row">
                 <textarea
@@ -301,7 +300,7 @@ export default function LookReviewsModal({
                 <button 
                   type="submit" 
                   className="look-post-btn"
-                  disabled={!reviewText.trim() || isSubmitting}
+                  disabled={!authorName.trim() || !reviewText.trim() || isSubmitting}
                 >
                   {isSubmitting ? 'Sending...' : 'Post'}
                 </button>
