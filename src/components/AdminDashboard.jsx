@@ -4476,6 +4476,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                       ))}
                     </tbody>
                   </table>
+                  {subscribers.length === 0 && (
+                    <div className="emptyStateCard">
+                      <BellRing size={28} color="var(--color-text-tertiary)" style={{ marginBottom: '12px' }} />
+                      <h3 className="emptyStateTitle">No subscribers yet</h3>
+                      <p className="emptyStateSubtitle">Restock alert and newsletter sign-ups will appear here.</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -4537,6 +4544,13 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     </div>
                   </div>
                 ))}
+                {subscribers.length === 0 && (
+                  <div className="emptyStateCard">
+                    <BellRing size={28} color="var(--color-text-tertiary)" style={{ marginBottom: '12px' }} />
+                    <h3 className="emptyStateTitle">No subscribers yet</h3>
+                    <p className="emptyStateSubtitle">Restock alert and newsletter sign-ups will appear here.</p>
+                  </div>
+                )}
               </div>
             </>
           )}

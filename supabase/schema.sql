@@ -102,6 +102,12 @@ CREATE POLICY "Allow updating orders"
     ON public.orders FOR UPDATE 
     USING (true);
 
+-- Allow deleting orders from Admin Dashboard
+DROP POLICY IF EXISTS "Allow deleting orders" ON public.orders;
+CREATE POLICY "Allow deleting orders"
+    ON public.orders FOR DELETE
+    USING (true);
+
 -- Allow public read of shipping rates
 DROP POLICY IF EXISTS "Allow reading shipping rates" ON public.shipping_rates;
 CREATE POLICY "Allow reading shipping rates" 

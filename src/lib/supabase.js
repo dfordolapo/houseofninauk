@@ -89,7 +89,11 @@ export async function fetchOrdersFromDb() {
       .select('*')
       .order('created_at', { ascending: false });
 
-    return { data, error, source: 'supabase' };
+    const visible = Array.isArray(data)
+      ? data.filter(o => String(o?.fulfillment_status || '').toLowerCase() !== 'deleted')
+      : data;
+
+    return { data: visible, error, source: 'supabase' };
   } catch (err) {
     return { data: null, error: err, source: 'fallback' };
   }
@@ -126,12 +130,23 @@ export async function deleteOrderInDb(referenceOrId) {
 
   try {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referenceOrId);
-    const query = supabase.from('orders').delete();
-    const { error } = isUuid
-      ? await query.eq('id', referenceOrId)
-      : await query.eq('reference', referenceOrId);
+    const delQuery = supabase.from('orders').delete();
+    const { data: deletedRows, error: delError } = isUuid
+      ? await delQuery.eq('id', referenceOrId).select('id')
+      : await delQuery.eq('reference', referenceOrId).select('id');
 
-    return { data: null, error, source: 'supabase' };
+    // If hard DELETE succeeded and removed the row, we're done
+    if (!delError && Array.isArray(deletedRows) && deletedRows.length > 0) {
+      return { data: deletedRows, error: null, source: 'supabase' };
+    }
+
+    // Fallback when Supabase RLS has no DELETE policy on orders: mark as deleted via UPDATE
+    const updQuery = supabase.from('orders').update({ fulfillment_status: 'deleted' });
+    const { data: updatedRows, error: updError } = isUuid
+      ? await updQuery.eq('id', referenceOrId).select('id')
+      : await updQuery.eq('reference', referenceOrId).select('id');
+
+    return { data: updatedRows, error: updError || delError, source: 'supabase' };
   } catch (err) {
     return { data: null, error: err, source: 'fallback' };
   }
@@ -152,6 +167,10 @@ export async function lookupOrderByReference(reference) {
       .select('*')
       .ilike('reference', cleanRef)
       .maybeSingle();
+
+    if (data && String(data.fulfillment_status || '').toLowerCase() === 'deleted') {
+      return { data: null, error: null, source: 'supabase' };
+    }
 
     return { data, error, source: 'supabase' };
   } catch (err) {
