@@ -15604,20 +15604,20 @@ video::-moz-media-controls {
   color: #8C8074;
 }
 
-/* Mobile-only taller photo showcase for simple / non-customisable products with compact details */
+/* Mobile-only balanced taller photo showcase for scarves, accessories & simple non-customisable pieces */
 @media (max-width: 768px) {
-  .product-details-dialog--tall-media .quickview-media-wrap {
-    height: 410px !important;
-    min-height: 410px !important;
-    max-height: 54vh !important;
+  .modal-dialog.product-details-dialog.product-details-dialog--tall-media .quickview-media-wrap {
+    height: 340px !important;
+    min-height: 340px !important;
+    max-height: 45vh !important;
   }
 }
 
 @media (max-width: 480px) {
-  .product-details-dialog--tall-media .quickview-media-wrap {
-    height: 370px !important;
-    min-height: 370px !important;
-    max-height: 52vh !important;
+  .modal-dialog.product-details-dialog.product-details-dialog--tall-media .quickview-media-wrap {
+    height: 320px !important;
+    min-height: 320px !important;
+    max-height: 43vh !important;
   }
 }
 
