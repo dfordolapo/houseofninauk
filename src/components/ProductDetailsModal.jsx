@@ -160,11 +160,19 @@ export default function ProductDetailsModal({
   };
 
   const isWishlisted = wishlist.some(item => item.id === product.id);
+  const totalVariantRows =
+    variantGroups.length +
+    (showLegacyLengths ? 1 : 0) +
+    (product.options?.laceTypes?.length > 1 ? 1 : 0);
+  const isCompactDetails =
+    !isWigProduct &&
+    totalVariantRows <= 1 &&
+    String(product.description || '').trim().length <= 240;
 
   return (
     <div className={`modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
       <div 
-        className="modal-dialog product-details-dialog" 
+        className={`modal-dialog product-details-dialog${isCompactDetails ? ' product-details-dialog--tall-media' : ''}`} 
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 

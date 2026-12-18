@@ -15604,6 +15604,23 @@ video::-moz-media-controls {
   color: #8C8074;
 }
 
+/* Mobile-only taller photo showcase for simple / non-customisable products with compact details */
+@media (max-width: 768px) {
+  .product-details-dialog--tall-media .quickview-media-wrap {
+    height: 410px !important;
+    min-height: 410px !important;
+    max-height: 54vh !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .product-details-dialog--tall-media .quickview-media-wrap {
+    height: 370px !important;
+    min-height: 370px !important;
+    max-height: 52vh !important;
+  }
+}
+
 /* Sitewide compact typed-text font size for all inputs, textareas & selects */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.adminPortalRoot input),
 textarea:not(.adminPortalRoot textarea),
