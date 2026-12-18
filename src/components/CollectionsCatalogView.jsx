@@ -156,6 +156,8 @@ export default function CollectionsCatalogView({
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(null);
   const dropdownContainerRef = useRef(null);
+  // Stable per-visit shuffle ranks so products start shuffled before filtering without jumping on re-renders
+  const shuffleOrderRef = useRef(new Map());
 
   useEffect(() => {
     if (initialCategory) {
@@ -253,6 +255,12 @@ export default function CollectionsCatalogView({
 
   // Filter products by collection and active filter parameters
   const catalogProducts = Array.isArray(products) && products.length ? products : FEATURED_PRODUCTS;
+  catalogProducts.forEach((p, idx) => {
+    const key = p?.id ?? p?.name ?? idx;
+    if (!shuffleOrderRef.current.has(key)) {
+      shuffleOrderRef.current.set(key, Math.random());
+    }
+  });
   const filteredProducts = catalogProducts.filter(p => {
     // 1. Collection Tab Filter
     const prodCat = String(p.category || p.categoryName || '').toLowerCase();
@@ -319,12 +327,17 @@ export default function CollectionsCatalogView({
     return true;
   });
 
-  // Sort products
+  // Sort products (shuffled initially before filters/explicit sort are applied)
   const displayProducts = [...filteredProducts].sort((a, b) => {
     if (sortBy === 'price-low') return a.price - b.price;
     if (sortBy === 'price-high') return b.price - a.price;
     if (sortBy === 'rating') return (b.rating || 5) - (a.rating || 5);
-    return 0; // 'featured' keep curated order
+    if (activeFiltersCount === 0) {
+      const rankA = shuffleOrderRef.current.get(a?.id ?? a?.name) ?? 0;
+      const rankB = shuffleOrderRef.current.get(b?.id ?? b?.name) ?? 0;
+      return rankA - rankB;
+    }
+    return 0;
   });
 
   const getFilterCurrentLabel = (key) => {

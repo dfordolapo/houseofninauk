@@ -50,10 +50,12 @@ export default function AdminSelect({
           justifyContent: 'space-between',
           gap: '8px',
           padding: '6px 9px',
-          border: open ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
+          border: open
+            ? '1px solid var(--color-primary, var(--color-deep-espresso, #16110F))'
+            : '1px solid var(--color-border, rgba(90, 70, 50, 0.2))',
           borderRadius: '7px',
           background: '#FAF8F5',
-          color: 'var(--color-text)',
+          color: 'var(--color-text, var(--color-deep-espresso, #16110F))',
           fontSize: '0.68rem',
           fontWeight: 500,
           fontFamily: 'inherit',
@@ -70,7 +72,7 @@ export default function AdminSelect({
           size={13}
           style={{
             flexShrink: 0,
-            color: 'var(--color-text-secondary)',
+            color: 'var(--color-text-secondary, var(--color-espresso-muted, #54443E))',
             transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 0.16s ease'
           }}
@@ -87,7 +89,7 @@ export default function AdminSelect({
             right: 0,
             zIndex: 10050,
             background: '#FAF8F5',
-            border: '1px solid var(--color-border)',
+            border: '1px solid var(--color-border, rgba(90, 70, 50, 0.2))',
             borderRadius: '9px',
             boxShadow: '0 10px 26px rgba(28, 22, 20, 0.14)',
             padding: '4px',
@@ -116,8 +118,12 @@ export default function AdminSelect({
                   padding: '6px 8px',
                   border: 'none',
                   borderRadius: '6px',
-                  background: isActive ? 'var(--color-primary)' : 'transparent',
-                  color: isActive ? '#FAF8F5' : 'var(--color-text)',
+                  background: isActive
+                    ? 'var(--color-primary, var(--color-deep-espresso, #16110F))'
+                    : 'transparent',
+                  color: isActive
+                    ? '#FAF8F5'
+                    : 'var(--color-text, var(--color-deep-espresso, #16110F))',
                   fontSize: '0.68rem',
                   fontWeight: isActive ? 600 : 500,
                   fontFamily: 'inherit',
@@ -128,7 +134,7 @@ export default function AdminSelect({
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {opt.label}
                 </span>
-                {isActive && <Check size={12} />}
+                {isActive && <Check size={12} color="#FAF8F5" />}
               </button>
             );
           })}
