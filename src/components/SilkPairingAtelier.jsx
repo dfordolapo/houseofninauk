@@ -108,7 +108,25 @@ export default function SilkPairingAtelier({
   const [isAdded, setIsAdded] = useState(false);
   const [loadSeed] = useState(() => Math.floor(Math.random() * 1000000) + 1);
   const [preferTotePairing] = useState(() => Math.random() < 0.35);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(max-width: 900px)').matches
+      : false
+  );
   const catalogProducts = useCatalog();
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 900px)');
+    const handleViewportChange = (e) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    if (mq.addEventListener) {
+      mq.addEventListener('change', handleViewportChange);
+      return () => mq.removeEventListener('change', handleViewportChange);
+    }
+    mq.addListener(handleViewportChange);
+    return () => mq.removeListener(handleViewportChange);
+  }, []);
 
   useEffect(() => {
     refreshComboDealsFromDb()
@@ -161,20 +179,44 @@ export default function SilkPairingAtelier({
   );
 
   // Sometimes lead with Totes + Accessories when tote bags exist; otherwise Hair + Accessories/Scarves
+  const thumbLimit = isMobileViewport ? 3 : 6;
+  const shuffledCatalog = shuffleOnce(catalogProducts, loadSeed + 53);
   const useToteMode = preferTotePairing && totes.length > 0 && accessoriesAndScarves.length > 0;
-  const leftOptions = [...(useToteMode ? totes : wigs)];
-  const rightOptions = [...(accessoriesAndScarves.length > 0 ? accessoriesAndScarves : [...totes, ...wigs])];
+  const leftPool = [...(useToteMode ? totes : wigs)];
+  const rightPool = [...(accessoriesAndScarves.length > 0 ? accessoriesAndScarves : [...totes, ...wigs])];
 
   // Also include any Admin-curated combo products
   comboDeals.forEach(deal => {
     const p1 = resolveProduct(deal.primaryProductId, deal.primaryProductName);
     const p2 = resolveProduct(deal.secondaryProductId, deal.secondaryProductName);
-    if (p1 && !leftOptions.some(item => item.id === p1.id)) leftOptions.push(p1);
-    if (p2 && !rightOptions.some(item => item.id === p2.id)) rightOptions.push(p2);
+    if (p1 && !leftPool.some(item => item.id === p1.id)) leftPool.push(p1);
+    if (p2 && !rightPool.some(item => item.id === p2.id)) rightPool.push(p2);
   });
 
-  if (leftOptions.length === 0) leftOptions.push(...catalogProducts.slice(0, 4));
-  if (rightOptions.length === 0) rightOptions.push(...catalogProducts.slice(0, 4));
+  // Top up each side to reach the target thumbnail count (6 on web, 3 on mobile)
+  shuffledCatalog.forEach(item => {
+    if (leftPool.length < thumbLimit && !leftPool.some(existing => existing.id === item.id)) {
+      leftPool.push(item);
+    }
+  });
+  const leftInitialIds = new Set(leftPool.slice(0, thumbLimit).map(item => item.id));
+  shuffledCatalog.forEach(item => {
+    if (
+      rightPool.length < thumbLimit &&
+      !rightPool.some(existing => existing.id === item.id) &&
+      !leftInitialIds.has(item.id)
+    ) {
+      rightPool.push(item);
+    }
+  });
+  shuffledCatalog.forEach(item => {
+    if (rightPool.length < thumbLimit && !rightPool.some(existing => existing.id === item.id)) {
+      rightPool.push(item);
+    }
+  });
+
+  if (leftPool.length === 0) leftPool.push(...catalogProducts.slice(0, thumbLimit));
+  if (rightPool.length === 0) rightPool.push(...catalogProducts.slice(0, thumbLimit));
 
   const activeCombo = activeComboId && activeComboId !== 'custom'
     ? (comboDeals.find(c => c.id === activeComboId) || null)
@@ -186,8 +228,21 @@ export default function SilkPairingAtelier({
     ? resolveProduct(activeCombo.secondaryProductId, activeCombo.secondaryProductName)
     : null;
 
-  const activeWig = comboPrimary || leftOptions[selectedWigIndex] || leftOptions[0] || FEATURED_PRODUCTS[0];
-  const activeScarf = comboSecondary || rightOptions[selectedScarfIndex] || rightOptions[0] || FEATURED_PRODUCTS.find(p => p.category === 'Scarves') || FEATURED_PRODUCTS[0];
+  const pickVisibleOptions = (pool, priorityItem, limit) => {
+    const sliced = pool.slice(0, limit);
+    if (priorityItem && !sliced.some(item => item.id === priorityItem.id)) {
+      return [priorityItem, ...sliced.slice(0, Math.max(0, limit - 1))];
+    }
+    return sliced;
+  };
+
+  const leftOptions = pickVisibleOptions(leftPool, comboPrimary, thumbLimit);
+  const rightOptions = pickVisibleOptions(rightPool, comboSecondary, thumbLimit);
+
+  const safeLeftIdx = selectedWigIndex < leftOptions.length ? selectedWigIndex : 0;
+  const safeRightIdx = selectedScarfIndex < rightOptions.length ? selectedScarfIndex : 0;
+  const activeWig = comboPrimary || leftOptions[safeLeftIdx] || leftOptions[0] || FEATURED_PRODUCTS[0];
+  const activeScarf = comboSecondary || rightOptions[safeRightIdx] || rightOptions[0] || FEATURED_PRODUCTS.find(p => p.category === 'Scarves') || FEATURED_PRODUCTS[0];
 
   const isWigWishlisted = wishlist.some(item => item.id === activeWig.id);
   const isScarfWishlisted = wishlist.some(item => item.id === activeScarf.id);
