@@ -15,6 +15,7 @@ import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import { NAV_LINKS, HOUSE_COLLECTIONS_CONFIG } from './data/wigData';
 import { detectVisitorLocation, subscribeToLocation, getStoredLocation, SUPPORTED_LOCATIONS } from './lib/location';
+import { initFlyToNavTracker, launchFlyToNav } from './lib/flyToNav';
 import CookieConsentBanner from './components/CookieConsentBanner';
 import { useCatalog } from './lib/catalog';
 
@@ -442,7 +443,15 @@ export default function App() {
   }, [wishlist]);
 
   // Toggle product in wishlist
+  useEffect(() => {
+    initFlyToNavTracker();
+  }, []);
+
   const handleToggleSave = (post) => {
+    const alreadySaved = wishlist.some(item => item.id === post.id);
+    if (!alreadySaved) {
+      launchFlyToNav('wishlist');
+    }
     setWishlist(prev => {
       const exists = prev.find(item => item.id === post.id);
       if (exists) {
@@ -607,6 +616,7 @@ export default function App() {
   };
 
   const handleAddToCart = (product, { isSilent = false } = {}) => {
+    launchFlyToNav('cart');
     const safeCartId = product.cartId || (product.id ? `${product.id}-${Date.now()}` : `cart-item-${Date.now()}`);
     const productWithCartId = { ...product, cartId: safeCartId };
     setCartItems(prev => {
