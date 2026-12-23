@@ -83,7 +83,8 @@ function extractCustomerFromIntent(pi) {
   const charge = pi?.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : null;
   const pm = pi?.payment_method && typeof pi.payment_method === 'object' ? pi.payment_method : null;
   const billing = charge?.billing_details || pm?.billing_details || {};
-  const shipping = pi?.shipping || {};
+  const pmBilling = pm?.billing_details || {};
+  const shipping = pi?.shipping || charge?.shipping || {};
   const meta = pi?.metadata || {};
 
   const pickName = (...candidates) => {
@@ -100,21 +101,21 @@ function extractCustomerFromIntent(pi) {
     return '';
   };
 
-  const line1 = shipping.address?.line1 || billing.address?.line1 || meta.shippingAddressLine1 || '';
-  const line2 = shipping.address?.line2 || billing.address?.line2 || meta.shippingAddressLine2 || '';
+  const line1 = shipping.address?.line1 || billing.address?.line1 || pmBilling.address?.line1 || meta.shippingAddressLine1 || '';
+  const line2 = shipping.address?.line2 || billing.address?.line2 || pmBilling.address?.line2 || meta.shippingAddressLine2 || '';
   const address = [line1, line2].filter(Boolean).join(', ');
-  const city = shipping.address?.city || billing.address?.city || meta.shippingCity || '';
-  const state = shipping.address?.state || billing.address?.state || meta.shippingState || '';
-  const postalCode = shipping.address?.postal_code || billing.address?.postal_code || meta.shippingPostalCode || '';
+  const city = shipping.address?.city || billing.address?.city || pmBilling.address?.city || meta.shippingCity || '';
+  const state = shipping.address?.state || billing.address?.state || pmBilling.address?.state || meta.shippingState || '';
+  const postalCode = shipping.address?.postal_code || billing.address?.postal_code || pmBilling.address?.postal_code || meta.shippingPostalCode || '';
   const countryCode = String(
-    shipping.address?.country || billing.address?.country || meta.shippingCountry || 'GB'
+    shipping.address?.country || billing.address?.country || pmBilling.address?.country || meta.shippingCountry || 'GB'
   ).toUpperCase();
   const country = meta.shippingCountryName || COUNTRY_NAME_MAP[countryCode] || countryCode || 'United Kingdom';
 
   return {
-    fullName: pickName(shipping.name, billing.name, meta.customerName),
-    email: pickEmail(billing.email, pi?.receipt_email, meta.customerEmail),
-    phone: String(shipping.phone || billing.phone || meta.customerPhone || '').trim(),
+    fullName: pickName(shipping.name, billing.name, pmBilling.name, meta.customerName),
+    email: pickEmail(billing.email, pmBilling.email, pi?.receipt_email, meta.customerEmail),
+    phone: String(shipping.phone || billing.phone || pmBilling.phone || meta.customerPhone || '').trim(),
     address,
     city,
     state,
@@ -225,19 +226,23 @@ export default async function handler(req, res) {
 
       let recentIntents = null;
       const repaired = [];
+      const diagnostics = [];
 
       for (const row of activeRows) {
         let pi = null;
+        let retrieveError = null;
         if (row.stripe_payment_intent_id) {
           try {
             pi = await stripe.paymentIntents.retrieve(row.stripe_payment_intent_id, {
               expand: ['latest_charge', 'payment_method']
             });
           } catch (e) {
+            retrieveError = e.message;
             console.warn(`[sync-stripe-order] Could not retrieve ${row.stripe_payment_intent_id}:`, e.message);
           }
-        } else {
-          // Fallback: match by metadata.orderReference or exact amount + close timestamp
+        }
+        if (!pi) {
+          // Fallback: match by metadata.orderReference, or succeeded intent near order timestamp
           if (!recentIntents) {
             const list = await stripe.paymentIntents.list({
               limit: 30,
@@ -251,15 +256,31 @@ export default async function handler(req, res) {
             if (candidate.metadata?.orderReference && candidate.metadata.orderReference === row.reference) {
               return true;
             }
-            if (candidate.status === 'succeeded' && candidate.amount === rowAmountMinor && rowTime) {
+            if (candidate.status === 'succeeded' && rowTime) {
               const piTime = (candidate.created || 0) * 1000;
-              return Math.abs(piTime - rowTime) <= 20 * 60 * 1000;
+              const withinWindow = Math.abs(piTime - rowTime) <= 60 * 60 * 1000;
+              const exactOrCloseAmount =
+                candidate.amount === rowAmountMinor ||
+                Math.abs((candidate.amount || 0) - rowAmountMinor) <= 3000;
+              return withinWindow && exactOrCloseAmount;
             }
             return false;
           }) || null;
         }
 
-        if (!pi) continue;
+        if (!pi) {
+          diagnostics.push({
+            reference: row.reference,
+            hasStripePiId: Boolean(row.stripe_payment_intent_id),
+            piMatched: false,
+            retrieveError,
+            rowPaymentMethod: row.payment_method,
+            hasName: !isPlaceholderName(row.client_name),
+            hasEmail: !isPlaceholderEmail(row.email),
+            hasAddress: Boolean(row.shipping_address?.address || row.shipping_address?.line1)
+          });
+          continue;
+        }
 
         const { updates, extracted, paymentMethod } = mergeOrderUpdatesFromIntent(row, pi);
         const existingAddr = row.shipping_address || {};
@@ -270,33 +291,71 @@ export default async function handler(req, res) {
           updates.payment_method !== row.payment_method ||
           updates.stripe_payment_intent_id !== row.stripe_payment_intent_id ||
           (updates.shipping_address?.address && updates.shipping_address.address !== (existingAddr.address || existingAddr.line1)) ||
-          (updates.shipping_address?.postalCode && updates.shipping_address.postalCode !== existingAddr.postalCode);
+          (updates.shipping_address?.city && updates.shipping_address.city !== existingAddr.city) ||
+          (updates.shipping_address?.postalCode && updates.shipping_address.postalCode !== (existingAddr.postalCode || existingAddr.postal_code));
+
+        let updateError = null;
+        let didRepair = false;
 
         if (needsUpdate) {
-          const { data: updatedRow, error: updErr } = await supabase
+          let { data: updatedRow, error: updErr } = await supabase
             .from('orders')
             .update(updates)
             .eq('id', row.id)
             .select()
             .single();
 
-          if (!updErr && updatedRow) {
+          if (updErr) {
+            const { updated_at: _omit, ...withoutUpdatedAt } = updates;
+            const retry = await supabase
+              .from('orders')
+              .update(withoutUpdatedAt)
+              .eq('id', row.id)
+              .select()
+              .single();
+            updatedRow = retry.data;
+            updErr = retry.error;
+          }
+
+          if (updErr) {
+            updateError = updErr.message;
+          } else if (updatedRow) {
+            didRepair = true;
             repaired.push({
               id: updatedRow.id,
               reference: updatedRow.reference,
-              client_name: updatedRow.client_name,
-              email: updatedRow.email,
               payment_method: updatedRow.payment_method,
-              shipping_address: updatedRow.shipping_address,
-              stripe_payment_intent_id: updatedRow.stripe_payment_intent_id,
-              extracted,
-              paymentMethod
+              hasName: !isPlaceholderName(updatedRow.client_name),
+              hasEmail: !isPlaceholderEmail(updatedRow.email),
+              hasAddress: Boolean(updatedRow.shipping_address?.address || updatedRow.shipping_address?.line1),
+              hasCity: Boolean(updatedRow.shipping_address?.city),
+              hasPostalCode: Boolean(updatedRow.shipping_address?.postalCode)
             });
           }
         }
+
+        diagnostics.push({
+          reference: row.reference,
+          hasStripePiId: Boolean(row.stripe_payment_intent_id),
+          piMatched: true,
+          piStatus: pi.status,
+          piPaymentMethod: paymentMethod.label,
+          rowPaymentMethod: didRepair ? updates.payment_method : row.payment_method,
+          needsUpdate,
+          didRepair,
+          updateError,
+          hasName: !isPlaceholderName(didRepair ? updates.client_name : row.client_name),
+          hasEmail: !isPlaceholderEmail(didRepair ? updates.email : row.email),
+          hasAddress: Boolean((didRepair ? updates.shipping_address : existingAddr)?.address || (didRepair ? updates.shipping_address : existingAddr)?.line1),
+          hasCity: Boolean((didRepair ? updates.shipping_address : existingAddr)?.city),
+          hasPostalCode: Boolean((didRepair ? updates.shipping_address : existingAddr)?.postalCode || (didRepair ? updates.shipping_address : existingAddr)?.postal_code),
+          extractedHasName: Boolean(extracted.fullName),
+          extractedHasEmail: Boolean(extracted.email),
+          extractedHasAddress: Boolean(extracted.address)
+        });
       }
 
-      return res.status(200).json({ ok: true, checked: activeRows.length, repairedCount: repaired.length, repaired });
+      return res.status(200).json({ ok: true, checked: activeRows.length, repairedCount: repaired.length, repaired, diagnostics });
     }
 
     // Mode 2: Retrieve (and optionally repair) a single Stripe PaymentIntent
