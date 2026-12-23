@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, ChevronDown, HelpCircle, MessageCircle, Mail } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 const FAQ_ITEMS = [
   {
@@ -38,6 +39,7 @@ const FAQ_ITEMS = [
 export default function FaqModal({ isOpen, onClose }) {
   const [openIndex, setOpenIndex] = useState(null);
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   if (!isOpen) return null;
 
@@ -49,13 +51,15 @@ export default function FaqModal({ isOpen, onClose }) {
     >
       <div 
         className="modal-dialog faq-modal-dialog" 
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="House of Nina Client FAQs"
       >
+        <ModalDragHandle dragHandleProps={dragHandleProps} />
         {/* HEADER */}
-        <div className="faq-modal-header">
+        <div className="faq-modal-header" {...dragHandleProps}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
               <span className="section-label" style={{ margin: 0 }}>Client Support</span>

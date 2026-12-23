@@ -3,6 +3,7 @@ import { X, Star, Heart, Send, Check, CheckCircle2, ShoppingBag } from 'lucide-r
 import { fetchReviewsFromDb, submitReviewInDb } from '../lib/supabase';
 import { getStoredLocation, subscribeToLocation, SUPPORTED_LOCATIONS } from '../lib/location';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 export default function LookReviewsModal({
   isOpen,
@@ -20,6 +21,7 @@ export default function LookReviewsModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [locationName, setLocationName] = useState(() => (getStoredLocation() || SUPPORTED_LOCATIONS[0]).name);
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => subscribeToLocation(() => {
     setLocationName((getStoredLocation() || SUPPORTED_LOCATIONS[0]).name);
@@ -157,7 +159,8 @@ export default function LookReviewsModal({
 
   return (
     <div className="look-reviews-backdrop animate-fade-in" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="look-reviews-dialog animate-scale-up" onClick={(e) => e.stopPropagation()}>
+      <div className="look-reviews-dialog animate-scale-up" style={sheetStyle} onClick={(e) => e.stopPropagation()}>
+        <ModalDragHandle dragHandleProps={dragHandleProps} overlay />
         
         {/* Left Side: Product / Look Image Showcase */}
         <div className="look-reviews-media-col">
@@ -172,7 +175,7 @@ export default function LookReviewsModal({
         <div className="look-reviews-content-col">
           
           {/* Header */}
-          <div className="look-reviews-col-header">
+          <div className="look-reviews-col-header" {...dragHandleProps}>
             <div className="look-reviews-author-meta">
               <div className="look-author-avatar-wrap">
                 <img 

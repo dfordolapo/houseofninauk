@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Droplets, Wind, ShieldCheck, Moon, ShoppingBag, ChevronLeft, ChevronRight, Pause } from 'lucide-react';
 import { CARE_GUIDE_DATA } from '../data/wigData';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 const ICONS = [Droplets, ShieldCheck, Wind, Moon];
 
@@ -13,6 +14,7 @@ export default function CareGuideModal({ isOpen, onClose, onShopCollections }) {
   const touchStartRef = useRef(null);
   const lastToggleTimeRef = useRef(0);
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   const tips = CARE_GUIDE_DATA.tips;
   const currentTip = tips[activeIndex] || tips[0];
@@ -121,13 +123,15 @@ export default function CareGuideModal({ isOpen, onClose, onShopCollections }) {
     >
       <div 
         className="modal-dialog care-modal-dialog care-modal-cinematic" 
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="House of Nina Wig Care Guide"
       >
+        <ModalDragHandle dragHandleProps={dragHandleProps} overlay variant="dark" />
         {/* TOP BAR / CONTROLS OVERLAY */}
-        <div className="care-cinematic-header">
+        <div className="care-cinematic-header" {...dragHandleProps}>
           <div className="care-cinematic-badge">
             <span className="care-step-tag">RITUAL {currentTip.step} OF 0{tips.length}</span>
             <span className="care-step-divider">•</span>

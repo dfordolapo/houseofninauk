@@ -178,6 +178,33 @@ export async function lookupOrderByReference(reference) {
   }
 }
 
+/**
+ * Looks up all non-deleted orders for a customer email address (used by My Orders modal).
+ */
+export async function lookupOrdersByEmail(email) {
+  if (!isSupabaseConfigured || !supabase || !email) {
+    return { data: [], error: null, source: 'local' };
+  }
+
+  try {
+    const cleanEmail = String(email).trim().toLowerCase();
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .ilike('email', cleanEmail)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    const visible = Array.isArray(data)
+      ? data.filter(o => String(o?.fulfillment_status || '').toLowerCase() !== 'deleted')
+      : [];
+
+    return { data: visible, error, source: 'supabase' };
+  } catch (err) {
+    return { data: [], error: err, source: 'fallback' };
+  }
+}
+
 // ============================================================================
 // SHIPPING RATES & SETTINGS API
 // ============================================================================

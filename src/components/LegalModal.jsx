@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, FileText, Truck, AlertCircle, Mail, ExternalLink, Printer } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => {
     if (initialTab) {
@@ -21,13 +23,15 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
     >
       <div 
         className="legal-modal-dialog" 
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="House of Nina Legal Policies"
       >
+        <ModalDragHandle dragHandleProps={dragHandleProps} />
         {/* MODAL HEADER */}
-        <div className="legal-modal-header">
+        <div className="legal-modal-header" {...dragHandleProps}>
           <div className="legal-modal-title-wrap">
             <div className="legal-modal-badge-row">
               <span className="section-label" style={{ margin: 0 }}>Legal &amp; Compliance</span>

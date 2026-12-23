@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Check, CheckCircle2, ShoppingBag, X, ArrowRight, Star, Plus } from 'lucide-react';
 import { BAG_SUGGESTIONS } from '../data/wigData';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 export default function AddedToBagModal({ 
   isOpen, 
@@ -13,6 +14,7 @@ export default function AddedToBagModal({
 }) {
   const [addedSuggestions, setAddedSuggestions] = useState({});
   useScrollLock(isOpen && Boolean(addedProduct));
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen: isOpen && Boolean(addedProduct), onClose });
 
   if (!isOpen || !addedProduct) return null;
 
@@ -47,10 +49,11 @@ export default function AddedToBagModal({
 
   return (
     <div className="added-modal-backdrop animate-fade-in" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="added-modal-container animate-scale-up" onClick={(e) => e.stopPropagation()}>
+      <div className="added-modal-container animate-scale-up" style={sheetStyle} onClick={(e) => e.stopPropagation()}>
+        <ModalDragHandle dragHandleProps={dragHandleProps} />
         
         {/* Modal Top Notification Bar */}
-        <div className="added-modal-header">
+        <div className="added-modal-header" {...dragHandleProps}>
           <div className="added-status-pill">
             <CheckCircle2 size={18} className="added-check-icon" />
             <span className="added-status-text">Added to Your Bag</span>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useScrollLock } from '../lib/scrollLock';
+import { downloadOrderPdf, printPortalDocument } from '../lib/receiptPdf';
 import { createPortal } from 'react-dom';
 import { 
   LayoutDashboard, ShoppingBag, Package, Star, Settings, 
@@ -5836,20 +5837,63 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                   Placed on {new Date(viewOrderDetails.createdAt).toLocaleString('en-GB')}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btnPrimary"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  window.print();
-                }}
-                style={{ fontSize: '0.68rem', padding: '6px 12px', minHeight: '34px' }}
-                aria-label={`Print packing slip for order ${viewOrderDetails.orderNumber}`}
-              >
-                <Printer size={13} />
-                <span>Print Slip</span>
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btnSecondary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    downloadOrderPdf(
+                      {
+                        documentTitle: 'Studio Packing Slip',
+                        subtitle: 'House of Nina Studio  |  orders@houseofnina.co.uk',
+                        orderNumber: viewOrderDetails.orderNumber,
+                        date: new Date(viewOrderDetails.createdAt).toLocaleString('en-GB'),
+                        customer: viewOrderDetails.customer || {},
+                        items: (viewOrderDetails.items || []).map((it) => ({
+                          ...it,
+                          customizationSummary: getItemCustomizationSummary(it)
+                        })),
+                        subtotal: Number(viewOrderDetails.subtotal || viewOrderDetails.total || 0).toFixed(2),
+                        shippingCost: Number(viewOrderDetails.shippingCost || 0) > 0
+                          ? `£${Number(viewOrderDetails.shippingCost).toFixed(2)}`
+                          : 'Free',
+                        discount: Number(viewOrderDetails.discount || 0) > 0
+                          ? `- £${Number(viewOrderDetails.discount).toFixed(2)}`
+                          : null,
+                        total: Number(viewOrderDetails.total || 0).toFixed(2),
+                        currencySymbol: '£',
+                        paymentMethod: viewOrderDetails.paymentMethod || '',
+                        paymentStatus: viewOrderDetails.paymentStatus || 'Paid',
+                        deliveryMethod: viewOrderDetails.courier || viewOrderDetails.deliveryMethod || 'Standard Delivery',
+                        trackingNumber: viewOrderDetails.trackingNumber || '',
+                        notes: viewOrderDetails.orderNote || viewOrderDetails.notes || ''
+                      },
+                      `House-of-Nina-Packing-Slip-${viewOrderDetails.orderNumber}.pdf`
+                    );
+                  }}
+                  style={{ fontSize: '0.68rem', padding: '6px 11px', minHeight: '34px' }}
+                  aria-label={`Save packing slip PDF for order ${viewOrderDetails.orderNumber}`}
+                >
+                  <Download size={13} />
+                  <span>Save PDF</span>
+                </button>
+                <button
+                  type="button"
+                  className="btnPrimary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    printPortalDocument('hn-printing-packing-slip');
+                  }}
+                  style={{ fontSize: '0.68rem', padding: '6px 12px', minHeight: '34px' }}
+                  aria-label={`Print packing slip for order ${viewOrderDetails.orderNumber}`}
+                >
+                  <Printer size={13} />
+                  <span>Print Slip</span>
+                </button>
+              </div>
             </div>
 
             {/* Visual Lifeline Tracker (Confirmed -> Processing -> Shipped -> Delivered) */}

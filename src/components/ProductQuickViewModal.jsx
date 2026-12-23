@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Play, Pause, Volume2, VolumeX, ArrowRight, Eye, Heart, ShoppingBag, Check, LoaderCircle } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 import { isWebpMedia } from '../lib/webpMedia';
 import { getProductVariantGroups, isProductCustomizable } from './ProductVariantsEditor';
 
@@ -27,6 +28,7 @@ export default function ProductQuickViewModal({
   const [added, setAdded] = useState(false);
   const videoRef = useRef(null);
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   const handleQuickAdd = (e) => {
     e.stopPropagation();
@@ -131,11 +133,13 @@ export default function ProductQuickViewModal({
     <div className={`modal-backdrop pure-video-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
       <div 
         className="pure-video-modal-dialog" 
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label={`${product.name} Video Quick View`}
       >
+        <ModalDragHandle dragHandleProps={dragHandleProps} overlay variant="dark" />
         {/* Floating Close Button */}
         <button 
           type="button" 

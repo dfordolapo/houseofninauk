@@ -6,6 +6,7 @@ import {
   Check, 
   Copy, 
   Printer, 
+  Download,
   Package, 
   MapPin, 
   CreditCard, 
@@ -14,6 +15,7 @@ import {
   Mail
 } from 'lucide-react';
 import { useScrollLock } from '../lib/scrollLock';
+import { downloadOrderPdf, printPortalDocument } from '../lib/receiptPdf';
 
 /**
  * ============================================================================
@@ -404,7 +406,42 @@ export default function OrderSuccessReceipt({
       e.preventDefault();
       e.stopPropagation();
     }
-    window.print();
+    printPortalDocument('hn-printing-receipt');
+  };
+
+  const handleSavePdf = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    downloadOrderPdf(
+      {
+        documentTitle: 'Official Order Receipt',
+        orderNumber: formattedOrderId,
+        date: orderDate,
+        customer: {
+          fullName: customerName,
+          email: customerEmail,
+          phone: customerPhone,
+          address: activeOrder?.customer?.address || activeOrder?.customer?.line1 || '',
+          city: activeOrder?.customer?.city || '',
+          state: activeOrder?.customer?.state || '',
+          postalCode: activeOrder?.customer?.postalCode || activeOrder?.customer?.postal_code || '',
+          country: activeOrder?.customer?.country || ''
+        },
+        items,
+        subtotal,
+        shippingCost,
+        discount,
+        total,
+        currencySymbol,
+        paymentMethod,
+        paymentStatus: isAwaitingBankTransfer ? 'Awaiting Bank Transfer' : 'Paid',
+        deliveryMethod,
+        estimatedArrival
+      },
+      `House-of-Nina-Receipt-${formattedOrderId}.pdf`
+    );
   };
 
   const printableReceiptPortal = typeof document !== 'undefined'
@@ -854,14 +891,24 @@ export default function OrderSuccessReceipt({
 
             {/* STICKY FOOTER ACTIONS */}
             <div className="order-details-footer">
-              <button
-                type="button"
-                className="order-details-print-btn"
-                onClick={handlePrint}
-              >
-                <Printer size={14} />
-                <span>Print / Save Receipt</span>
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="order-details-print-btn"
+                  onClick={handleSavePdf}
+                >
+                  <Download size={14} />
+                  <span>Save PDF</span>
+                </button>
+                <button
+                  type="button"
+                  className="order-details-print-btn"
+                  onClick={handlePrint}
+                >
+                  <Printer size={14} />
+                  <span>Print</span>
+                </button>
+              </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <button

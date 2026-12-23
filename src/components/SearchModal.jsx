@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Search, ChevronRight, Heart } from 'lucide-react';
 import { useCatalog } from '../lib/catalog';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 const POPULAR_SEARCHES = ['All Wigs', 'Silk Scarves', 'Glass Bob', 'Bone Straight', 'Body Wave', 'HD Lace'];
 
@@ -16,6 +17,7 @@ export default function SearchModal({
   const [query, setQuery] = useState('');
   const catalogProducts = useCatalog();
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   if (!isOpen) return null;
 
@@ -31,13 +33,15 @@ export default function SearchModal({
     <div className={`search-modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
       <div 
         className="search-modal-dialog" 
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="Search House of Nina Collection"
       >
+        <ModalDragHandle dragHandleProps={dragHandleProps} />
         {/* HEADER */}
-        <div className="search-modal-header">
+        <div className="search-modal-header" {...dragHandleProps}>
           <div className="search-modal-header-left">
             <div className="search-modal-badge-row">
               <span className="search-modal-brand-tag">House of Nina</span>

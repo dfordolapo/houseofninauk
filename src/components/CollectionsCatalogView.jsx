@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { FEATURED_PRODUCTS } from '../data/wigData';
 import { hasQuickViewVideo, isProductAvailable } from '../lib/catalog';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 /**
  * Filter configuration with applicable choices for House of Nina catalogue
@@ -156,6 +157,10 @@ export default function CollectionsCatalogView({
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(null);
   const dropdownContainerRef = useRef(null);
+  const { dragHandleProps: filterDragProps, sheetStyle: filterSheetStyle } = useSwipeToClose({
+    isOpen: Boolean(isMobileFilterOpen),
+    onClose: () => setIsMobileFilterOpen(false)
+  });
   // Stable per-visit shuffle ranks so products start shuffled before filtering without jumping on re-renders
   const shuffleOrderRef = useRef(new Map());
 
@@ -828,13 +833,15 @@ export default function CollectionsCatalogView({
         >
           <div 
             className="mobile-filter-drawer-sheet slide-up" 
+            style={filterSheetStyle}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Filter products"
           >
+            <ModalDragHandle dragHandleProps={filterDragProps} />
             {/* Sheet Header */}
-            <div className="drawer-header">
+            <div className="drawer-header" {...filterDragProps}>
               <div className="drawer-title-group">
                 <SlidersHorizontal size={16} />
                 <span className="drawer-title">Filters</span>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Check, ShoppingBag, Heart, Star, MessageCircle, Share2, BellRing, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 import { CAP_SIZES, PARTING_OPTIONS } from '../lib/orderOptions';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 import { isProductAvailable, saveRestockAlert } from '../lib/catalog';
 import { getProductVariantGroups, hasHairCustomizationOptions } from './ProductVariantsEditor';
 
@@ -42,6 +43,7 @@ export default function ProductDetailsModal({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const touchStartXRef = useRef(null);
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => {
     if (!isOpen) setIsLightboxOpen(false);
@@ -175,11 +177,13 @@ export default function ProductDetailsModal({
     <div className={`modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
       <div 
         className={`modal-dialog product-details-dialog${isCompactDetails ? ' product-details-dialog--tall-media' : ''}`} 
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label={`${product.name} details`}
       >
+        <ModalDragHandle dragHandleProps={dragHandleProps} overlay />
         <button 
           type="button" 
           className="modal-close-btn" 

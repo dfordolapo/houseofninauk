@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink, AlertCircle, Package, Copy, Check, FileText } from 'lucide-react';
-import { lookupOrderByReference } from '../lib/supabase';
+import { lookupOrderByReference, lookupOrdersByEmail } from '../lib/supabase';
 import { useScrollLock } from '../lib/scrollLock';
+import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 
 function normalizeStatus(rawStatus) {
   const s = String(rawStatus || 'confirmed').trim().toLowerCase();
@@ -60,7 +61,9 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
   const [activeOrder, setActiveOrder] = useState(null);
   const [copiedField, setCopiedField] = useState('');
   const [recentOrders, setRecentOrders] = useState([]);
+  const [emailLookupNotice, setEmailLookupNotice] = useState('');
   useScrollLock(isOpen);
+  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -145,7 +148,71 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
     setIsSearching(true);
     setHasSearched(true);
     setErrorMessage('');
+    setEmailLookupNotice('');
     setActiveOrder(null);
+
+    // Email lookup: recover all orders placed under this email across any device/browser
+    if (raw.includes('@')) {
+      try {
+        const { data: emailOrders, error: emailErr } = await lookupOrdersByEmail(raw);
+        if (!emailErr && Array.isArray(emailOrders) && emailOrders.length > 0) {
+          const mapped = emailOrders.map((data) => {
+            const addrObj = data.shipping_address && typeof data.shipping_address === 'object' ? data.shipping_address : {};
+            return {
+              id: data.reference,
+              orderNumber: data.reference,
+              date: data.created_at
+                ? new Date(data.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+                : '',
+              createdAt: data.created_at || '',
+              status: normalizeStatus(data.fulfillment_status),
+              paymentMethod: data.payment_method || 'Confirmed Payment',
+              paymentStatus: data.payment_status || 'Paid',
+              trackingNumber: data.tracking_number || '',
+              courier: data.courier || data.shipping_method || '',
+              deliveryMethod: data.shipping_method || data.courier || 'Standard Tracked Delivery',
+              customer: {
+                fullName: data.client_name || addrObj.fullName || '',
+                email: data.email || addrObj.email || '',
+                phone: data.phone || addrObj.phone || '',
+                address: addrObj.address || addrObj.line1 || '',
+                city: addrObj.city || '',
+                state: addrObj.state || '',
+                postalCode: addrObj.postalCode || addrObj.postal_code || '',
+                country: addrObj.country || 'United Kingdom'
+              },
+              items: Array.isArray(data.cart_items) ? data.cart_items : [],
+              subtotal: Number(data.subtotal || 0),
+              shippingCost: Number(data.shipping_fee || 0),
+              total: Number(data.total_amount || 0),
+              currencySymbol: '£'
+            };
+          });
+
+          setRecentOrders((prev) => {
+            const byRef = new Map(mapped.map((m) => [String(m.orderNumber).toUpperCase(), m]));
+            (prev || []).forEach((p) => {
+              const k = String(p?.orderNumber || p?.id || '').toUpperCase();
+              if (k && !byRef.has(k)) byRef.set(k, p);
+            });
+            const merged = [...byRef.values()];
+            try {
+              localStorage.setItem('house_of_nina_client_orders', JSON.stringify(merged));
+            } catch {}
+            return merged;
+          });
+          setHasSearched(false);
+          setEmailLookupNotice(`Found ${mapped.length} ${mapped.length === 1 ? 'order' : 'orders'} for ${raw.trim().toLowerCase()}.`);
+          return;
+        }
+        setErrorMessage('No orders found for that email address yet. Check your spelling or enter your HN reference.');
+      } catch {
+        setErrorMessage('Could not check orders right now. Please try again.');
+      } finally {
+        setIsSearching(false);
+      }
+      return;
+    }
 
     const normalizedQuery = raw.replace(/^#/, '').trim().toUpperCase();
 
@@ -279,13 +346,16 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
     >
       <div
         className="modal-dialog track-dialog"
+        style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label="Track Your Order"
       >
+        <ModalDragHandle dragHandleProps={dragHandleProps} />
+
         {/* HEADER */}
-        <div className="track-header">
+        <div className="track-header" {...dragHandleProps}>
           <div>
             <h2 className="track-title">{initialMode === 'orders' ? 'My Orders' : 'Track Your Order'}</h2>
           </div>
@@ -317,7 +387,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
                   setOrderQuery(e.target.value);
                   if (errorMessage) setErrorMessage('');
                 }}
-                placeholder="e.g. HN-12345"
+                placeholder="Order ref (HN-1234) or email"
                 className="track-search-input"
               />
             </div>
@@ -326,9 +396,14 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
               disabled={isSearching}
               className="btn-primary-editorial track-search-btn"
             >
-              {isSearching ? 'Checking...' : 'Track Order'}
+              {isSearching ? 'Checking...' : (orderQuery.includes('@') ? 'Find Orders' : 'Track Order')}
             </button>
           </form>
+          {emailLookupNotice && (
+            <div style={{ marginTop: '8px', fontSize: '11.5px', color: '#2E7D32', fontWeight: 600 }}>
+              {emailLookupNotice}
+            </div>
+          )}
         </div>
 
         {/* TRACKING PROGRESS CONTENT */}

@@ -15711,6 +15711,51 @@ select:not(.adminPortalRoot select) {
   }
 }
 
+/* Mobile top grab-handle bar for drag-down-to-close modals & bottom sheets */
+.modal-drag-handle-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .modal-drag-handle-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 0 6px;
+    touch-action: none;
+    cursor: grab;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 45;
+  }
+
+  .modal-drag-handle-bar.is-overlay {
+    position: absolute;
+    top: 0;
+    left: 56px;
+    right: 56px;
+    width: auto;
+    padding: 10px 0 14px;
+    background: none;
+    pointer-events: auto;
+  }
+
+  .modal-drag-handle-pill {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(90, 70, 50, 0.28);
+    display: block;
+  }
+
+  .modal-drag-handle-bar.is-dark .modal-drag-handle-pill,
+  .modal-drag-handle-bar.is-overlay .modal-drag-handle-pill {
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  }
+}
+
 /* Dedicated print/PDF portals (Customer Receipt + Admin Packing Slip): hidden on screen, crisp single-page invoice when printing */
 #hn-printable-receipt,
 #hn-printable-packing-slip {
@@ -15719,7 +15764,9 @@ select:not(.adminPortalRoot select) {
 
 @media print {
   html,
-  body {
+  body,
+  html.modal-scroll-locked,
+  body.modal-scroll-locked {
     position: static !important;
     top: auto !important;
     left: auto !important;
@@ -15735,13 +15782,13 @@ select:not(.adminPortalRoot select) {
     print-color-adjust: exact !important;
   }
 
-  body:has(#hn-printable-receipt) #root,
-  body:has(#hn-printable-packing-slip) #root {
+  body.hn-printing-receipt #root,
+  body.hn-printing-packing-slip #root {
     display: none !important;
   }
 
-  #hn-printable-receipt,
-  #hn-printable-packing-slip {
+  body.hn-printing-receipt #hn-printable-receipt,
+  body.hn-printing-packing-slip #hn-printable-packing-slip {
     display: block !important;
     position: static !important;
     width: 100% !important;
