@@ -63,12 +63,37 @@ export default async function handler(req, res) {
         console.log(`[Stripe Webhook] PaymentIntent ${paymentIntent.id} succeeded for Order ${orderRef || 'N/A'}`);
 
         if (supabase && orderRef) {
+          let fullIntent = paymentIntent;
+          try {
+            fullIntent = await stripe.paymentIntents.retrieve(paymentIntent.id, {
+              expand: ['latest_charge', 'payment_method']
+            });
+          } catch {}
+
+          const charge = fullIntent?.latest_charge && typeof fullIntent.latest_charge === 'object' ? fullIntent.latest_charge : null;
+          const pm = fullIntent?.payment_method && typeof fullIntent.payment_method === 'object' ? fullIntent.payment_method : null;
+          const details = charge?.payment_method_details || null;
+          const pmType = String(details?.type || pm?.type || fullIntent?.metadata?.paymentMethodHint || '').toLowerCase();
+          const paymentMethodLabel =
+            pmType === 'klarna'
+              ? 'Klarna Pay in 3'
+              : (pmType === 'revolut_pay' || pmType === 'revolut')
+                ? 'Revolut Pay'
+                : pmType === 'card' && details?.card?.wallet?.type === 'apple_pay'
+                  ? 'Apple Pay'
+                  : pmType === 'card' && details?.card?.wallet?.type === 'google_pay'
+                    ? 'Google Pay'
+                    : pmType === 'card' && details?.card?.last4
+                      ? `${(details.card.brand || 'Card').replace(/^./, (c) => c.toUpperCase())} •••• ${details.card.last4}`
+                      : undefined;
+
           const { error } = await supabase
             .from('orders')
             .update({
               payment_status: 'paid',
               fulfillment_status: 'Confirmed',
               stripe_payment_intent_id: paymentIntent.id,
+              ...(paymentMethodLabel ? { payment_method: paymentMethodLabel } : {}),
               updated_at: new Date().toISOString()
             })
             .eq('reference', orderRef);

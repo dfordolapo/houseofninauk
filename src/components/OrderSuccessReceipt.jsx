@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   X, 
   FileText, 
@@ -29,14 +30,31 @@ import { useScrollLock } from '../lib/scrollLock';
 export default function OrderSuccessReceipt({ 
   order, 
   isOpen = true, 
+  initialShowDetails = false,
   onClose, 
   onContinueShopping 
 }) {
   const canvasRef = useRef(null);
-  const [showDetails, setShowDetails] = useState(false);
+  const [showDetails, setShowDetails] = useState(Boolean(initialShowDetails));
   const [copiedOrderId, setCopiedOrderId] = useState(false);
   const [showEmailToast, setShowEmailToast] = useState(false);
+  const [isImageLoaded, setIsImageLoaded] = useState(false);
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    setShowDetails(Boolean(initialShowDetails));
+  }, [initialShowDetails, isOpen, order]);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = '/images/house-of-nina-ribbon-mobile.webp';
+    if (img.complete) {
+      setIsImageLoaded(true);
+    } else {
+      img.onload = () => setIsImageLoaded(true);
+      img.onerror = () => setIsImageLoaded(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -48,6 +66,118 @@ export default function OrderSuccessReceipt({
     } else {
       setShowEmailToast(false);
     }
+  }, [isOpen]);
+
+  // ── LUXURY METALLIC GOLD CONFETTI CANVAS EFFECT (TIMED CELEBRATION BURST) ──
+  useEffect(() => {
+    if (!isOpen) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animationFrameId;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const goldPalette = [
+      '#FFDF78',
+      '#D4AF37',
+      '#C5A059',
+      '#ECCB8F',
+      '#AA7A28',
+      '#FFF3C4',
+      '#F0D082'
+    ];
+
+    const particleCount = 220;
+    const particles = Array.from({ length: particleCount }).map(() => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height * 1.5 - canvas.height * 0.5,
+      w: Math.random() * 8 + 6,
+      h: Math.random() * 16 + 8,
+      vx: (Math.random() - 0.5) * 2.6,
+      vy: Math.random() * 2.8 + 1.8,
+      rotation: Math.random() * 360,
+      vRotation: (Math.random() - 0.5) * 8,
+      tilt: Math.random() * 360,
+      vTilt: Math.random() * 6 + 3,
+      color: goldPalette[Math.floor(Math.random() * goldPalette.length)],
+      baseOpacity: Math.random() * 0.45 + 0.55,
+      opacity: Math.random() * 0.45 + 0.55,
+      shape: Math.random() > 0.35 ? 'foil' : 'disc'
+    }));
+
+    const startTime = performance.now();
+    const SPAWN_DURATION = 3500;
+    const TOTAL_DURATION = 5200;
+
+    const render = (currentTime) => {
+      const elapsed = currentTime - startTime;
+      if (elapsed >= TOTAL_DURATION) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const fadeFactor = elapsed > SPAWN_DURATION 
+        ? Math.max(0, 1 - (elapsed - SPAWN_DURATION) / (TOTAL_DURATION - SPAWN_DURATION))
+        : 1;
+
+      let activeParticles = 0;
+      particles.forEach((p) => {
+        p.x += p.vx + Math.sin(p.y * 0.015) * 0.9;
+        p.y += p.vy;
+        p.rotation += p.vRotation;
+        p.tilt += p.vTilt;
+        p.opacity = p.baseOpacity * fadeFactor;
+
+        if (p.y > canvas.height + 40) {
+          if (elapsed < SPAWN_DURATION) {
+            p.y = -35;
+            p.x = Math.random() * canvas.width;
+          } else {
+            return;
+          }
+        }
+
+        if (p.y <= canvas.height + 40 && p.opacity > 0.01) {
+          activeParticles++;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.globalAlpha = p.opacity;
+          ctx.fillStyle = p.color;
+
+          const tiltFactor = Math.sin((p.tilt * Math.PI) / 180);
+          if (p.shape === 'foil') {
+            ctx.beginPath();
+            ctx.rect(-p.w / 2, (-p.h * tiltFactor) / 2, p.w, p.h * Math.abs(tiltFactor));
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, (p.w / 2) * Math.abs(tiltFactor), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      });
+
+      if (activeParticles > 0 || elapsed < SPAWN_DURATION) {
+        animationFrameId = requestAnimationFrame(render);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    };
+
+    animationFrameId = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', resize);
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -220,58 +350,41 @@ export default function OrderSuccessReceipt({
     year: 'numeric' 
   });
 
-  // Items fallback
-  const items = activeOrder?.items && activeOrder.items.length > 0
-    ? activeOrder.items
-    : [
-        {
-          id: 'hn-bespoke-01',
-          name: 'The Sovereign HD Lace Frontal Wig',
-          selectedLength: '24"',
-          selectedLace: '13x6 HD Invisible Lace',
-          selectedDensity: '200% Density',
-          quantity: 1,
-          price: 495,
-          image: '/images/house-of-nina-ribbon-mobile.webp'
-        }
-      ];
-
-  const [isImageLoaded, setIsImageLoaded] = useState(false);
-
-  useEffect(() => {
-    const img = new Image();
-    img.src = '/images/house-of-nina-ribbon-mobile.webp';
-    if (img.complete) {
-      setIsImageLoaded(true);
-    } else {
-      img.onload = () => setIsImageLoaded(true);
-      img.onerror = () => setIsImageLoaded(true);
-    }
-  }, []);
+  // Real items list (never substitute a fake placeholder wig)
+  const items = Array.isArray(activeOrder?.items) ? activeOrder.items : [];
 
   const currencySymbol = activeOrder?.currencySymbol || '£';
   const subtotal = typeof activeOrder?.subtotal === 'number' 
     ? activeOrder.subtotal.toFixed(2) 
-    : (activeOrder?.subtotal || '495.00');
+    : (activeOrder?.subtotal || '0.00');
   const shippingCost = typeof activeOrder?.shippingCost === 'number' && activeOrder.shippingCost > 0
     ? `${currencySymbol}${activeOrder.shippingCost.toFixed(2)}`
     : 'Free';
-  const discount = activeOrder?.discount 
+  const discount = activeOrder?.discount && Number(activeOrder.discount) > 0
     ? `- ${currencySymbol}${typeof activeOrder.discount === 'number' ? activeOrder.discount.toFixed(2) : activeOrder.discount}` 
     : null;
   const total = typeof activeOrder?.total === 'number'
     ? activeOrder.total.toFixed(2)
     : (activeOrder?.total || subtotal);
 
-  const deliveryMethod = activeOrder?.deliveryMethod || 'Royal Mail 48 Tracked (Free)';
-  const paymentMethod = activeOrder?.paymentMethod || 'Stripe Verified Card (•••• 4892)';
+  const deliveryMethod = activeOrder?.deliveryMethod || 'Standard Tracked Delivery';
+  const paymentMethod = activeOrder?.paymentMethod || 'Confirmed Payment';
   const paymentStatus = String(activeOrder?.paymentStatus || '').toLowerCase();
   const isAwaitingBankTransfer = paymentStatus.includes('awaiting');
-  const customerName = activeOrder?.customer?.fullName || 'Valued Client';
-  const customerEmail = activeOrder?.customer?.email || 'client@houseofnina.co.uk';
-  const customerAddress = activeOrder?.customer?.address
-    ? [activeOrder.customer.address, activeOrder.customer.city, activeOrder.customer.state, activeOrder.customer.postalCode].filter(Boolean).join(', ')
-    : '42 Mayfair Square, Mayfair, London W1K 5JH';
+  const customerName = activeOrder?.customer?.fullName || activeOrder?.client_name || 'Valued Client';
+  const rawEmail = activeOrder?.customer?.email || activeOrder?.email || '';
+  const customerEmail = rawEmail && rawEmail.toLowerCase() !== 'client@houseofnina.co.uk' ? rawEmail : '';
+  const customerPhone = activeOrder?.customer?.phone || activeOrder?.phone || '';
+  const addressParts = [
+    activeOrder?.customer?.address || activeOrder?.customer?.line1,
+    activeOrder?.customer?.city,
+    activeOrder?.customer?.state,
+    activeOrder?.customer?.postalCode || activeOrder?.customer?.postal_code,
+    activeOrder?.customer?.country
+  ].filter(Boolean);
+  const customerAddress = addressParts.length > 0
+    ? addressParts.join(', ')
+    : 'Delivery address confirmed at checkout';
 
   const handleContinue = () => {
     if (onContinueShopping) onContinueShopping();
@@ -286,135 +399,108 @@ export default function OrderSuccessReceipt({
     }
   };
 
-  const handlePrint = () => {
+  const handlePrint = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     window.print();
   };
 
-  // ── LUXURY METALLIC GOLD CONFETTI CANVAS EFFECT (TIMED CELEBRATION BURST) ──
-  useEffect(() => {
-    if (!isOpen) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    let animationFrameId;
+  const printableReceiptPortal = typeof document !== 'undefined'
+    ? createPortal(
+        <div id="hn-printable-receipt" aria-hidden="true">
+          <div style={{ borderBottom: '2px solid #1A1412', paddingBottom: '14px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <div>
+              <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'Georgia, serif', letterSpacing: '0.02em', color: '#1A1412' }}>
+                House of Nina
+              </div>
+              <div style={{ fontSize: '11px', color: '#685C50', marginTop: '3px' }}>
+                Official Order Receipt &bull; www.houseofnina.co.uk &bull; orders@houseofnina.co.uk
+              </div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8A7667', fontWeight: 700 }}>
+                Order Reference
+              </div>
+              <div style={{ fontSize: '16px', fontWeight: 700, color: '#1A1412' }}>{formattedOrderId}</div>
+              <div style={{ fontSize: '11px', color: '#685C50' }}>{orderDate}</div>
+            </div>
+          </div>
 
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener('resize', resize);
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '22px', fontSize: '12px', color: '#24170F' }}>
+            <div>
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8A7667', fontWeight: 700, marginBottom: '4px' }}>
+                Recipient &amp; Delivery Address
+              </div>
+              <div style={{ fontWeight: 700 }}>{customerName}</div>
+              <div style={{ marginTop: '2px', lineHeight: 1.45 }}>{customerAddress}</div>
+              {customerEmail && <div style={{ marginTop: '2px', color: '#5A483C' }}>{customerEmail}</div>}
+              {customerPhone && <div style={{ marginTop: '2px', color: '#5A483C' }}>{customerPhone}</div>}
+            </div>
+            <div>
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8A7667', fontWeight: 700, marginBottom: '4px' }}>
+                Payment &amp; Dispatch
+              </div>
+              <div><strong>Payment Method:</strong> {paymentMethod}</div>
+              <div style={{ marginTop: '3px' }}><strong>Status:</strong> {isAwaitingBankTransfer ? 'Awaiting Bank Transfer' : 'Paid'}</div>
+              <div style={{ marginTop: '3px' }}><strong>Delivery:</strong> {deliveryMethod}</div>
+              <div style={{ marginTop: '3px' }}><strong>Est. Arrival:</strong> {estimatedArrival}</div>
+            </div>
+          </div>
 
-    // Curated rich 24K and champagne gold metallic palette
-    const goldPalette = [
-      '#FFDF78', // bright pale gold shimmer
-      '#D4AF37', // metallic 24k gold
-      '#C5A059', // warm champagne satin
-      '#ECCB8F', // specular radiant gold
-      '#AA7A28', // deep molten bronze
-      '#FFF3C4', // glittering highlight
-      '#F0D082'  // fine leaf gold
-    ];
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '18px' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid #D8CFC4', textAlign: 'left', color: '#685C50', fontSize: '11px', textTransform: 'uppercase' }}>
+                <th style={{ padding: '8px 4px' }}>Item</th>
+                <th style={{ padding: '8px 4px', textAlign: 'center' }}>Qty</th>
+                <th style={{ padding: '8px 4px', textAlign: 'right' }}>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, idx) => (
+                <tr key={`print-item-${idx}`} style={{ borderBottom: '1px solid #EFE8DC' }}>
+                  <td style={{ padding: '10px 4px' }}>
+                    <div style={{ fontWeight: 600, color: '#1A1412' }}>{item.name}</div>
+                    {(item.selectedVariant || item.selectedLength || item.selectedLace) && (
+                      <div style={{ fontSize: '11px', color: '#685C50', marginTop: '2px' }}>
+                        {[item.selectedVariant, item.selectedLength, item.selectedLace].filter(Boolean).join(' • ')}
+                      </div>
+                    )}
+                  </td>
+                  <td style={{ padding: '10px 4px', textAlign: 'center' }}>{item.quantity || 1}</td>
+                  <td style={{ padding: '10px 4px', textAlign: 'right', fontWeight: 600 }}>
+                    {currencySymbol}{(Number(item.price || 0) * (item.quantity || 1)).toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
-    // Abundant luxury gold confetti shower (220 metallic gold foils and spangles)
-    const particleCount = 220;
-    const particles = Array.from({ length: particleCount }).map(() => ({
-      x: Math.random() * canvas.width,
-      // Distribute both in view and above viewport so it's instantly showering everywhere
-      y: Math.random() * canvas.height * 1.5 - canvas.height * 0.5,
-      w: Math.random() * 8 + 6,
-      h: Math.random() * 16 + 8,
-      vx: (Math.random() - 0.5) * 2.6,
-      vy: Math.random() * 2.8 + 1.8,
-      rotation: Math.random() * 360,
-      vRotation: (Math.random() - 0.5) * 8,
-      tilt: Math.random() * 360,
-      vTilt: Math.random() * 6 + 3,
-      color: goldPalette[Math.floor(Math.random() * goldPalette.length)],
-      baseOpacity: Math.random() * 0.45 + 0.55,
-      opacity: Math.random() * 0.45 + 0.55,
-      shape: Math.random() > 0.35 ? 'foil' : 'disc'
-    }));
-
-    const startTime = performance.now();
-    const SPAWN_DURATION = 3500; // Stop recycling after 3.5s
-    const TOTAL_DURATION = 5200; // Graceful finish and loop termination by 5.2s
-
-    const render = (currentTime) => {
-      const elapsed = currentTime - startTime;
-
-      if (elapsed >= TOTAL_DURATION) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        return; // Finished timed celebration, stop loop cleanly
-      }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Subtle fade out factor in final stretch
-      const fadeFactor = elapsed > SPAWN_DURATION 
-        ? Math.max(0, 1 - (elapsed - SPAWN_DURATION) / (TOTAL_DURATION - SPAWN_DURATION))
-        : 1;
-
-      let activeParticles = 0;
-
-      particles.forEach((p) => {
-        p.x += p.vx + Math.sin(p.y * 0.015) * 0.9;
-        p.y += p.vy;
-        p.rotation += p.vRotation;
-        p.tilt += p.vTilt;
-        p.opacity = p.baseOpacity * fadeFactor;
-
-        // Only recycle particles from the top while inside the active burst duration
-        if (p.y > canvas.height + 40) {
-          if (elapsed < SPAWN_DURATION) {
-            p.y = -35;
-            p.x = Math.random() * canvas.width;
-          } else {
-            return; // Dropped off screen, let it finish naturally
-          }
-        }
-
-        if (p.y <= canvas.height + 40 && p.opacity > 0.01) {
-          activeParticles++;
-
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rotation * Math.PI) / 180);
-          ctx.globalAlpha = p.opacity;
-          ctx.fillStyle = p.color;
-
-          const tiltFactor = Math.sin((p.tilt * Math.PI) / 180);
-
-          if (p.shape === 'foil') {
-            // 3D Tumbling Rectangular Gold Foil Ribbon
-            ctx.beginPath();
-            ctx.rect(-p.w / 2, (-p.h * tiltFactor) / 2, p.w, p.h * Math.abs(tiltFactor));
-            ctx.fill();
-          } else {
-            // Sparkling Circular Gold Disc
-            ctx.beginPath();
-            ctx.arc(0, 0, (p.w / 2) * Math.abs(tiltFactor), 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          ctx.restore();
-        }
-      });
-
-      if (activeParticles > 0 || elapsed < SPAWN_DURATION) {
-        animationFrameId = requestAnimationFrame(render);
-      } else {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    };
-
-    animationFrameId = requestAnimationFrame(render);
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', resize);
-    };
-  }, [isOpen]);
+          <div style={{ marginLeft: 'auto', width: '260px', fontSize: '12.5px', color: '#24170F' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+              <span>Subtotal</span>
+              <span>{currencySymbol}{subtotal}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+              <span>Shipping</span>
+              <span>{shippingCost}</span>
+            </div>
+            {discount && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', color: '#9E7A32' }}>
+                <span>Discount</span>
+                <span>{discount}</span>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 4px', marginTop: '6px', borderTop: '1.5px solid #1A1412', fontWeight: 700, fontSize: '14px' }}>
+              <span>{isAwaitingBankTransfer ? 'Total Due' : 'Total Paid'}</span>
+              <span>{currencySymbol}{total}</span>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )
+    : null;
 
   return (
     <div 
@@ -774,7 +860,7 @@ export default function OrderSuccessReceipt({
                 onClick={handlePrint}
               >
                 <Printer size={14} />
-                <span>Print Receipt</span>
+                <span>Print / Save Receipt</span>
               </button>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -800,6 +886,7 @@ export default function OrderSuccessReceipt({
         </div>
       )}
 
+      {printableReceiptPortal}
     </div>
   );
 }

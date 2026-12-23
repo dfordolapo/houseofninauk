@@ -33,7 +33,13 @@ export default async function handler(req, res) {
       shippingOption = {}, 
       customer = {}, 
       orderReference,
-      currency = 'GBP' 
+      currency = 'GBP',
+      discount = 0,
+      promoCode = '',
+      selectedGift = '',
+      orderNote = '',
+      deliveryMethod = '',
+      paymentMethodHint = ''
     } = req.body || {};
 
     // Calculate subtotal from items
@@ -44,7 +50,8 @@ export default async function handler(req, res) {
     }, 0);
 
     const shippingPrice = Number(shippingOption.price || 0);
-    const totalAmount = subtotal + shippingPrice;
+    const discountAmount = Math.max(0, Number(discount || 0));
+    const totalAmount = Math.max(0, subtotal - discountAmount + shippingPrice);
 
     // Minimum charge check (e.g. £0.50 minimum for Stripe)
     if (totalAmount <= 0) {
@@ -53,26 +60,66 @@ export default async function handler(req, res) {
 
     // Stripe amount in lowest currency denomination (pence for GBP, cents for USD/EUR)
     const amountInMinorUnits = Math.round(totalAmount * 100);
+    const cleanRef = orderReference || `HN-${Date.now().toString().slice(-5)}`;
+    const customerName = String(customer.name || customer.fullName || '').trim();
+    const customerEmail = String(customer.email || '').trim();
+    const customerPhone = String(customer.phone || '').trim();
+    const addr = customer.address || {};
+    const line1 = String(addr.line1 || addr.address || '').trim();
+    const city = String(addr.city || '').trim();
+    const state = String(addr.state || '').trim();
+    const postalCode = String(addr.postalCode || addr.postal_code || '').trim();
+    const countryCode = String(addr.country || addr.countryCode || 'GB').trim().toUpperCase();
+    const countryName = String(addr.countryName || '').trim();
 
-    // Create PaymentIntent with modern automated payment methods (Apple Pay, Google Pay, Cards, Klarna)
-    const paymentIntent = await stripe.paymentIntents.create({
+    const paymentIntentPayload = {
       amount: amountInMinorUnits,
       currency: currency.toLowerCase(),
       automatic_payment_methods: {
         enabled: true
       },
+      ...(customerEmail ? { receipt_email: customerEmail } : {}),
+      ...(customerName && line1
+        ? {
+            shipping: {
+              name: customerName,
+              ...(customerPhone ? { phone: customerPhone } : {}),
+              address: {
+                line1,
+                ...(city ? { city } : {}),
+                ...(state ? { state } : {}),
+                ...(postalCode ? { postal_code: postalCode } : {}),
+                country: countryCode.length === 2 ? countryCode : 'GB'
+              }
+            }
+          }
+        : {}),
       metadata: {
-        orderReference: orderReference || `HON-${Date.now().toString().slice(-5)}`,
-        customerName: customer.name || 'Client',
-        customerEmail: customer.email || '',
-        customerPhone: customer.phone || '',
-        shippingAddressLine1: customer.address?.line1 || '',
-        shippingPostalCode: customer.address?.postalCode || '',
-        shippingCountry: customer.address?.country || 'GB',
+        orderReference: cleanRef,
+        customerName: customerName.slice(0, 200),
+        customerEmail: customerEmail.slice(0, 200),
+        customerPhone: customerPhone.slice(0, 60),
+        shippingAddressLine1: line1.slice(0, 200),
+        shippingCity: city.slice(0, 100),
+        shippingState: state.slice(0, 100),
+        shippingPostalCode: postalCode.slice(0, 40),
+        shippingCountry: countryCode.slice(0, 10),
+        shippingCountryName: countryName.slice(0, 80),
+        deliveryMethod: String(deliveryMethod || shippingOption.name || '').slice(0, 140),
+        subtotal: subtotal.toFixed(2),
+        shippingCost: shippingPrice.toFixed(2),
+        discount: discountAmount.toFixed(2),
+        promoCode: String(promoCode || '').slice(0, 60),
+        selectedGift: String(selectedGift || '').slice(0, 100),
+        orderNote: String(orderNote || '').slice(0, 250),
+        paymentMethodHint: String(paymentMethodHint || '').slice(0, 40),
         itemCount: String(cartItems.length)
       },
-      description: `House of Nina Order ${orderReference || ''}`
-    });
+      description: `House of Nina Order ${cleanRef}`
+    };
+
+    // Create PaymentIntent with modern automated payment methods (Apple Pay, Google Pay, Cards, Klarna)
+    const paymentIntent = await stripe.paymentIntents.create(paymentIntentPayload);
 
     return res.status(200).json({
       clientSecret: paymentIntent.client_secret,

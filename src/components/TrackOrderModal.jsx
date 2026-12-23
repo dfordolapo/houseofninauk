@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink, AlertCircle, Package, Copy, Check } from 'lucide-react';
+import { X, Search, CheckCircle2, Clock, Truck, MapPin, ExternalLink, AlertCircle, Package, Copy, Check, FileText } from 'lucide-react';
 import { lookupOrderByReference } from '../lib/supabase';
 import { useScrollLock } from '../lib/scrollLock';
 
@@ -52,14 +52,86 @@ function getCourierTrackingUrl(courier, trackingNumber) {
   return `https://www.17track.net/en/track?nums=${code}`;
 }
 
-export default function TrackOrderModal({ isOpen, onClose, initialReference = '' }) {
+export default function TrackOrderModal({ isOpen, onClose, initialReference = '', initialMode = 'track', onViewReceipt }) {
   const [orderQuery, setOrderQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
   const [copiedField, setCopiedField] = useState('');
+  const [recentOrders, setRecentOrders] = useState([]);
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    const loadDeviceOrders = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem('house_of_nina_client_orders') || '[]');
+        const lastRaw = localStorage.getItem('hn_last_confirmed_order');
+        const last = lastRaw ? JSON.parse(lastRaw) : null;
+        const list = Array.isArray(stored) ? [...stored] : [];
+        if (last && (last.orderNumber || last.id)) {
+          const lastRef = String(last.orderNumber || last.id).toUpperCase();
+          if (!list.some(o => String(o?.orderNumber || o?.id || '').toUpperCase() === lastRef)) {
+            list.unshift(last);
+          }
+        }
+        const cleaned = list.filter(o => o && (o.orderNumber || o.id));
+        if (!cancelled) setRecentOrders(cleaned);
+
+        // Live-refresh saved device orders from Supabase so healed details & dispatch statuses stay current
+        cleaned.slice(0, 6).forEach((ord) => {
+          const ref = String(ord.orderNumber || ord.id || '').trim();
+          if (!ref) return;
+          lookupOrderByReference(ref).then(({ data, error }) => {
+            if (cancelled || error || !data) return;
+            const addrObj = data.shipping_address && typeof data.shipping_address === 'object' ? data.shipping_address : {};
+            const refreshed = {
+              ...ord,
+              orderNumber: data.reference || ref,
+              status: normalizeStatus(data.fulfillment_status),
+              paymentMethod: data.payment_method || ord.paymentMethod,
+              paymentStatus: data.payment_status || ord.paymentStatus,
+              trackingNumber: data.tracking_number || ord.trackingNumber || '',
+              courier: data.courier || data.shipping_method || ord.courier || '',
+              customer: {
+                ...(ord.customer || {}),
+                fullName: data.client_name || addrObj.fullName || ord.customer?.fullName || '',
+                email: data.email || addrObj.email || ord.customer?.email || '',
+                phone: data.phone || addrObj.phone || ord.customer?.phone || '',
+                address: addrObj.address || addrObj.line1 || ord.customer?.address || '',
+                city: addrObj.city || ord.customer?.city || '',
+                state: addrObj.state || ord.customer?.state || '',
+                postalCode: addrObj.postalCode || addrObj.postal_code || ord.customer?.postalCode || '',
+                country: addrObj.country || ord.customer?.country || 'United Kingdom'
+              },
+              items: Array.isArray(data.cart_items) && data.cart_items.length > 0 ? data.cart_items : (ord.items || []),
+              subtotal: data.subtotal !== undefined && data.subtotal !== null ? Number(data.subtotal) : ord.subtotal,
+              shippingCost: data.shipping_fee !== undefined && data.shipping_fee !== null ? Number(data.shipping_fee) : ord.shippingCost,
+              total: data.total_amount !== undefined && data.total_amount !== null ? Number(data.total_amount) : ord.total
+            };
+            setRecentOrders(prev => {
+              const next = prev.map(item =>
+                String(item?.orderNumber || item?.id || '').toUpperCase() === ref.toUpperCase() ? refreshed : item
+              );
+              try { localStorage.setItem('house_of_nina_client_orders', JSON.stringify(next)); } catch {}
+              return next;
+            });
+          }).catch(() => {});
+        });
+      } catch {
+        if (!cancelled) setRecentOrders([]);
+      }
+    };
+
+    loadDeviceOrders();
+    window.addEventListener('house_of_nina_client_orders_updated', loadDeviceOrders);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('house_of_nina_client_orders_updated', loadDeviceOrders);
+    };
+  }, [isOpen]);
 
   const runLookup = async (rawInput) => {
     const raw = String(rawInput || '').trim();
@@ -82,6 +154,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
       try {
         const { data, error } = await lookupOrderByReference(normalizedQuery);
         if (data && !error) {
+          const addrObj = data.shipping_address && typeof data.shipping_address === 'object' ? data.shipping_address : {};
           setActiveOrder({
             orderNumber: data.reference,
             status: normalizeStatus(data.fulfillment_status),
@@ -89,7 +162,32 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
             trackingNumber: data.tracking_number || '',
             courierName: data.courier || data.shipping_method || '',
             paymentStatus: data.payment_status || '',
-            createdAt: data.created_at || ''
+            createdAt: data.created_at || '',
+            receiptData: {
+              id: data.reference,
+              orderNumber: data.reference,
+              date: data.created_at
+                ? new Date(data.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+                : '',
+              customer: {
+                fullName: data.client_name || addrObj.fullName || '',
+                email: data.email || addrObj.email || '',
+                phone: data.phone || addrObj.phone || '',
+                address: addrObj.address || addrObj.line1 || '',
+                city: addrObj.city || '',
+                state: addrObj.state || '',
+                postalCode: addrObj.postalCode || addrObj.postal_code || '',
+                country: addrObj.country || 'United Kingdom'
+              },
+              items: Array.isArray(data.cart_items) ? data.cart_items : [],
+              subtotal: Number(data.subtotal || 0),
+              shippingCost: Number(data.shipping_fee || 0),
+              total: Number(data.total_amount || 0),
+              paymentMethod: data.payment_method || 'Confirmed Payment',
+              paymentStatus: data.payment_status || 'Paid',
+              deliveryMethod: data.shipping_method || data.courier || 'Standard Tracked Delivery',
+              currencySymbol: '£'
+            }
           });
           return;
         }
@@ -117,7 +215,8 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
             trackingNumber: match.trackingNumber || match.tracking_number || '',
             courierName: match.courier || match.shippingMethod || match.deliveryMethod || '',
             paymentStatus: match.paymentStatus || match.payment_status || '',
-            createdAt: match.date || match.createdAt || ''
+            createdAt: match.date || match.createdAt || '',
+            receiptData: match
           });
           return;
         }
@@ -137,8 +236,12 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
       const cleanRef = String(initialReference).trim();
       setOrderQuery(cleanRef);
       runLookup(cleanRef);
+    } else {
+      setHasSearched(false);
+      setActiveOrder(null);
+      setOrderQuery('');
     }
-  }, [isOpen, initialReference]);
+  }, [isOpen, initialReference, initialMode]);
 
   if (!isOpen) return null;
 
@@ -184,7 +287,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
         {/* HEADER */}
         <div className="track-header">
           <div>
-            <h2 className="track-title">Track Your Order</h2>
+            <h2 className="track-title">{initialMode === 'orders' ? 'My Orders' : 'Track Your Order'}</h2>
           </div>
 
           <button
@@ -232,27 +335,113 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
         <div className="track-body">
           {/* INITIAL STATE BEFORE SEARCH */}
           {!hasSearched && !errorMessage && !activeOrder && (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-espresso-muted)' }}>
-              <div style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(235, 219, 197, 0.45)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 14px auto',
-                color: '#8C8074'
-              }}>
-                <Package size={24} strokeWidth={1.6} />
+            recentOrders.length > 0 ? (
+              <div style={{ padding: '14px 4px 8px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#8C8074', marginBottom: '10px' }}>
+                  Your Previous Orders ({recentOrders.length})
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {recentOrders.slice(0, 8).map((ord) => {
+                    const ref = ord.orderNumber || ord.id;
+                    const sym = ord.currencySymbol || '£';
+                    const totalVal = typeof ord.total === 'number' ? ord.total.toFixed(2) : (ord.total || '0.00');
+                    return (
+                      <div
+                        key={ref}
+                        style={{
+                          padding: '12px 14px',
+                          borderRadius: '12px',
+                          backgroundColor: '#FAF8F5',
+                          border: '1px solid var(--color-border)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '12px',
+                          flexWrap: 'wrap'
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <strong style={{ fontSize: '13px', color: 'var(--color-deep-espresso)' }}>{ref}</strong>
+                            <span style={{ fontSize: '11px', color: '#7A6E62' }}>{ord.date || ''}</span>
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#5A483C', marginTop: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {formatItemSummary(ord.items || ord.cart_items)} &bull; <strong>{sym}{totalVal}</strong>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOrderQuery(ref);
+                              runLookup(ref);
+                            }}
+                            style={{
+                              padding: '6px 11px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              backgroundColor: 'var(--color-deep-espresso)',
+                              color: '#FFFFFF',
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Track
+                          </button>
+                          {onViewReceipt && (
+                            <button
+                              type="button"
+                              onClick={() => onViewReceipt(ord)}
+                              style={{
+                                padding: '6px 10px',
+                                borderRadius: '8px',
+                                border: '1px solid var(--color-border)',
+                                backgroundColor: '#FFFFFF',
+                                color: 'var(--color-deep-espresso)',
+                                fontSize: '11.5px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px'
+                              }}
+                            >
+                              <FileText size={12} />
+                              <span>Receipt</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '6px' }}>
-                Live Order Status
-              </h3>
-              <p style={{ fontSize: '12.5px', color: '#7A6E62', maxWidth: '460px', margin: '0 auto', lineHeight: 1.5, textWrap: 'balance' }}>
-                Enter the order reference from your confirmation email to see live progress and dispatch details.
-              </p>
-            </div>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-espresso-muted)' }}>
+                <div style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '50%',
+                  backgroundColor: 'rgba(235, 219, 197, 0.45)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  margin: '0 auto 14px auto',
+                  color: '#8C8074'
+                }}>
+                  <Package size={24} strokeWidth={1.6} />
+                </div>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '17px', color: 'var(--color-deep-espresso)', marginBottom: '6px' }}>
+                  {initialMode === 'orders' ? 'No Orders Placed Yet' : 'Live Order Status'}
+                </h3>
+                <p style={{ fontSize: '12.5px', color: '#7A6E62', maxWidth: '460px', margin: '0 auto', lineHeight: 1.5, textWrap: 'balance' }}>
+                  {initialMode === 'orders'
+                    ? 'Orders you place will appear here automatically. You can also enter an HN reference above to track an order from another device.'
+                    : 'Enter the order reference from your confirmation email to see live progress and dispatch details.'}
+                </p>
+              </div>
+            )
           )}
 
           {/* INVALID / NOT FOUND ERROR STATE */}
@@ -480,6 +669,31 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
                       <ExternalLink size={12} />
                     </a>
                   )}
+                </div>
+              )}
+
+              {onViewReceipt && activeOrder.receiptData && (
+                <div style={{ marginTop: '14px', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={() => onViewReceipt(activeOrder.receiptData)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--color-border)',
+                      backgroundColor: '#FAF8F5',
+                      color: 'var(--color-deep-espresso)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <FileText size={13} />
+                    <span>View / Print Receipt</span>
+                  </button>
                 </div>
               )}
             </div>

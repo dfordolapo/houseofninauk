@@ -15710,3 +15710,47 @@ select:not(.adminPortalRoot select) {
     margin-right: auto;
   }
 }
+
+/* Dedicated print/PDF portals (Customer Receipt + Admin Packing Slip): hidden on screen, crisp single-page invoice when printing */
+#hn-printable-receipt,
+#hn-printable-packing-slip {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #16110F !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body:has(#hn-printable-receipt) #root,
+  body:has(#hn-printable-packing-slip) #root {
+    display: none !important;
+  }
+
+  #hn-printable-receipt,
+  #hn-printable-packing-slip {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 720px !important;
+    margin: 0 auto !important;
+    padding: 28px 32px !important;
+    background: #FFFFFF !important;
+    color: #16110F !important;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    box-sizing: border-box !important;
+  }
+}

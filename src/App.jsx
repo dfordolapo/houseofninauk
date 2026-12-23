@@ -210,7 +210,7 @@ export default function App() {
   });
   const [checkoutData, setCheckoutData] = useState({});
 
-  // Direct Order Success modal support (via ?preview=success or window.openOrderSuccessModal())
+  // Direct Order Success modal support (via ?preview=success, Track Order -> Receipt, or window.openOrderSuccessModal())
   const [isPreviewSuccessOpen, setIsPreviewSuccessOpen] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -219,6 +219,7 @@ export default function App() {
       return false;
     }
   });
+  const [receiptOrderToView, setReceiptOrderToView] = useState(null);
 
   // Dedicated Admin Route (/admin, #admin, #/admin, or ?admin=true)
   const checkIsAdminPath = () => {
@@ -361,6 +362,7 @@ export default function App() {
     } catch { }
     return Boolean(savedNav.isTrackOrderOpen);
   });
+  const [trackOrderMode, setTrackOrderMode] = useState('track'); // 'track' | 'orders'
   const [isFaqOpen, setIsFaqOpen] = useState(() => Boolean(savedNav.isFaqOpen));
 
   // Restore open product details drawer once catalog is ready (one-time per page load)
@@ -686,7 +688,13 @@ export default function App() {
   const handleSelectNavLink = (hash) => {
     setIsMobileMenuOpen(false);
     let targetId = (hash || '').replace('#', '');
+    if (targetId === 'my-orders') {
+      setTrackOrderMode('orders');
+      setIsTrackOrderOpen(true);
+      return;
+    }
     if (targetId === 'track-order') {
+      setTrackOrderMode('track');
       setIsTrackOrderOpen(true);
       return;
     }
@@ -1058,12 +1066,20 @@ export default function App() {
           />
         )}
 
-        {/* LUXURY BESPOKE RIBBON ORDER SUCCESS MODAL */}
-        {isPreviewSuccessOpen && (
+        {/* LUXURY BESPOKE RIBBON ORDER SUCCESS / RECEIPT MODAL */}
+        {(isPreviewSuccessOpen || Boolean(receiptOrderToView)) && (
           <OrderSuccessReceipt
-            isOpen={isPreviewSuccessOpen}
-            onClose={() => setIsPreviewSuccessOpen(false)}
-            onContinueShopping={() => setIsPreviewSuccessOpen(false)}
+            order={receiptOrderToView || undefined}
+            isOpen={isPreviewSuccessOpen || Boolean(receiptOrderToView)}
+            initialShowDetails={Boolean(receiptOrderToView)}
+            onClose={() => {
+              setIsPreviewSuccessOpen(false);
+              setReceiptOrderToView(null);
+            }}
+            onContinueShopping={() => {
+              setIsPreviewSuccessOpen(false);
+              setReceiptOrderToView(null);
+            }}
           />
         )}
 
@@ -1160,13 +1176,19 @@ export default function App() {
           />
         )}
 
-        {/* TRACK ORDER REALTIME CONCIERGE MODAL */}
+        {/* TRACK ORDER / MY ORDERS REALTIME CONCIERGE MODAL */}
         {isTrackOrderOpen && (
           <TrackOrderModal
             isOpen={isTrackOrderOpen}
+            initialMode={trackOrderMode}
             initialReference={initialTrackOrderRef}
+            onViewReceipt={(ord) => {
+              setIsTrackOrderOpen(false);
+              setReceiptOrderToView(ord);
+            }}
             onClose={() => {
               setIsTrackOrderOpen(false);
+              setTrackOrderMode('track');
               if (initialTrackOrderRef) {
                 setInitialTrackOrderRef('');
                 try {

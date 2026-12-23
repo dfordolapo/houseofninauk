@@ -1112,24 +1112,61 @@ export default function CheckoutModal({
 
   const initialDestination = SUPPORTED_DESTINATIONS.find(d => d.code === selectedCountryCode) || SUPPORTED_DESTINATIONS[0];
 
-  // Form State - Nothing auto-filled or pre-selected
-  const [formData, setFormData] = useState({
-    email: "",
-    phone: "",
-    countryCode: initialDestination.phonePrefix,
-    fullName: "",
-    address: "",
-    city: "",
-    state: "",
-    postalCode: "",
-    deliveryMethod: "standard", // standard | express | intl_standard | intl_express
-    paymentMethod: "", // Empty by default: user chooses method themselves
-    currency: initialDestination.currency, // Synced to detected destination currency
-    cardName: "",
-    cardNumber: "",
-    cardExpiry: "",
-    cardCvc: ""
+  // Form State - Restores in-progress contact & delivery draft from sessionStorage (never stores card details)
+  const [formData, setFormData] = useState(() => {
+    const base = {
+      email: "",
+      phone: "",
+      countryCode: initialDestination.phonePrefix,
+      fullName: "",
+      address: "",
+      city: "",
+      state: "",
+      postalCode: "",
+      deliveryMethod: "standard",
+      paymentMethod: "",
+      currency: initialDestination.currency,
+      cardName: "",
+      cardNumber: "",
+      cardExpiry: "",
+      cardCvc: ""
+    };
+    try {
+      const savedDraft = sessionStorage.getItem('hn_checkout_form_draft_v1');
+      if (savedDraft) {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...base,
+            email: parsed.email || '',
+            phone: parsed.phone || '',
+            fullName: parsed.fullName || '',
+            address: parsed.address || '',
+            city: parsed.city || '',
+            state: parsed.state || '',
+            postalCode: parsed.postalCode || '',
+            deliveryMethod: parsed.deliveryMethod || base.deliveryMethod
+          };
+        }
+      }
+    } catch {}
+    return base;
   });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('hn_checkout_form_draft_v1', JSON.stringify({
+        email: formData.email || '',
+        phone: formData.phone || '',
+        fullName: formData.fullName || '',
+        address: formData.address || '',
+        city: formData.city || '',
+        state: formData.state || '',
+        postalCode: formData.postalCode || '',
+        deliveryMethod: formData.deliveryMethod || 'standard'
+      }));
+    } catch {}
+  }, [formData.email, formData.phone, formData.fullName, formData.address, formData.city, formData.state, formData.postalCode, formData.deliveryMethod]);
 
 
 
@@ -1425,19 +1462,28 @@ export default function CheckoutModal({
                 phone: ev.payerPhone || snap.formData.phone || '',
                 address: {
                   line1: snap.formData.address || '',
+                  city: snap.formData.city || '',
+                  state: snap.formData.state || '',
                   postalCode: snap.formData.postalCode || '',
-                  country: snap.selectedCountryCode || 'GB'
+                  country: snap.selectedCountryCode || 'GB',
+                  countryName: snap.currentDestination?.name || 'United Kingdom'
                 }
               },
               orderReference: orderRef,
-              currency: snap.formData.currency || 'GBP'
+              currency: snap.formData.currency || 'GBP',
+              discount: snap.discount || 0,
+              promoCode: snap.checkoutData?.promoCode || '',
+              selectedGift: snap.checkoutData?.selectedGift || '',
+              orderNote: snap.checkoutData?.orderNote || '',
+              deliveryMethod: snap.selectedShippingOption?.name || '',
+              paymentMethodHint: ev.walletName === 'applePay' ? 'apple_pay' : 'google_pay'
             })
           });
           const piData = await piResponse.json();
           if (!piResponse.ok || !piData?.clientSecret) throw new Error('We could not start your payment. Please try again.');
           const { error, paymentIntent } = await stripe.confirmCardPayment(piData.clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: true });
           if (error) { ev.complete('fail'); setIsSubmitting(false); setPaymentState('declined'); setPaymentError({ code: error.code || 'wallet_declined', title: 'Payment declined', message: error.message || 'No charge was made.', actionableAdvice: 'Try again or use another payment method.' }); return; }
-          if (paymentIntent?.status === 'succeeded') { ev.complete('success'); completeSuccessfulOrder(ev.paymentMethod?.card?.wallet?.type || 'wallet', paymentIntent.id); return; }
+          if (paymentIntent?.status === 'succeeded') { ev.complete('success'); completeSuccessfulOrder(ev.paymentMethod?.card?.wallet?.type || 'apple_pay', paymentIntent.id, { orderNumber: orderRef }); return; }
           ev.complete('fail'); setIsSubmitting(false); setPaymentState(paymentIntent?.status === 'processing' ? 'processing' : 'failed'); setPaymentError({ code: paymentIntent?.status || 'not_confirmed', title: paymentIntent?.status === 'processing' ? 'Payment Still Processing' : 'Payment Did Not Go Through', message: paymentIntent?.status === 'processing' ? 'Your payment is still being confirmed.' : 'Your payment did not go through and no order was placed.', actionableAdvice: 'Please wait for confirmation or try another payment method.' });
         } catch (err) { try { ev.complete('fail'); } catch {} setIsSubmitting(false); setPaymentState('network_error'); setPaymentError({ code: 'wallet_error', title: 'Connection issue', message: 'No charge was made.', actionableAdvice: 'Please try again.' }); }
       });
@@ -1445,49 +1491,172 @@ export default function CheckoutModal({
     return () => { isMounted = false; paymentRequestRef.current = null; };
   }, [isOpen, selectedCountryCode, formData.currency, total, stripeKey]);
 
-    // Handle Stripe return redirect (Revolut Pay, Klarna, iDEAL, Bancontact, EPS, etc.)
+    // Handle Stripe return redirect (Klarna, Revolut Pay, iDEAL, Bancontact, EPS, etc.)
+    const processedReturnRef = useRef(false);
     useEffect(() => {
-      if (typeof window === 'undefined') return;
+      if (typeof window === 'undefined' || processedReturnRef.current) return;
       const params = new URLSearchParams(window.location.search);
       const clientSecret = params.get('payment_intent_client_secret');
       const paymentFlag = params.get('payment');
+      const urlOrderRef = params.get('order') || '';
+      const urlPiId = params.get('payment_intent') || (clientSecret ? clientSecret.split('_secret_')[0] : '');
       if (!clientSecret || !['stripe_return', 'klarna_return'].includes(paymentFlag)) return;
 
-      const stripe = (window.Stripe && stripeKey && !String(stripeKey).includes('your_publishable_key'))
-        ? (stripeInstanceRef.current || (stripeInstanceRef.current = window.Stripe(stripeKey)))
-        : null;
-      if (!stripe) return;
+      processedReturnRef.current = true;
+      setIsSubmitting(true);
+      setPaymentState('processing');
+      setAuthStatus('Confirming your payment with Stripe...');
 
-      stripe.retrievePaymentIntent(clientSecret).then(({ paymentIntent, error }) => {
+      const reconcileStripeReturn = async () => {
         try {
           const cleanUrl = window.location.pathname + window.location.hash;
           window.history.replaceState(null, '', cleanUrl);
         } catch {}
 
-        if (error) {
+        // 1. Verify payment directly with server-side Stripe API (authoritative payment method + billing/shipping details)
+        let serverSync = null;
+        let piStatus = '';
+        let resolvedPiId = urlPiId;
+        let retrieveErr = null;
+
+        if (urlPiId) {
+          try {
+            const syncRes = await fetch(`/api/sync-stripe-order?payment_intent_id=${encodeURIComponent(urlPiId)}`);
+            if (syncRes.ok) {
+              const syncJson = await syncRes.json();
+              if (syncJson?.ok) {
+                serverSync = syncJson;
+                piStatus = syncJson.status || '';
+                resolvedPiId = syncJson.paymentIntentId || urlPiId;
+              }
+            }
+          } catch (syncErr) {
+            console.warn('[House of Nina] Server Stripe sync notice:', syncErr);
+          }
+        }
+
+        // 2. Fallback to Stripe.js client retrieval if server sync didn't resolve status
+        if (!piStatus && clientSecret) {
+          const waitForStripe = async () => {
+            for (let i = 0; i < 20; i += 1) {
+              if (window.Stripe && stripeKey && !String(stripeKey).includes('your_publishable_key')) {
+                return stripeInstanceRef.current || (stripeInstanceRef.current = window.Stripe(stripeKey));
+              }
+              await new Promise((r) => setTimeout(r, 150));
+            }
+            return null;
+          };
+          const stripe = await waitForStripe();
+          if (stripe) {
+            try {
+              const { paymentIntent, error } = await stripe.retrievePaymentIntent(clientSecret);
+              if (error) retrieveErr = error;
+              if (paymentIntent) {
+                piStatus = paymentIntent.status || '';
+                resolvedPiId = paymentIntent.id || resolvedPiId;
+              }
+            } catch (e) {
+              retrieveErr = e;
+            }
+          }
+        }
+
+        if (retrieveErr && !piStatus) {
+          setIsSubmitting(false);
           setCheckoutStep(2);
           setPaymentState('declined');
           setPaymentError({
-            code: error.code || 'redirect_failed',
+            code: retrieveErr.code || 'redirect_failed',
             title: 'Payment Not Completed',
-            message: error.message || 'Your payment did not go through and no order was placed.',
+            message: retrieveErr.message || 'Your payment did not go through and no order was placed.',
             actionableAdvice: 'Please try again or choose another payment method.'
           });
           return;
         }
 
-        if (paymentIntent?.status === 'succeeded') {
-          let pendingMethod = 'revolut';
+        if (piStatus === 'succeeded') {
+          // Guard against duplicate recording if the same payment_intent was already recorded
           try {
-            const rawPending = sessionStorage.getItem('hn_pending_stripe_order');
-            if (rawPending) {
-              const parsed = JSON.parse(rawPending);
-              if (parsed?.method) pendingMethod = parsed.method;
-              sessionStorage.removeItem('hn_pending_stripe_order');
+            if (resolvedPiId && sessionStorage.getItem(`hn_processed_pi_${resolvedPiId}`)) {
+              const lastOrder = JSON.parse(
+                sessionStorage.getItem('hn_confirmed_order') || localStorage.getItem('hn_last_confirmed_order') || 'null'
+              );
+              if (lastOrder) {
+                setConfirmedOrder(lastOrder);
+                setPaymentState('succeeded');
+                setIsSubmitting(false);
+                setIsConfirmed(true);
+                return;
+              }
             }
           } catch {}
-          completeSuccessfulOrder(pendingMethod, paymentIntent.id);
-        } else if (paymentIntent?.status === 'processing') {
+
+          // Read full checkout snapshot persisted before redirect (both localStorage & sessionStorage)
+          let pendingSnap = null;
+          try {
+            const rawV2 =
+              localStorage.getItem('hn_pending_stripe_order_v2') ||
+              sessionStorage.getItem('hn_pending_stripe_order_v2') ||
+              sessionStorage.getItem('hn_pending_stripe_order');
+            if (rawV2) {
+              pendingSnap = JSON.parse(rawV2);
+            }
+            localStorage.removeItem('hn_pending_stripe_order_v2');
+            sessionStorage.removeItem('hn_pending_stripe_order_v2');
+            sessionStorage.removeItem('hn_pending_stripe_order');
+          } catch {}
+
+          const snapCustomer = pendingSnap?.customer || {};
+          const stripeCustomer = serverSync?.customer || {};
+          const mergedCustomer = {
+            fullName: snapCustomer.fullName || stripeCustomer.fullName || '',
+            email: snapCustomer.email || stripeCustomer.email || '',
+            phone: snapCustomer.phone || stripeCustomer.phone || '',
+            address: snapCustomer.address || stripeCustomer.address || '',
+            city: snapCustomer.city || stripeCustomer.city || '',
+            state: snapCustomer.state || stripeCustomer.state || '',
+            postalCode: snapCustomer.postalCode || stripeCustomer.postalCode || '',
+            country: snapCustomer.country || stripeCustomer.country || 'United Kingdom',
+            countryCode: snapCustomer.countryCode || stripeCustomer.countryCode || 'GB'
+          };
+
+          const resolvedMethod =
+            serverSync?.paymentMethodKey ||
+            pendingSnap?.method ||
+            (paymentFlag === 'klarna_return' ? 'klarna' : 'card');
+
+          const resolvedOrderRef =
+            pendingSnap?.orderRef ||
+            serverSync?.orderReference ||
+            urlOrderRef ||
+            `HN-${Math.floor(1000 + Math.random() * 9000)}`;
+
+          const mergedSnapshot = {
+            ...(pendingSnap || {}),
+            orderRef: resolvedOrderRef,
+            customer: mergedCustomer,
+            items: Array.isArray(pendingSnap?.items) && pendingSnap.items.length > 0 ? pendingSnap.items : undefined,
+            deliveryMethod: pendingSnap?.deliveryMethod || serverSync?.deliveryMethod || undefined,
+            subtotal: typeof pendingSnap?.subtotal === 'number' ? pendingSnap.subtotal : (serverSync?.subtotal ?? undefined),
+            shippingCost: typeof pendingSnap?.shippingCost === 'number' ? pendingSnap.shippingCost : (serverSync?.shippingCost ?? undefined),
+            discount: typeof pendingSnap?.discount === 'number' ? pendingSnap.discount : (serverSync?.discount ?? undefined),
+            total: typeof pendingSnap?.total === 'number' ? pendingSnap.total : (serverSync?.amount ?? undefined),
+            promoCode: pendingSnap?.promoCode || serverSync?.promoCode || null,
+            selectedGift: pendingSnap?.selectedGift || serverSync?.selectedGift || null,
+            orderNote: pendingSnap?.orderNote || serverSync?.orderNote || null
+          };
+
+          try {
+            if (resolvedPiId) sessionStorage.setItem(`hn_processed_pi_${resolvedPiId}`, '1');
+          } catch {}
+
+          completeSuccessfulOrder(resolvedMethod, resolvedPiId, {
+            orderNumber: resolvedOrderRef,
+            paymentLabelOverride: serverSync?.paymentMethodLabel || null,
+            restoredSnapshot: mergedSnapshot
+          });
+        } else if (piStatus === 'processing') {
+          setIsSubmitting(false);
           setCheckoutStep(2);
           setPaymentState('processing');
           setPaymentError({
@@ -1497,16 +1666,21 @@ export default function CheckoutModal({
             actionableAdvice: 'Please wait a moment for confirmation before trying again.'
           });
         } else {
+          setIsSubmitting(false);
           setCheckoutStep(2);
           setPaymentState('declined');
           setPaymentError({
-            code: paymentIntent?.status || 'payment_cancelled',
+            code: piStatus || 'payment_cancelled',
             title: 'Payment Cancelled',
             message: 'Your payment was cancelled or declined, so no order was placed.',
             actionableAdvice: 'Please try again or choose another payment method.'
           });
         }
-      }).catch(() => {});
+      };
+
+      reconcileStripeReturn().catch(() => {
+        setIsSubmitting(false);
+      });
     }, [stripeKey]);
 
   // Mount Stripe Elements Card Field (Auto-retries if Stripe.js is still loading)
@@ -2155,37 +2329,125 @@ export default function CheckoutModal({
     });
   };
 
+  // Persist the complete checkout snapshot to both localStorage & sessionStorage before any redirect payment (Klarna, Revolut, iDEAL, etc.)
+  const savePendingRedirectOrder = (chosenPayment, orderRef, phoneOverride = '') => {
+    const deliveryLabel = selectedShippingOption
+      ? `${selectedShippingOption.name} (${selectedShippingOption.priceGbp === 0 ? 'Free' : formatPrice(shippingCost)})`
+      : 'Free Delivery';
+    const snapshot = {
+      orderRef,
+      method: chosenPayment,
+      createdAt: new Date().toISOString(),
+      customer: {
+        fullName: formData.fullName || '',
+        email: formData.email || '',
+        phone: phoneOverride || formData.phone || '',
+        address: formData.address || '',
+        city: formData.city || '',
+        state: formData.state || '',
+        postalCode: formData.postalCode || '',
+        country: currentDestination ? currentDestination.name : 'United Kingdom',
+        countryCode: selectedCountryCode || 'GB'
+      },
+      items: cartItems.map(item => ({
+        ...item,
+        price: (typeof item.price === 'number' ? item.price : 10) * rate,
+        currencySymbol
+      })),
+      deliveryMethod: deliveryLabel,
+      subtotal,
+      shippingCost,
+      discount,
+      total,
+      currencySymbol,
+      promoCode: checkoutData.promoCode || null,
+      orderNote: checkoutData.orderNote || null,
+      selectedGift: checkoutData.selectedGift || null,
+      notes: [
+        checkoutData.selectedGift ? `Complimentary Gift: ${checkoutData.selectedGift}` : '',
+        checkoutData.orderNote ? `Client note: ${checkoutData.orderNote}` : '',
+        cartItems.map(item => getItemCustomizationText(item)).filter(Boolean).join(' | ')
+      ].filter(Boolean).join(' | ') || null
+    };
+    try {
+      const serialized = JSON.stringify(snapshot);
+      localStorage.setItem('hn_pending_stripe_order_v2', serialized);
+      sessionStorage.setItem('hn_pending_stripe_order_v2', serialized);
+      sessionStorage.setItem('hn_pending_stripe_order', serialized);
+    } catch (e) {
+      console.warn('Could not persist pending redirect order snapshot:', e);
+    }
+    return snapshot;
+  };
+
   const completeSuccessfulOrder = (chosenPayment, stripePaymentIntentId = null, opts = {}) => {
+    const snap = opts.restoredSnapshot || null;
     const randomOrderNum = Math.floor(1000 + Math.random() * 9000);
     const now = new Date();
     const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) +
       ', ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-    let paymentLabel = 'Stripe Verified Card';
-    if (chosenPayment === 'card' && stripePaymentIntentId) {
-      paymentLabel = `Stripe Card (${stripePaymentIntentId.slice(-8)})`;
-    } else if (chosenPayment === 'card' && formData.cardNumber) {
-      const last4 = formData.cardNumber.replace(/\s/g, '').slice(-4);
-      paymentLabel = `Stripe Card (•••• ${last4 || '4892'})`;
-    } else if (chosenPayment === 'apple_pay') {
-      paymentLabel = 'Apple Pay';
-    } else if (chosenPayment === 'google_pay') {
-      paymentLabel = 'Google Pay';
-    } else if (chosenPayment === 'revolut') {
-      paymentLabel = 'Revolut Pay (UK/EU Verified)';
-    } else if (chosenPayment === 'klarna') {
-      paymentLabel = 'Klarna Pay in 3';
-    } else if (chosenPayment === 'bank') {
-      paymentLabel = `Manual Bank Wire (${bankWireData.senderBank || 'Bank Wire'} - ${bankWireData.accountHolder || formData.fullName || 'Client'})`;
-    } else {
-      paymentLabel = (chosenPayment || 'PAYMENT').toUpperCase();
+    let paymentLabel = opts.paymentLabelOverride || 'Stripe Verified Card';
+    if (!opts.paymentLabelOverride) {
+      if (chosenPayment === 'card' && stripePaymentIntentId) {
+        paymentLabel = `Stripe Card (${stripePaymentIntentId.slice(-8)})`;
+      } else if (chosenPayment === 'card' && formData.cardNumber) {
+        const last4 = formData.cardNumber.replace(/\s/g, '').slice(-4);
+        paymentLabel = `Stripe Card (•••• ${last4 || '4892'})`;
+      } else if (chosenPayment === 'apple_pay') {
+        paymentLabel = 'Apple Pay';
+      } else if (chosenPayment === 'google_pay') {
+        paymentLabel = 'Google Pay';
+      } else if (chosenPayment === 'revolut') {
+        paymentLabel = 'Revolut Pay';
+      } else if (chosenPayment === 'klarna') {
+        paymentLabel = 'Klarna Pay in 3';
+      } else if (chosenPayment === 'bank') {
+        paymentLabel = `Manual Bank Wire (${bankWireData.senderBank || 'Bank Wire'} - ${bankWireData.accountHolder || formData.fullName || 'Client'})`;
+      } else {
+        paymentLabel = (chosenPayment || 'PAYMENT').toUpperCase();
+      }
     }
 
-    const deliveryLabel = selectedShippingOption
+    const deliveryLabel = snap?.deliveryMethod || (selectedShippingOption
       ? `${selectedShippingOption.name} (${selectedShippingOption.priceGbp === 0 ? 'Free' : formatPrice(shippingCost)})`
-      : 'Free Delivery';
+      : 'Free Delivery');
 
-    const assignedOrderNumber = `HN-${randomOrderNum}`;
+    const assignedOrderNumber = opts.orderNumber || snap?.orderRef || `HN-${randomOrderNum}`;
+
+    const resolvedCustomer = {
+      fullName: snap?.customer?.fullName || formData.fullName || '',
+      email: snap?.customer?.email || formData.email || '',
+      phone: snap?.customer?.phone || formData.phone || '',
+      address: snap?.customer?.address || formData.address || '',
+      city: snap?.customer?.city || formData.city || '',
+      state: snap?.customer?.state || formData.state || '',
+      postalCode: snap?.customer?.postalCode || formData.postalCode || '',
+      country: snap?.customer?.country || (currentDestination ? currentDestination.name : 'United Kingdom'),
+      countryCode: snap?.customer?.countryCode || selectedCountryCode || 'GB'
+    };
+
+    const resolvedItems = Array.isArray(snap?.items) && snap.items.length > 0
+      ? snap.items
+      : cartItems.map(item => ({
+          ...item,
+          price: (typeof item.price === 'number' ? item.price : 10) * rate,
+          currencySymbol
+        }));
+
+    const resolvedSubtotal = typeof snap?.subtotal === 'number' ? snap.subtotal : subtotal;
+    const resolvedShippingCost = typeof snap?.shippingCost === 'number' ? snap.shippingCost : shippingCost;
+    const resolvedDiscount = typeof snap?.discount === 'number' ? snap.discount : discount;
+    const resolvedTotal = typeof snap?.total === 'number' ? snap.total : total;
+    const resolvedCurrencySymbol = snap?.currencySymbol || currencySymbol;
+    const resolvedPromoCode = snap?.promoCode ?? checkoutData.promoCode ?? null;
+    const resolvedOrderNote = snap?.orderNote ?? checkoutData.orderNote ?? null;
+    const resolvedGift = snap?.selectedGift ?? checkoutData.selectedGift ?? null;
+    const resolvedNotes = snap?.notes || ([
+      resolvedGift ? `Complimentary Gift: ${resolvedGift}` : '',
+      resolvedOrderNote ? `Client note: ${resolvedOrderNote}` : '',
+      resolvedItems.map(item => getItemCustomizationText(item)).filter(Boolean).join(' | ')
+    ].filter(Boolean).join(' | ') || null);
 
     const newOrder = {
       id: assignedOrderNumber,
@@ -2198,37 +2460,19 @@ export default function CheckoutModal({
       paymentStatus: opts.paymentStatus || 'Paid',
       stripePaymentIntentId: stripePaymentIntentId || null,
       paymentReference: opts.paymentReference || null,
-      customer: {
-        fullName: formData.fullName || "",
-        email: formData.email || "",
-        phone: formData.phone || "",
-        address: formData.address,
-        city: formData.city,
-        state: formData.state,
-        postalCode: formData.postalCode,
-        country: currentDestination ? currentDestination.name : "United Kingdom",
-        countryCode: selectedCountryCode || "GB"
-      },
-      items: cartItems.map(item => ({
-        ...item,
-        price: (typeof item.price === 'number' ? item.price : 10) * rate,
-        currencySymbol
-      })),
+      customer: resolvedCustomer,
+      items: resolvedItems,
       deliveryMethod: deliveryLabel,
       paymentMethod: paymentLabel,
-      subtotal,
-      shippingCost,
-      discount,
-      promoCode: checkoutData.promoCode || null,
-      orderNote: checkoutData.orderNote || null,
-      selectedGift: checkoutData.selectedGift || null,
-      notes: [
-        checkoutData.selectedGift ? `Complimentary Gift: ${checkoutData.selectedGift}` : '',
-        checkoutData.orderNote ? `Client note: ${checkoutData.orderNote}` : '',
-        cartItems.map(item => getItemCustomizationText(item)).filter(Boolean).join(' | ')
-      ].filter(Boolean).join(' | ') || null,
-      total,
-      currencySymbol
+      subtotal: resolvedSubtotal,
+      shippingCost: resolvedShippingCost,
+      discount: resolvedDiscount,
+      promoCode: resolvedPromoCode,
+      orderNote: resolvedOrderNote,
+      selectedGift: resolvedGift,
+      notes: resolvedNotes,
+      total: resolvedTotal,
+      currencySymbol: resolvedCurrencySymbol
     };
 
     setConfirmedOrder(newOrder);
@@ -2238,6 +2482,9 @@ export default function CheckoutModal({
       const existingOrders = JSON.parse(localStorage.getItem('house_of_nina_client_orders') || '[]');
       const updatedOrders = [newOrder, ...existingOrders.filter(o => (o.orderNumber || o.id) !== newOrder.orderNumber)];
       localStorage.setItem('house_of_nina_client_orders', JSON.stringify(updatedOrders));
+      try {
+        window.dispatchEvent(new CustomEvent('house_of_nina_client_orders_updated', { detail: newOrder }));
+      } catch {}
 
       // Synchronize with Admin Dashboard storage queue
       const existingAdmin = JSON.parse(localStorage.getItem('house_of_nina_admin_orders_v3') || '[]');
@@ -2248,25 +2495,25 @@ export default function CheckoutModal({
       localStorage.setItem('hn_last_confirmed_order', JSON.stringify(newOrder));
 
       // Automatically save delivery address to user's device for frictionless future checkouts
-      if (formData.address && formData.city && formData.postalCode) {
+      if (resolvedCustomer.address && resolvedCustomer.city && resolvedCustomer.postalCode) {
         try {
           const currentSaved = JSON.parse(localStorage.getItem('house_of_nina_saved_addresses') || '[]');
           const isAlreadySaved = currentSaved.some(a => 
-            a.address?.toLowerCase().trim() === formData.address?.toLowerCase().trim() &&
-            a.postalCode?.toLowerCase().replace(/\s/g, '') === formData.postalCode?.toLowerCase().replace(/\s/g, '')
+            a.address?.toLowerCase().trim() === resolvedCustomer.address?.toLowerCase().trim() &&
+            a.postalCode?.toLowerCase().replace(/\s/g, '') === resolvedCustomer.postalCode?.toLowerCase().replace(/\s/g, '')
           );
           if (!isAlreadySaved) {
             const autoSavedEntry = {
               id: `addr_${Date.now()}`,
               label: 'Saved Delivery',
-              fullName: formData.fullName || '',
-              address: formData.address,
-              city: formData.city,
-              state: formData.state || '',
-              postalCode: formData.postalCode,
-              phone: formData.phone || '',
-              countryCode: selectedCountryCode || 'GB',
-              country: currentDestination?.name || 'United Kingdom'
+              fullName: resolvedCustomer.fullName || '',
+              address: resolvedCustomer.address,
+              city: resolvedCustomer.city,
+              state: resolvedCustomer.state || '',
+              postalCode: resolvedCustomer.postalCode,
+              phone: resolvedCustomer.phone || '',
+              countryCode: resolvedCustomer.countryCode || 'GB',
+              country: resolvedCustomer.country || 'United Kingdom'
             };
             const updatedSaved = [autoSavedEntry, ...currentSaved];
             localStorage.setItem('house_of_nina_saved_addresses', JSON.stringify(updatedSaved));
@@ -2303,21 +2550,14 @@ export default function CheckoutModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderNumber: newOrder.orderNumber,
-          clientName: newOrder.customer?.fullName || formData.fullName || 'Valued Client',
-          customerEmail: newOrder.customer?.email || formData.email || '',
-          phone: newOrder.customer?.phone || formData.phone || '',
-          shippingAddress: newOrder.customer || {
-            fullName: formData.fullName,
-            address: formData.address,
-            city: formData.city,
-            state: formData.state,
-            postalCode: formData.postalCode,
-            country: currentDestination?.name || 'United Kingdom'
-          },
-          items: newOrder.items || cartItems,
-          total: newOrder.total || total,
-          subtotal: newOrder.subtotal || subtotal,
-          shippingCost: newOrder.shippingCost || shippingCost,
+          clientName: newOrder.customer?.fullName || 'Valued Client',
+          customerEmail: newOrder.customer?.email || '',
+          phone: newOrder.customer?.phone || '',
+          shippingAddress: newOrder.customer,
+          items: newOrder.items,
+          total: newOrder.total,
+          subtotal: newOrder.subtotal,
+          shippingCost: newOrder.shippingCost,
           discount: newOrder.discount || 0,
           promoCode: newOrder.promoCode || null,
           orderNote: newOrder.orderNote || null,
@@ -2335,6 +2575,9 @@ export default function CheckoutModal({
     setPaymentState('succeeded');
     setIsSubmitting(false);
     setIsConfirmed(true);
+    try {
+      sessionStorage.removeItem('hn_checkout_form_draft_v1');
+    } catch {}
 
     if (onClearCart) onClearCart();
   };
@@ -2403,12 +2646,21 @@ export default function CheckoutModal({
                 phone: formData.phone || '',
                 address: {
                   line1: formData.address || '',
+                  city: formData.city || '',
+                  state: formData.state || '',
                   postalCode: formData.postalCode || '',
-                  country: selectedCountryCode || 'GB'
+                  country: selectedCountryCode || 'GB',
+                  countryName: currentDestination?.name || 'United Kingdom'
                 }
               },
               orderReference: orderRef,
-              currency: formData.currency || 'GBP'
+              currency: formData.currency || 'GBP',
+              discount,
+              promoCode: checkoutData.promoCode || '',
+              selectedGift: checkoutData.selectedGift || '',
+              orderNote: checkoutData.orderNote || '',
+              deliveryMethod: selectedShippingOption?.name || '',
+              paymentMethodHint: 'card'
             })
           });
 
@@ -2430,6 +2682,8 @@ export default function CheckoutModal({
                 phone: formData.phone || '',
                 address: {
                   line1: formData.address || '',
+                  city: formData.city || '',
+                  state: formData.state || '',
                   postal_code: formData.postalCode || '',
                   country: selectedCountryCode || 'GB'
                 }
@@ -2454,7 +2708,7 @@ export default function CheckoutModal({
             setIsPatientLoading(true);
             setTimeout(() => {
               setIsPatientLoading(false);
-              completeSuccessfulOrder('card', paymentIntent.id);
+              completeSuccessfulOrder('card', paymentIntent.id, { orderNumber: orderRef });
             }, 2200);
             return;
           }
@@ -2521,6 +2775,9 @@ export default function CheckoutModal({
         try {
           const orderRef = `HN-${Math.floor(1000 + Math.random() * 9000)}`;
 
+          // Persist complete order snapshot to localStorage + sessionStorage BEFORE Klarna redirects away
+          savePendingRedirectOrder('klarna', orderRef, klarnaData.phone || formData.phone || '');
+
           // 1. Create PaymentIntent on serverless backend
           const piResponse = await fetch('/api/create-payment-intent', {
             method: 'POST',
@@ -2529,17 +2786,26 @@ export default function CheckoutModal({
               cartItems: cartItems,
               shippingOption: selectedShippingOption || {},
               customer: {
-                name: formData.fullName || 'Valued Client',
+                name: formData.fullName || '',
                 email: formData.email || '',
                 phone: klarnaData.phone || formData.phone || '',
                 address: {
                   line1: formData.address || '',
+                  city: formData.city || '',
+                  state: formData.state || '',
                   postalCode: formData.postalCode || '',
-                  country: selectedCountryCode || 'GB'
+                  country: selectedCountryCode || 'GB',
+                  countryName: currentDestination?.name || 'United Kingdom'
                 }
               },
               orderReference: orderRef,
-              currency: formData.currency || 'GBP'
+              currency: formData.currency || 'GBP',
+              discount,
+              promoCode: checkoutData.promoCode || '',
+              selectedGift: checkoutData.selectedGift || '',
+              orderNote: checkoutData.orderNote || '',
+              deliveryMethod: selectedShippingOption?.name || '',
+              paymentMethodHint: 'klarna'
             })
           });
 
@@ -2563,6 +2829,7 @@ export default function CheckoutModal({
                   line1: formData.address || '',
                   postal_code: formData.postalCode || '',
                   city: formData.city || '',
+                  state: formData.state || '',
                   country: selectedCountryCode || 'GB'
                 }
               }
@@ -2586,7 +2853,7 @@ export default function CheckoutModal({
             setIsPatientLoading(true);
             setTimeout(() => {
               setIsPatientLoading(false);
-              completeSuccessfulOrder('klarna', paymentIntent.id);
+              completeSuccessfulOrder('klarna', paymentIntent.id, { orderNumber: orderRef });
             }, 2000);
             return;
           }
@@ -2807,9 +3074,8 @@ export default function CheckoutModal({
       const processStripeRedirectPayment = async () => {
         try {
           const orderRef = `HN-${Math.floor(1000 + Math.random() * 9000)}`;
-          try {
-            sessionStorage.setItem('hn_pending_stripe_order', JSON.stringify({ method: chosenPayment, orderRef }));
-          } catch {}
+          // Persist complete order snapshot to localStorage + sessionStorage BEFORE redirect
+          savePendingRedirectOrder(chosenPayment, orderRef, revolutData.phone || formData.phone || '');
 
           const piResponse = await fetch('/api/create-payment-intent', {
             method: 'POST',
@@ -2818,17 +3084,26 @@ export default function CheckoutModal({
               cartItems,
               shippingOption: selectedShippingOption || {},
               customer: {
-                name: formData.fullName || 'Valued Client',
+                name: formData.fullName || '',
                 email: formData.email || '',
                 phone: revolutData.phone || formData.phone || '',
                 address: {
                   line1: formData.address || '',
+                  city: formData.city || '',
+                  state: formData.state || '',
                   postalCode: formData.postalCode || '',
-                  country: selectedCountryCode || 'GB'
+                  country: selectedCountryCode || 'GB',
+                  countryName: currentDestination?.name || 'United Kingdom'
                 }
               },
               orderReference: orderRef,
-              currency: formData.currency || 'GBP'
+              currency: formData.currency || 'GBP',
+              discount,
+              promoCode: checkoutData.promoCode || '',
+              selectedGift: checkoutData.selectedGift || '',
+              orderNote: checkoutData.orderNote || '',
+              deliveryMethod: selectedShippingOption?.name || '',
+              paymentMethodHint: chosenPayment
             })
           });
 
@@ -2842,13 +3117,14 @@ export default function CheckoutModal({
           const { error: redirectErr, paymentIntent } = await confirmFn.call(stripe, piData.clientSecret, {
             payment_method: {
               billing_details: {
-                name: formData.fullName || 'Valued Client',
+                name: formData.fullName || '',
                 email: formData.email || '',
                 phone: revolutData.phone || formData.phone || '',
                 address: {
                   line1: formData.address || '',
                   postal_code: formData.postalCode || '',
                   city: formData.city || '',
+                  state: formData.state || '',
                   country: selectedCountryCode || 'GB'
                 }
               }
@@ -2869,7 +3145,7 @@ export default function CheckoutModal({
           }
 
           if (paymentIntent?.status === 'succeeded') {
-            completeSuccessfulOrder(chosenPayment, paymentIntent.id);
+            completeSuccessfulOrder(chosenPayment, paymentIntent.id, { orderNumber: orderRef });
             return;
           }
 

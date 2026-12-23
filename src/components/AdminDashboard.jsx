@@ -742,39 +742,77 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
     try { localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders)); } catch {}
   }, [orders]);
 
-  // Fetch live orders from Supabase PostgreSQL cloud table on mount
+  // Fetch live orders from Supabase PostgreSQL cloud table on mount & auto-heal any incomplete Stripe redirect orders
   useEffect(() => {
-    fetchOrdersFromDb().then(({ data, error, source }) => {
-      if (!error && source === 'supabase' && Array.isArray(data)) {
-        const cloudOrders = data.map(o => ({
-          id: o.reference || o.id,
-          dbId: o.id,
-          orderNumber: o.reference,
-          createdAt: o.created_at,
-          customer: {
-            fullName: o.client_name,
-            email: o.email,
-            phone: o.phone || '',
-            address: o.shipping_address?.line1 || o.shipping_address?.address || '',
-            city: o.shipping_address?.city || '',
-            state: o.shipping_address?.state || '',
-            postalCode: o.shipping_address?.postalCode || '',
-            country: o.shipping_address?.country || 'United Kingdom'
-          },
-          items: Array.isArray(o.cart_items) ? o.cart_items : [],
-          subtotal: Number(o.subtotal || 0),
-          shippingCost: Number(o.shipping_fee || 0),
-          total: Number(o.total_amount || 0),
-          status: (o.fulfillment_status || 'confirmed').toLowerCase(),
-          paymentStatus: o.payment_status === 'paid' ? 'Paid' : (o.payment_status === 'awaiting_bank_transfer' ? 'Awaiting Bank Transfer' : (o.payment_status || 'Pending')),
-          paymentMethod: o.payment_method || 'Card',
-          trackingNumber: o.tracking_number || '',
-          notes: o.notes || ''
-        }));
+    const mapCloudOrder = (o) => ({
+      id: o.reference || o.id,
+      dbId: o.id,
+      orderNumber: o.reference,
+      createdAt: o.created_at,
+      customer: {
+        fullName: o.client_name || o.shipping_address?.fullName || '',
+        email: o.email || o.shipping_address?.email || '',
+        phone: o.phone || o.shipping_address?.phone || '',
+        address: o.shipping_address?.address || o.shipping_address?.line1 || '',
+        city: o.shipping_address?.city || '',
+        state: o.shipping_address?.state || '',
+        postalCode: o.shipping_address?.postalCode || o.shipping_address?.postal_code || '',
+        country: o.shipping_address?.country || 'United Kingdom'
+      },
+      items: Array.isArray(o.cart_items) ? o.cart_items : [],
+      subtotal: Number(o.subtotal || 0),
+      shippingCost: Number(o.shipping_fee || 0),
+      total: Number(o.total_amount || 0),
+      status: (o.fulfillment_status || 'confirmed').toLowerCase(),
+      paymentStatus: o.payment_status === 'paid' ? 'Paid' : (o.payment_status === 'awaiting_bank_transfer' ? 'Awaiting Bank Transfer' : (o.payment_status || 'Pending')),
+      paymentMethod: o.payment_method || 'Card',
+      stripePaymentIntentId: o.stripe_payment_intent_id || null,
+      trackingNumber: o.tracking_number || '',
+      notes: o.notes || ''
+    });
 
-        setOrders(cloudOrders);
+    const loadOrders = async (allowStripeReconcile = true) => {
+      const { data, error, source } = await fetchOrdersFromDb();
+      if (error || source !== 'supabase' || !Array.isArray(data)) return;
+
+      const cloudOrders = data.map(mapCloudOrder);
+      setOrders(cloudOrders);
+
+      if (!allowStripeReconcile) return;
+
+      const needsStripeHeal = cloudOrders.some((ord) => {
+        const nameLow = String(ord.customer?.fullName || '').trim().toLowerCase();
+        const emailLow = String(ord.customer?.email || '').trim().toLowerCase();
+        const addrEmpty = !String(ord.customer?.address || '').trim();
+        const pmLow = String(ord.paymentMethod || '').toLowerCase();
+        const isPlaceholder =
+          !nameLow || nameLow === 'client' || nameLow === 'valued client' ||
+          !emailLow || emailLow === 'client@houseofnina.co.uk' ||
+          addrEmpty ||
+          pmLow.includes('revolut');
+        return isPlaceholder && (ord.stripePaymentIntentId || ord.paymentStatus === 'Paid');
+      });
+
+      if (needsStripeHeal) {
+        try {
+          const res = await fetch('/api/sync-stripe-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reconcileAll: true })
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            if (payload?.repairedCount > 0) {
+              await loadOrders(false);
+            }
+          }
+        } catch (syncErr) {
+          console.info('[House of Nina] Stripe order reconciliation notice:', syncErr);
+        }
       }
-    }).catch(err => console.info('[House of Nina] Supabase orders check:', err));
+    };
+
+    loadOrders(true).catch(err => console.info('[House of Nina] Supabase orders check:', err));
   }, []);
 
   useEffect(() => {
@@ -2178,9 +2216,9 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                     <tr>
                       <th>Order</th>
                       <th>Customer</th>
-                      <th>Lifeline Status</th>
+                      <th>Status</th>
                       <th>Total</th>
-                      <th style={{ textAlign: 'right' }}>Advance Lifeline</th>
+                      <th style={{ textAlign: 'right' }}>Update</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -5801,7 +5839,11 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
               <button
                 type="button"
                 className="btnPrimary"
-                onClick={() => window.print()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  window.print();
+                }}
                 style={{ fontSize: '0.68rem', padding: '6px 12px', minHeight: '34px' }}
                 aria-label={`Print packing slip for order ${viewOrderDetails.orderNumber}`}
               >
@@ -5840,9 +5882,14 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
                 <strong style={{ display: 'block', color: 'var(--color-text-secondary)', fontSize: '0.64rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '3px' }}>Recipient Shipping</strong>
                 <div>{viewOrderDetails.customer.fullName}</div>
                 <div>{viewOrderDetails.customer.address}</div>
-                <div>{viewOrderDetails.customer.city}, {viewOrderDetails.customer.postalCode}</div>
+                <div>{[viewOrderDetails.customer.city, viewOrderDetails.customer.postalCode].filter(Boolean).join(', ')}</div>
                 <div>{viewOrderDetails.customer.country}</div>
-                <div style={{ color: 'var(--color-text-secondary)', marginTop: '2px' }}>{viewOrderDetails.customer.phone}</div>
+                {viewOrderDetails.customer.email && (
+                  <div style={{ color: 'var(--color-text-secondary)', marginTop: '2px' }}>{viewOrderDetails.customer.email}</div>
+                )}
+                {viewOrderDetails.customer.phone && (
+                  <div style={{ color: 'var(--color-text-secondary)', marginTop: '2px' }}>{viewOrderDetails.customer.phone}</div>
+                )}
               </div>
 
               <div>
@@ -5954,6 +6001,118 @@ export default function AdminDashboard({ isOpen, onClose, onSwitchToStorefront }
             </div>
           </div>
         </div>
+
+        {/* Dedicated Print / PDF Packing Slip Portal */}
+        {typeof document !== 'undefined' && createPortal(
+          <div id="hn-printable-packing-slip" aria-hidden="true">
+            <div style={{ borderBottom: '2px solid #16110F', paddingBottom: '14px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+              <div>
+                <div style={{ fontSize: '22px', fontWeight: 700, fontFamily: 'Georgia, serif', color: '#16110F' }}>
+                  House of Nina
+                </div>
+                <div style={{ fontSize: '11px', color: '#685C50', marginTop: '3px' }}>
+                  Studio Packing Slip &amp; Order Summary &bull; orders@houseofnina.co.uk
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8A7667', fontWeight: 700 }}>
+                  Order Reference
+                </div>
+                <div style={{ fontSize: '16px', fontWeight: 700, color: '#16110F' }}>{viewOrderDetails.orderNumber}</div>
+                <div style={{ fontSize: '11px', color: '#685C50' }}>
+                  {new Date(viewOrderDetails.createdAt).toLocaleString('en-GB')}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px', fontSize: '12px', color: '#16110F' }}>
+              <div>
+                <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8A7667', fontWeight: 700, marginBottom: '4px' }}>
+                  Ship To
+                </div>
+                <div style={{ fontWeight: 700 }}>{viewOrderDetails.customer?.fullName}</div>
+                {viewOrderDetails.customer?.address && <div style={{ marginTop: '2px' }}>{viewOrderDetails.customer.address}</div>}
+                {(viewOrderDetails.customer?.city || viewOrderDetails.customer?.postalCode) && (
+                  <div>{[viewOrderDetails.customer?.city, viewOrderDetails.customer?.state, viewOrderDetails.customer?.postalCode].filter(Boolean).join(', ')}</div>
+                )}
+                {viewOrderDetails.customer?.country && <div>{viewOrderDetails.customer.country}</div>}
+                {viewOrderDetails.customer?.email && <div style={{ marginTop: '3px', color: '#5A483C' }}>{viewOrderDetails.customer.email}</div>}
+                {viewOrderDetails.customer?.phone && <div style={{ color: '#5A483C' }}>{viewOrderDetails.customer.phone}</div>}
+              </div>
+              <div>
+                <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8A7667', fontWeight: 700, marginBottom: '4px' }}>
+                  Fulfillment &amp; Payment
+                </div>
+                <div><strong>Status:</strong> {viewOrderDetails.status}</div>
+                <div style={{ marginTop: '3px' }}><strong>Payment:</strong> {viewOrderDetails.paymentMethod} ({viewOrderDetails.paymentStatus || 'Paid'})</div>
+                <div style={{ marginTop: '3px' }}><strong>Courier:</strong> {viewOrderDetails.courier || viewOrderDetails.deliveryMethod || 'Standard Delivery'}</div>
+                {viewOrderDetails.trackingNumber && (
+                  <div style={{ marginTop: '3px' }}><strong>Tracking:</strong> {viewOrderDetails.trackingNumber}</div>
+                )}
+              </div>
+            </div>
+
+            {(viewOrderDetails.orderNote || viewOrderDetails.notes) && (
+              <div style={{ marginBottom: '16px', padding: '10px 12px', background: '#FAF7F2', borderRadius: '6px', fontSize: '11.5px', color: '#24170F' }}>
+                <strong>Client Instructions &amp; Notes:</strong> {viewOrderDetails.orderNote || viewOrderDetails.notes}
+              </div>
+            )}
+
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '18px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid #D8CFC4', textAlign: 'left', color: '#685C50', fontSize: '11px', textTransform: 'uppercase' }}>
+                  <th style={{ padding: '8px 4px' }}>Item &amp; Specifications</th>
+                  <th style={{ padding: '8px 4px', textAlign: 'center', width: '60px' }}>Qty</th>
+                  <th style={{ padding: '8px 4px', textAlign: 'right', width: '90px' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(viewOrderDetails.items || []).map((it, idx) => (
+                  <tr key={`slip-item-${idx}`} style={{ borderBottom: '1px solid #EFE8DC' }}>
+                    <td style={{ padding: '10px 4px' }}>
+                      <div style={{ fontWeight: 600 }}>{it.name}</div>
+                      {(it.selectedVariant || it.selectedLength || it.selectedLace) && (
+                        <div style={{ fontSize: '11px', color: '#685C50', marginTop: '2px' }}>
+                          {[it.selectedVariant, it.selectedLength, it.selectedLace].filter(Boolean).join(' • ')}
+                        </div>
+                      )}
+                      {getItemCustomizationSummary(it) && (
+                        <div style={{ fontSize: '11px', color: '#5A483C', marginTop: '2px' }}>
+                          {getItemCustomizationSummary(it)}
+                        </div>
+                      )}
+                      {it.customization?.note && (
+                        <div style={{ fontSize: '11px', color: '#5A483C', marginTop: '2px' }}>
+                          Note: {it.customization.note}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '10px 4px', textAlign: 'center' }}>{it.quantity || 1}</td>
+                    <td style={{ padding: '10px 4px', textAlign: 'right', fontWeight: 600 }}>
+                      £{(Number(it.price || 0) * (it.quantity || 1)).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div style={{ marginLeft: 'auto', width: '240px', fontSize: '12.5px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+                <span>Subtotal</span>
+                <span>£{Number(viewOrderDetails.subtotal || viewOrderDetails.total || 0).toFixed(2)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+                <span>Shipping</span>
+                <span>{Number(viewOrderDetails.shippingCost || 0) > 0 ? `£${Number(viewOrderDetails.shippingCost).toFixed(2)}` : 'Free'}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 4px', marginTop: '6px', borderTop: '1.5px solid #16110F', fontWeight: 700, fontSize: '14px' }}>
+                <span>Total</span>
+                <span>£{Number(viewOrderDetails.total || 0).toFixed(2)}</span>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
       </div>
     )}
 
