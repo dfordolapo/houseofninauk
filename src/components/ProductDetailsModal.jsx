@@ -784,7 +784,12 @@ export default function ProductDetailsModal({
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const result = saveRestockAlert({ email: restockEmail, name: restockName, product });
+                    if (!restockName.trim()) {
+                      setRestockStatus('error');
+                      setRestockMessage('Please enter your name.');
+                      return;
+                    }
+                    const result = saveRestockAlert({ email: restockEmail, name: restockName.trim(), product });
                     if (result.ok) {
                       setRestockStatus('saved');
                       setRestockMessage('');
@@ -803,10 +808,11 @@ export default function ProductDetailsModal({
                   </div>
                   <input
                     type="text"
+                    required
                     className="restock-alert-input"
                     value={restockName}
                     onChange={(e) => setRestockName(e.target.value)}
-                    placeholder="Name (optional)"
+                    placeholder="Your name"
                   />
                   <input
                     type="email"
