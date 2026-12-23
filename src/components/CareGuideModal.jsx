@@ -14,7 +14,7 @@ export default function CareGuideModal({ isOpen, onClose, onShopCollections }) {
   const touchStartRef = useRef(null);
   const lastToggleTimeRef = useRef(0);
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   const tips = CARE_GUIDE_DATA.tips;
   const currentTip = tips[activeIndex] || tips[0];
@@ -119,17 +119,17 @@ export default function CareGuideModal({ isOpen, onClose, onShopCollections }) {
     <div 
       className={`modal-backdrop ${isOpen ? 'open' : ''}`} 
       onClick={onClose}
-      style={{ zIndex: 9999 }}
+      style={{ zIndex: 9999, ...backdropStyle }}
     >
       <div 
-        className="modal-dialog care-modal-dialog care-modal-cinematic" 
+        className="modal-dialog care-modal-dialog care-modal-cinematic hn-modal-enter" 
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="House of Nina Wig Care Guide"
       >
-        <ModalDragHandle dragHandleProps={dragHandleProps} overlay variant="dark" />
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} overlay variant="dark" />
         {/* TOP BAR / CONTROLS OVERLAY */}
         <div className="care-cinematic-header" {...dragHandleProps}>
           <div className="care-cinematic-badge">

@@ -63,7 +63,7 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
   const [recentOrders, setRecentOrders] = useState([]);
   const [emailLookupNotice, setEmailLookupNotice] = useState('');
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -342,17 +342,17 @@ export default function TrackOrderModal({ isOpen, onClose, initialReference = ''
     <div
       className={`modal-backdrop ${isOpen ? 'open' : ''}`}
       onClick={onClose}
-      style={{ zIndex: 9999 }}
+      style={{ zIndex: 9999, ...backdropStyle }}
     >
       <div
-        className="modal-dialog track-dialog"
+        className="modal-dialog track-dialog hn-modal-enter"
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label="Track Your Order"
       >
-        <ModalDragHandle dragHandleProps={dragHandleProps} />
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} />
 
         {/* HEADER */}
         <div className="track-header" {...dragHandleProps}>

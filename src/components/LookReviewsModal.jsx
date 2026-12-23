@@ -21,7 +21,7 @@ export default function LookReviewsModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [locationName, setLocationName] = useState(() => (getStoredLocation() || SUPPORTED_LOCATIONS[0]).name);
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => subscribeToLocation(() => {
     setLocationName((getStoredLocation() || SUPPORTED_LOCATIONS[0]).name);
@@ -158,9 +158,9 @@ export default function LookReviewsModal({
   };
 
   return (
-    <div className="look-reviews-backdrop animate-fade-in" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="look-reviews-dialog animate-scale-up" style={sheetStyle} onClick={(e) => e.stopPropagation()}>
-        <ModalDragHandle dragHandleProps={dragHandleProps} overlay />
+    <div className="look-reviews-backdrop animate-fade-in" style={backdropStyle} onClick={onClose} role="dialog" aria-modal="true">
+      <div className="look-reviews-dialog animate-scale-up hn-modal-enter" style={sheetStyle} onClick={(e) => e.stopPropagation()}>
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} overlay />
         
         {/* Left Side: Product / Look Image Showcase */}
         <div className="look-reviews-media-col">

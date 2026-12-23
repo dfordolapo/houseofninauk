@@ -17,7 +17,7 @@ export default function SearchModal({
   const [query, setQuery] = useState('');
   const catalogProducts = useCatalog();
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   if (!isOpen) return null;
 
@@ -30,16 +30,16 @@ export default function SearchModal({
       );
 
   return (
-    <div className={`search-modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
+    <div className={`search-modal-backdrop ${isOpen ? 'open' : ''}`} style={backdropStyle} onClick={onClose}>
       <div 
-        className="search-modal-dialog" 
+        className="search-modal-dialog hn-modal-enter" 
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="Search House of Nina Collection"
       >
-        <ModalDragHandle dragHandleProps={dragHandleProps} />
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} />
         {/* HEADER */}
         <div className="search-modal-header" {...dragHandleProps}>
           <div className="search-modal-header-left">

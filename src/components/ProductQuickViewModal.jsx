@@ -28,7 +28,7 @@ export default function ProductQuickViewModal({
   const [added, setAdded] = useState(false);
   const videoRef = useRef(null);
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   const handleQuickAdd = (e) => {
     e.stopPropagation();
@@ -130,16 +130,16 @@ export default function ProductQuickViewModal({
   const isWishlisted = wishlist.some(item => item.id === product.id);
 
   return (
-    <div className={`modal-backdrop pure-video-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
+    <div className={`modal-backdrop pure-video-backdrop ${isOpen ? 'open' : ''}`} style={backdropStyle} onClick={onClose}>
       <div 
-        className="pure-video-modal-dialog" 
+        className="pure-video-modal-dialog hn-modal-enter" 
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label={`${product.name} Video Quick View`}
       >
-        <ModalDragHandle dragHandleProps={dragHandleProps} overlay variant="dark" />
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} overlay variant="dark" />
         {/* Floating Close Button */}
         <button 
           type="button" 

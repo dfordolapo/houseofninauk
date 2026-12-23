@@ -157,7 +157,12 @@ export default function CollectionsCatalogView({
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(null);
   const dropdownContainerRef = useRef(null);
-  const { dragHandleProps: filterDragProps, sheetStyle: filterSheetStyle } = useSwipeToClose({
+  const {
+    dragHandleProps: filterDragProps,
+    sheetStyle: filterSheetStyle,
+    backdropStyle: filterBackdropStyle,
+    isDragging: isFilterDragging
+  } = useSwipeToClose({
     isOpen: Boolean(isMobileFilterOpen),
     onClose: () => setIsMobileFilterOpen(false)
   });
@@ -829,6 +834,7 @@ export default function CollectionsCatalogView({
       {isMobileFilterOpen && (
         <div 
           className="mobile-filter-drawer-backdrop fade-in" 
+          style={filterBackdropStyle}
           onClick={() => setIsMobileFilterOpen(false)}
         >
           <div 
@@ -839,7 +845,7 @@ export default function CollectionsCatalogView({
             aria-modal="true"
             aria-label="Filter products"
           >
-            <ModalDragHandle dragHandleProps={filterDragProps} />
+            <ModalDragHandle dragHandleProps={filterDragProps} isDragging={isFilterDragging} />
             {/* Sheet Header */}
             <div className="drawer-header" {...filterDragProps}>
               <div className="drawer-title-group">

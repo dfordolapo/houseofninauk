@@ -509,6 +509,52 @@ export default function App() {
     };
   }, [isAdminOpen, showHero]);
 
+  // Progressive luxury scroll-reveal for below-the-fold sections & cards (respects reduced motion)
+  useEffect(() => {
+    if (isAdminOpen || showHero || typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const selector = [
+      '.section-header',
+      '.pairing-stage-card',
+      '.pairing-checkout-bar',
+      '.insta-post-card',
+      '.review-card',
+      '.collection-reel-card',
+      '.story-grid',
+      '.care-feature-grid'
+    ].join(', ');
+
+    const nodes = Array.from(document.querySelectorAll(selector));
+    const belowFold = nodes.filter((el) => {
+      if (el.classList.contains('hn-reveal-visible')) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.top > window.innerHeight * 0.92;
+    });
+
+    if (belowFold.length === 0) return;
+
+    belowFold.forEach((el, idx) => {
+      el.classList.add('hn-scroll-reveal');
+      el.style.setProperty('--hn-reveal-delay', `${Math.min((idx % 3) * 65, 130)}ms`);
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('hn-reveal-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -48px 0px', threshold: 0.08 }
+    );
+
+    belowFold.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [isAdminOpen, showHero, isCollectionsPageOpen]);
+
   // Deep-linked product URL handling (e.g. from shared Instagram cards)
   useEffect(() => {
     try {

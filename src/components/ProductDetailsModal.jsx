@@ -43,7 +43,7 @@ export default function ProductDetailsModal({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const touchStartXRef = useRef(null);
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => {
     if (!isOpen) setIsLightboxOpen(false);
@@ -174,16 +174,16 @@ export default function ProductDetailsModal({
   const isCompactDetails = isScarfOrAccessory || (!isWigProduct && totalVariantRows <= 2);
 
   return (
-    <div className={`modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
+    <div className={`modal-backdrop ${isOpen ? 'open' : ''}`} style={backdropStyle} onClick={onClose}>
       <div 
-        className={`modal-dialog product-details-dialog${isCompactDetails ? ' product-details-dialog--tall-media' : ''}`} 
+        className={`modal-dialog product-details-dialog hn-modal-enter${isCompactDetails ? ' product-details-dialog--tall-media' : ''}`} 
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label={`${product.name} details`}
       >
-        <ModalDragHandle dragHandleProps={dragHandleProps} overlay />
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} overlay />
         <button 
           type="button" 
           className="modal-close-btn" 

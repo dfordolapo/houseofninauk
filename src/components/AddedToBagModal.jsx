@@ -14,7 +14,7 @@ export default function AddedToBagModal({
 }) {
   const [addedSuggestions, setAddedSuggestions] = useState({});
   useScrollLock(isOpen && Boolean(addedProduct));
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen: isOpen && Boolean(addedProduct), onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen: isOpen && Boolean(addedProduct), onClose });
 
   if (!isOpen || !addedProduct) return null;
 
@@ -48,9 +48,9 @@ export default function AddedToBagModal({
   const totalItemCount = cartItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
 
   return (
-    <div className="added-modal-backdrop animate-fade-in" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="added-modal-container animate-scale-up" style={sheetStyle} onClick={(e) => e.stopPropagation()}>
-        <ModalDragHandle dragHandleProps={dragHandleProps} />
+    <div className="added-modal-backdrop animate-fade-in" style={backdropStyle} onClick={onClose} role="dialog" aria-modal="true">
+      <div className="added-modal-container animate-scale-up hn-modal-enter" style={sheetStyle} onClick={(e) => e.stopPropagation()}>
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} />
         
         {/* Modal Top Notification Bar */}
         <div className="added-modal-header" {...dragHandleProps}>

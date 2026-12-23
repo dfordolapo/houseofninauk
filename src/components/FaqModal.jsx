@@ -39,7 +39,7 @@ const FAQ_ITEMS = [
 export default function FaqModal({ isOpen, onClose }) {
   const [openIndex, setOpenIndex] = useState(null);
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   if (!isOpen) return null;
 
@@ -47,17 +47,17 @@ export default function FaqModal({ isOpen, onClose }) {
     <div 
       className={`modal-backdrop ${isOpen ? 'open' : ''}`} 
       onClick={onClose}
-      style={{ zIndex: 9999 }}
+      style={{ zIndex: 9999, ...backdropStyle }}
     >
       <div 
-        className="modal-dialog faq-modal-dialog" 
+        className="modal-dialog faq-modal-dialog hn-modal-enter" 
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="House of Nina Client FAQs"
       >
-        <ModalDragHandle dragHandleProps={dragHandleProps} />
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} />
         {/* HEADER */}
         <div className="faq-modal-header" {...dragHandleProps}>
           <div>

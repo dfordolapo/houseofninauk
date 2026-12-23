@@ -6,7 +6,7 @@ import { useSwipeToClose, ModalDragHandle } from '../lib/useSwipeToClose';
 export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   useScrollLock(isOpen);
-  const { dragHandleProps, sheetStyle } = useSwipeToClose({ isOpen, onClose });
+  const { dragHandleProps, sheetStyle, backdropStyle, isDragging } = useSwipeToClose({ isOpen, onClose });
 
   useEffect(() => {
     if (initialTab) {
@@ -19,17 +19,18 @@ export default function LegalModal({ isOpen, initialTab = 'terms', onClose }) {
   return (
     <div 
       className={`legal-modal-backdrop ${isOpen ? 'open' : ''}`} 
+      style={backdropStyle}
       onClick={onClose}
     >
       <div 
-        className="legal-modal-dialog" 
+        className="legal-modal-dialog hn-modal-enter" 
         style={sheetStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog" 
         aria-modal="true" 
         aria-label="House of Nina Legal Policies"
       >
-        <ModalDragHandle dragHandleProps={dragHandleProps} />
+        <ModalDragHandle dragHandleProps={dragHandleProps} isDragging={isDragging} />
         {/* MODAL HEADER */}
         <div className="legal-modal-header" {...dragHandleProps}>
           <div className="legal-modal-title-wrap">
